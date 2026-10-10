@@ -1,38 +1,646 @@
 "use client";
-import dynamic from "next/dynamic";import Link from "next/link";import {AnimatePresence,motion} from "motion/react";import {useEffect,useState} from "react";import {money,useGame} from "./game-provider";import {WORLD_DISTRICTS,type WorldDistrict} from "./dakar-scene-3d";import {DailyBonus} from "./daily-bonus";import {CulturalEventsHud} from "./cultural-events";import {Bed,Briefcase,ChatCircleDots,Coins,ForkKnife,Microphone,ShoppingBagOpen,X} from "./icons";
-import {heartbeat} from "@/lib/multiplayer";
-const Scene=dynamic(()=>import("./dakar-scene-3d"),{ssr:false,loading:()=> <WorldLoading/>});const VoiceRoom=dynamic(()=>import("./voice-room").then(m=>m.VoiceRoom),{ssr:false});
-const needs=[["🍖","hunger","Faim"],["⚡","energy","Énergie"],["😊","fun","Humeur"],["👥","social","Social"],["🚿","hygiene","Hygiène"]] as const;
-const spots:Record<string,string>={"Marché Sandaga":"Tissus, fruits, épices et bonnes affaires au cœur de Dakar.","Café Teranga":"Café de quartier, bissap frais et conversations sans fin.","Gare Routière":"Taxis, cars rapides et départs vers toute la ville."};
 
-export function GameWorld3D(){const{player,update,spend,earn,notify,onlinePlayers,supabaseId,isDemo}=useGame();const[position,setPosition]=useState<[number,number]>([0,8]);const[direction,setDirection]=useState<[number,number]>([0,0]);const[mapOpen,setMapOpen]=useState(false);const[traveling,setTraveling]=useState<string|null>(null);const[arrived,setArrived]=useState<WorldDistrict|null>(null);const[action,setAction]=useState<{name:string;left:number;total:number}|null>(null);const[celebrate,setCelebrate]=useState(false);const[profile,setProfile]=useState(false);const[inside,setInside]=useState<string|null>(null);
- const appearance={skinTone:player.skinTone,hairStyle:player.hairStyle,hairColor:player.hairColor,eyeShape:player.eyeShape,faceShape:player.faceShape,bodyBuild:player.bodyBuild,accessory:player.accessory,outfitColor:player.outfitColor,outfit:player.outfit,height:player.height};
- useEffect(()=>{if(!direction[0]&&!direction[1])return;const t=setInterval(()=>setPosition(([x,z])=>[Math.max(inside?-4.3:-3.25,Math.min(inside?4.3:3.25,x+direction[0]*.16)),Math.max(inside?-5.4:-14,Math.min(inside?5.2:17,z+direction[1]*.16))]),30);return()=>clearInterval(t)},[direction,inside]);
- useEffect(()=>{const down=(e:KeyboardEvent)=>{if(e.key==="w"||e.key==="ArrowUp")setDirection([0,-1]);if(e.key==="s"||e.key==="ArrowDown")setDirection([0,1]);if(e.key==="a"||e.key==="ArrowLeft")setDirection([-1,0]);if(e.key==="d"||e.key==="ArrowRight")setDirection([1,0])};const up=()=>setDirection([0,0]);addEventListener("keydown",down);addEventListener("keyup",up);return()=>{removeEventListener("keydown",down);removeEventListener("keyup",up)}},[]);
- useEffect(()=>{if(isDemo||!supabaseId)return;const t=setTimeout(()=>heartbeat(supabaseId,player.location,position,inside??"street"),420);return()=>clearTimeout(t)},[position,player.location,supabaseId,isDemo,inside]);
- useEffect(()=>{if(!action)return;if(action.left<=0){finishAction(action.name);setCelebrate(true);const t=setTimeout(()=>{setAction(null);setCelebrate(false)},1400);return()=>clearTimeout(t)}const t=setTimeout(()=>setAction({...action,left:action.left-1}),1000);return()=>clearTimeout(t)},[action?.left]);
- const finishAction=(name:string)=>{if(name==="Travailler"){earn(5000);update({energy:Math.max(0,player.energy-12),hunger:Math.max(0,player.hunger-8),xp:player.xp+25});notify("Shift terminé. +5 000 VCFA.")}if(name==="Manger"){update({hunger:Math.min(100,player.hunger+28)});notify("Café Touba et fataya. +28 faim.")}if(name==="Dormir"){update({energy:Math.min(100,player.energy+30)});notify("Repos terminé. +30 énergie.")}if(name==="Discuter"){update({social:Math.min(100,player.social+18),fun:Math.min(100,player.fun+8)});notify("Waaw, bonne discussion. +18 social.")}};
- const begin=(name:string,cost:number)=>{if(cost&&!spend(cost))return;setAction({name,left:name==="Travailler"?8:5,total:name==="Travailler"?8:5})};
- const hotspot=(name:string)=>setArrived({name,position:[0,0,0],color:name.includes("Café")?"#d45f3e":"#e3a52f",description:spots[name]});
- const enterLocation=(name:string)=>{setInside(name);setArrived(null);setPosition([0,3.4]);setDirection([0,0]);notify(name==="Café Teranga"?"Bienvenue au Café Teranga. Dalal ak jàmm.":name==="Marché Sandaga"?"Bienvenue au Marché Sandaga. Nanga def.":"Bienvenue à la Gare Routière. Dem naa — en route.")};
- const exitInterior=()=>{setInside(null);setArrived(null);setPosition([1.8,2]);setDirection([0,0]);notify("Tu es de retour dans la rue.")};
- const travel=(d:WorldDistrict)=>{if(d.name===player.location){setMapOpen(false);notify(`Tu es déjà à ${d.name}.`);return}if(!spend(350))return;setMapOpen(false);setTraveling(d.name);setTimeout(()=>{update({location:d.name,energy:Math.max(0,player.energy-3)});setPosition([0,8]);setTraveling(null);notify(`Bienvenue à ${d.name}. Jàmm rekk.`)},2200)};
- const playersHere=onlinePlayers.filter(p=>p.location_name===player.location&&(p.space_name??"street")===(inside??"street")&&p.id!==supabaseId);
- return <main className="relative h-[100dvh] overflow-hidden bg-[#d5a866] text-white"><div className="absolute inset-0"><Scene appearance={appearance} location={player.location} playerPosition={position} walking={!!(direction[0]||direction[1])} onHotspot={hotspot} focus={arrived?.name} onlinePlayers={playersHere} interior={inside}/></div><div className="pointer-events-none absolute inset-x-0 top-0 z-30 h-44 bg-gradient-to-b from-[#1d1712]/70 to-transparent"/>{!arrived&&!inside&&<WorldHotspots location={player.location} onHotspot={hotspot}/>} {inside&&!arrived&&<InteriorHotspots location={inside} onPrimary={()=>hotspot(inside)} onExit={exitInterior}/>}<motion.div key={inside??"street"} initial={{opacity:1}} animate={{opacity:0}} transition={{duration:.75}} className="pointer-events-none absolute inset-0 z-[65] bg-[#1f120c]"/>
- <TopHud player={player} onProfile={()=>setProfile(true)}/><div className="absolute left-3 top-24 z-30 hidden md:block"><CulturalEventsHud/></div>{!inside&&<div className="absolute right-3 top-24 z-30 rounded-full border border-white/20 bg-[#2d2924]/82 px-3 py-2 text-xs font-bold backdrop-blur-xl"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#4ce388]"/>{isDemo?"Mode aperçu":`${onlinePlayers.length} en ligne`}</div>}
- <QuickRail onMap={()=>setMapOpen(true)} onProfile={()=>setProfile(true)}/><Joystick direction={direction} setDirection={setDirection}/><NeedsHud player={player}/><DailyBonus/>
- <AnimatePresence>{traveling&&<motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="absolute inset-0 z-[70] grid place-items-center bg-[#20150d]/88 backdrop-blur-xl"><div className="text-center"><div className="mx-auto h-20 w-20 animate-pulse rounded-full border-4 border-[#ffd02d] border-r-transparent"/><b className="mt-5 block text-3xl">En route vers {traveling}</b><span className="text-white/50">Taxi · 350 VCFA</span></div></motion.div>}</AnimatePresence>
- <AnimatePresence>{mapOpen&&<TravelMap location={player.location} onClose={()=>setMapOpen(false)} onTravel={travel}/>}</AnimatePresence><AnimatePresence>{arrived&&<ActionPanel district={arrived} active={action} peopleHere={playersHere.length+1} canEnter={!inside&&(arrived.name==="Café Teranga"||arrived.name==="Marché Sandaga"||arrived.name==="Gare Routière")} onEnter={()=>enterLocation(arrived.name)} onClose={()=>setArrived(null)} onBegin={begin}/>}</AnimatePresence><AnimatePresence>{profile&&<Profile onClose={()=>setProfile(false)}/>}</AnimatePresence>{celebrate&&<Celebration/>}</main>}
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { money, useGame } from "./game-provider";
+import {
+  PLATFORMS,
+  LOCKED_DISTRICTS,
+  HUB_ID,
+  getPlatform,
+  platformByName,
+  clampToPlatform,
+  travelPath,
+  type Platform,
+} from "@/lib/world-data";
+import { getJobSalary } from "@/lib/job-salary";
+import { randomExploreOutcome } from "@/lib/events";
+import { DailyBonus } from "./daily-bonus";
+import { CulturalEventsHud } from "./cultural-events";
+import {
+  Bed,
+  Briefcase,
+  ChatCircleDots,
+  Coins,
+  ForkKnife,
+  ShoppingBagOpen,
+  X,
+  Compass,
+} from "./icons";
+import { heartbeat } from "@/lib/multiplayer";
 
-function TopHud({player,onProfile}:{player:any;onProfile:()=>void}){return <header className="absolute inset-x-0 top-0 z-40 flex items-start justify-between gap-2 p-3 md:gap-3 md:p-5"><button onClick={onProfile} className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/20 bg-[#302a24]/88 p-2 pr-3 shadow-2xl backdrop-blur-xl md:gap-3 md:pr-4"><Avatar color={player.skinTone}/><span className="min-w-0 text-left"><b className="block truncate text-sm">{player.username}</b><small className="block truncate text-white/60">Niv. {Math.floor(player.xp/150)+1} · {player.location}</small></span></button><div className="flex shrink-0 items-center gap-3"><div className="hidden rounded-2xl border border-white/15 bg-[#302a24]/88 px-4 py-3 backdrop-blur-xl md:flex"><span className="mr-3 text-2xl">☀️</span><span><b className="num block">17:42</b><small className="text-white/50">Sam 22 Fév</small></span></div><div className="rounded-2xl border border-white/20 bg-[#302a24]/90 px-3 py-3 shadow-2xl backdrop-blur-xl md:px-4"><span className="flex items-center gap-2 whitespace-nowrap text-sm text-[#ffd34d] md:text-base"><Coins size={22} weight="fill"/><b className="num">{money(player.balance)}</b><Link href="/topup" className="grid h-7 w-7 place-items-center rounded-lg bg-[#ffd34d] text-black">+</Link></span></div></div></header>}
-function WorldHotspots({location,onHotspot}:{location:string;onHotspot:(name:string)=>void}){return <div className="pointer-events-none absolute inset-0 z-20"><div className="absolute left-1/2 top-[10%] -translate-x-1/2 rounded-full border border-white/60 bg-[#fff8e9]/92 px-3 py-1.5 text-[11px] font-black text-[#2b2018] shadow-xl backdrop-blur">📍 {location}</div><button onClick={()=>onHotspot("Marché Sandaga")} className="pointer-events-auto absolute left-[24%] top-[45%] rounded-full border border-white/70 bg-[#fffaf0]/95 px-3.5 py-2 text-[11px] font-black text-[#292017] shadow-[0_8px_24px_#3c24145c] transition hover:-translate-y-1">🛒 Marché Sandaga</button><button onClick={()=>onHotspot("Café Teranga")} className="pointer-events-auto absolute right-[15%] top-[38%] rounded-full border border-white/70 bg-[#fffaf0]/95 px-3.5 py-2 text-[11px] font-black text-[#292017] shadow-[0_8px_24px_#3c24145c] transition hover:-translate-y-1">☕ Café Teranga</button><button onClick={()=>onHotspot("Gare Routière")} className="pointer-events-auto absolute right-[6%] top-[23%] rounded-full border border-white/70 bg-[#fffaf0]/95 px-3.5 py-2 text-[11px] font-black text-[#292017] shadow-[0_8px_24px_#3c24145c] transition hover:-translate-y-1">🚌 Gare Routière</button></div>}
-function InteriorHotspots({location,onPrimary,onExit}:{location:string;onPrimary:()=>void;onExit:()=>void}){const market=location==="Marché Sandaga",station=location==="Gare Routière";return <div className="pointer-events-none absolute inset-0 z-20"><div className="absolute left-3 top-24 rounded-full border border-[#f2c66d]/45 bg-[#2d211a]/88 px-4 py-2 text-xs font-black shadow-xl backdrop-blur-xl">{station?"🚌 Gare Routière":market?"🛒 Marché Sandaga":"☕ Café Teranga"}</div><button onClick={onPrimary} className="pointer-events-auto absolute left-[28%] top-[38%] rounded-full border border-white/60 bg-[#fff4df]/95 px-4 py-2 text-xs font-black text-[#2b2018] shadow-xl transition hover:-translate-y-1">{station?"Parler au chauffeur":market?"Voir l'étal d'Aïssatou":"Commander au comptoir"}</button><button onClick={onExit} className="pointer-events-auto absolute right-3 top-24 rounded-2xl border border-white/20 bg-[#2e2721]/90 px-4 py-3 text-xs font-bold shadow-xl backdrop-blur-xl transition hover:bg-[#493b30]">↗ Retour rue</button></div>}
-function QuickRail({onMap,onProfile}:{onMap:()=>void;onProfile:()=>void}){return <nav className="absolute bottom-28 right-3 z-40 flex flex-col gap-2 md:bottom-32 md:right-5">{[["🗺️",onMap,"Carte"],["☆",onProfile,"Profil"],["⌂",onMap,"Accueil"]] .map(([icon,fn,label]:any)=><button key={label} onClick={fn} aria-label={label} className="grid h-13 w-13 place-items-center rounded-2xl border border-white/25 bg-[#2c2924]/88 text-2xl shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:bg-[#ffd02d] hover:text-black md:h-14 md:w-14">{icon}</button>)}</nav>}
-function Joystick({direction,setDirection}:{direction:[number,number];setDirection:(d:[number,number])=>void}){const bind=(d:[number,number])=>({onPointerDown:()=>setDirection(d),onPointerUp:()=>setDirection([0,0]),onPointerLeave:()=>setDirection([0,0])});return <div className="absolute bottom-24 left-4 z-40 grid h-32 w-32 place-items-center rounded-full border-2 border-white/35 bg-black/25 shadow-2xl backdrop-blur-sm md:bottom-28 md:left-8 md:h-36 md:w-36"><div className="grid grid-cols-3 grid-rows-3 gap-1"><span/><button aria-label="Avancer" {...bind([0,-1])}>▲</button><span/><button aria-label="Gauche" {...bind([-1,0])}>◀</button><span className={`h-12 w-12 rounded-full border border-white/40 bg-white/45 shadow-inner ${direction[0]||direction[1]?"scale-90":""}`}/><button aria-label="Droite" {...bind([1,0])}>▶</button><span/><button aria-label="Reculer" {...bind([0,1])}>▼</button></div></div>}
-function NeedsHud({player}:{player:any}){return <footer className="absolute inset-x-2 bottom-2 z-[70] rounded-2xl border border-white/20 bg-[#302a24]/92 p-2 shadow-2xl backdrop-blur-xl md:left-1/2 md:right-auto md:w-[min(760px,70vw)] md:-translate-x-1/2 md:p-3"><div className="grid grid-cols-5 gap-2 md:gap-5">{needs.map(([emoji,key,label])=>{const v=player[key],color=v<25?"#ef5347":v>75?"#50cf75":"#f3b942";return <div key={key}><div className="mb-1 flex items-center gap-1"><span>{emoji}</span><span className="hidden text-[10px] font-bold sm:block">{label}</span><b className="ml-auto text-[9px]">{v}%</b></div><div className="h-1.5 overflow-hidden rounded-full bg-black/35"><motion.div animate={{width:`${v}%`}} transition={{type:"spring",stiffness:80,damping:18}} className="h-full rounded-full" style={{background:color,boxShadow:`0 0 10px ${color}`}}/></div></div>})}</div></footer>}
-function TravelMap({location,onClose,onTravel}:{location:string;onClose:()=>void;onTravel:(d:WorldDistrict)=>void}){return <motion.section initial={{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:.96}} className="absolute inset-3 z-[60] overflow-hidden rounded-[2rem] border border-white/20 bg-[#241b14]/94 p-5 shadow-2xl backdrop-blur-2xl md:inset-10"><button onClick={onClose} className="absolute right-5 top-5 z-10 rounded-xl bg-white/10 p-2"><X/></button><p className="text-sm font-bold text-[#ffd02d]">SE DÉPLACER · 350 VCFA</p><h2 className="text-4xl font-black tracking-[-.04em]">Carte de Dakar</h2><div className="relative mt-5 h-[calc(100%-6rem)] overflow-hidden rounded-3xl bg-[#d9ad69]"><div className="absolute bottom-0 left-0 right-0 h-1/3 bg-[#258b9f]"/>{WORLD_DISTRICTS.map((d,i)=><button key={d.name} onClick={()=>onTravel(d)} className={`absolute w-32 rounded-2xl border p-3 text-left text-[#281c14] shadow-xl transition hover:-translate-y-1 ${d.name===location?"border-[#ffd02d] bg-[#2b211a] text-white":"border-white/50 bg-[#fff4dd]/95"}`} style={{left:`${8+(i*23)%76}%`,top:`${12+(i*17)%56}%`}}><b className="block">{d.name}</b><small className="opacity-60">{d.name===location?"Tu es ici":"Voyager"}</small></button>)}</div></motion.section>}
-function ActionPanel({district,active,peopleHere,canEnter,onEnter,onClose,onBegin}:{district:WorldDistrict;active:{name:string;left:number;total:number}|null;peopleHere:number;canEnter:boolean;onEnter:()=>void;onClose:()=>void;onBegin:(name:string,cost:number)=>void}){const actions=[[Briefcase,"Travailler","+5 000",0,"#f5bd35"],[ForkKnife,"Manger","1 500",1500,"#ef6f4b"],[Bed,"Dormir","Gratuit",0,"#7d72cc"],[ShoppingBagOpen,"Boutique","Ouvrir",0,"#37a7b1"],[ChatCircleDots,"Discuter","Gratuit",0,"#4bbd72"],[Microphone,"Voix","Live",0,"#d3649d"]] as const;return <motion.aside initial={{y:"100%"}} animate={{y:0}} exit={{y:"100%"}} transition={{type:"spring",stiffness:250,damping:28}} className="absolute inset-x-0 bottom-0 z-50 max-h-[72dvh] overflow-y-auto rounded-t-[2rem] border-t border-white/25 bg-[#261f19]/92 p-4 pb-24 shadow-[0_-24px_80px_#261207] backdrop-blur-2xl md:left-1/2 md:max-w-3xl md:-translate-x-1/2"><div className="mx-auto h-1 w-12 rounded-full bg-white/30"/><button onClick={onClose} className="absolute right-4 top-4 rounded-xl bg-white/10 p-2"><X/></button><div className="mt-4 grid grid-cols-[1fr_auto] items-end gap-3"><div><p className="text-xs font-black text-[#ffd34d]">TU ES À</p><h2 className="text-3xl font-black">{district.name}</h2><p className="text-sm text-white/60">{district.description}</p></div><span className="mb-1 text-4xl">{district.name.includes("Café")?"☕":district.name.includes("Gare")?"🚌":"🛒"}</span></div><div className="relative mt-4 h-20 overflow-hidden rounded-2xl bg-[linear-gradient(155deg,#e7a75d,#8b4a31)]"><div className="absolute bottom-0 left-0 h-9 w-full bg-[#332b27]"/><div className="absolute bottom-8 left-[8%] h-7 w-12 bg-[#edc78a]"/><div className="absolute bottom-8 left-[30%] h-11 w-16 bg-[#d66543]"/><div className="absolute bottom-8 right-[18%] h-9 w-14 bg-[#e5b938]"/><div className="absolute right-4 top-3 text-xs font-bold text-[#2b1c15]/65">Vue du quartier</div></div>{canEnter&&<button onClick={onEnter} className="mt-3 w-full rounded-2xl bg-[#ffd13b] px-5 py-3.5 text-sm font-black text-[#24180f] shadow-[0_12px_30px_#d889253b] transition hover:-translate-y-0.5 active:scale-[.99]">Entrer dans {district.name} →</button>}{active?<div className="mt-5 rounded-2xl bg-black/25 p-4"><div className="flex justify-between"><b>{active.name}</b><b className="num text-3xl text-[#ffd34d]">00:{String(active.left).padStart(2,"0")}</b></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><motion.div animate={{width:`${((active.total-active.left)/active.total)*100}%`}} className="h-full bg-[#ffd34d]"/></div></div>:<div className="mt-4 grid grid-cols-3 gap-2 md:grid-cols-6">{actions.map(([I,name,cost,value,color],i)=><button key={name} onClick={()=>i===3?location.assign("/shop"):onBegin(name,value)} className="rounded-2xl bg-white/8 p-3 text-left transition hover:-translate-y-1 hover:bg-white/15 active:scale-[.98]"><span className="grid h-10 w-10 place-items-center rounded-xl text-black" style={{background:color}}><I size={21} weight="fill"/></span><b className="mt-2 block text-xs">{name}</b><small className="text-[9px] text-white/45">{cost}</small></button>)}</div>}<div className="mt-3"><VoiceRoom location={district.name} peopleHere={peopleHere}/></div></motion.aside>}
-function Profile({onClose}:{onClose:()=>void}){const{player}=useGame();return <><motion.button onClick={onClose} className="absolute inset-0 z-50 bg-black/45"/><motion.aside initial={{x:"-100%"}} animate={{x:0}} exit={{x:"-100%"}} className="absolute inset-y-0 left-0 z-[60] w-[min(88vw,380px)] bg-[#2b2018]/96 p-5 backdrop-blur-xl"><button onClick={onClose} className="absolute right-4 top-4 p-2"><X/></button><Avatar color={player.skinTone} large/><h2 className="mt-4 text-3xl font-black">{player.username}</h2><p className="text-white/50">{player.job} · {player.background}</p><div className="mt-6 rounded-2xl bg-[#ffd34d] p-4 text-black"><Coins weight="fill"/><b className="mt-2 block">{money(player.balance)}</b></div><p className="mt-4 text-sm text-white/60">{player.days} jour à Dakar · {player.achievements.length} succès</p></motion.aside></>}
-function Avatar({color,large=false}:{color:string;large?:boolean}){return <span className={`grid overflow-hidden border-2 border-[#ffd34d] ${large?"mt-10 h-24 w-24 rounded-3xl":"h-10 w-10 rounded-xl"}`} style={{background:color}}><span className="mx-auto mt-auto h-2/3 w-3/4 rounded-t-full bg-[#2f7653]"/></span>}
-function Celebration(){return <div className="pointer-events-none absolute inset-0 z-[80] overflow-hidden">{Array.from({length:30}).map((_,i)=><span key={i} className="absolute -top-4 h-3 w-2" style={{left:`${(i*37)%100}%`,background:["#ffd34d","#ef6f4b","#4bbd72","#39a7b4"][i%4],animation:`confetti-fall ${.8+(i%5)*.12}s ease-out forwards`}}/>)}<motion.div initial={{scale:.2,opacity:0}} animate={{scale:1,opacity:1}} className="absolute left-1/2 top-1/3 -translate-x-1/2 rounded-3xl bg-[#ffd34d] px-7 py-5 text-center text-black shadow-[0_0_80px_#ffd34d]"><b className="text-2xl">Jërejëf</b><small className="block">Action terminée</small></motion.div></div>}
-function WorldLoading(){return <div className="grid h-full w-full place-items-center bg-[linear-gradient(#e6ad68,#3a594b)] text-[#2d1c12]"><div className="text-center"><b className="text-3xl">DAKARLIFE</b><p className="mt-2 text-sm font-bold">Sandaga se réveille...</p></div></div>}
+const Scene = dynamic(() => import("./world/world-6"), { ssr: false, loading: () => <WorldLoading /> });
+const VoiceRoom = dynamic(() => import("./voice-room").then((m) => m.VoiceRoom), { ssr: false });
+
+const needs = [
+  ["🍖", "hunger", "Faim"],
+  ["⚡", "energy", "Énergie"],
+  ["😊", "fun", "Humeur"],
+  ["👥", "social", "Social"],
+  ["🚿", "hygiene", "Hygiène"],
+] as const;
+
+export function GameWorld3D() {
+  const { player, update, spend, earn, notify, onlinePlayers, supabaseId, isDemo } = useGame();
+
+  const startPlatform = platformByName(player.location) ?? getPlatform(HUB_ID);
+  const [position, setPosition] = useState<[number, number]>([
+    startPlatform.position[0],
+    startPlatform.position[2],
+  ]);
+  const [direction, setDirection] = useState<[number, number]>([0, 0]);
+  const [pathQueue, setPathQueue] = useState<[number, number, number][] | null>(null);
+  const [arrivedAt, setArrivedAt] = useState<Platform | null>(startPlatform);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [action, setAction] = useState<{ name: string; left: number; total: number } | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+  const [profile, setProfile] = useState(false);
+  const travelTarget = useRef<Platform | null>(null);
+
+  const appearance = { skinTone: player.skinTone, outfitColor: player.outfitColor, hairStyle: player.hairStyle, hairColor: player.hairColor };
+  const currentPlatform = platformByName(player.location) ?? getPlatform(HUB_ID);
+
+  // One-time correction: if a saved player's location is no longer an
+  // active platform (e.g. an old save with a now-locked district), snap
+  // them to the hub rather than rendering nothing.
+  useEffect(() => {
+    if (!platformByName(player.location)) {
+      update({ location: getPlatform(HUB_ID).name });
+      notify("Bienvenue au Centre Ville Park.");
+    }
+  }, []);
+
+  // Local movement within the current platform (WASD / joystick), only
+  // while not mid-travel between platforms.
+  useEffect(() => {
+    if (pathQueue) return;
+    if (!direction[0] && !direction[1]) return;
+    const t = setInterval(() => {
+      setPosition(([x, z]) => {
+        const nx = x + direction[0] * 0.16;
+        const nz = z + direction[1] * 0.16;
+        return clampToPlatform(nx, nz, currentPlatform);
+      });
+    }, 30);
+    return () => clearInterval(t);
+  }, [direction, pathQueue, currentPlatform]);
+
+  // Keyboard controls.
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.key === "w" || e.key === "ArrowUp") setDirection([0, -1]);
+      if (e.key === "s" || e.key === "ArrowDown") setDirection([0, 1]);
+      if (e.key === "a" || e.key === "ArrowLeft") setDirection([-1, 0]);
+      if (e.key === "d" || e.key === "ArrowRight") setDirection([1, 0]);
+    };
+    const up = () => setDirection([0, 0]);
+    addEventListener("keydown", down);
+    addEventListener("keyup", up);
+    return () => {
+      removeEventListener("keydown", down);
+      removeEventListener("keyup", up);
+    };
+  }, []);
+
+  // Travel animation: step toward the next waypoint each tick.
+  useEffect(() => {
+    if (!pathQueue || pathQueue.length === 0) return;
+    const [tx, , tz] = pathQueue[0];
+    const t = setInterval(() => {
+      setPosition(([x, z]) => {
+        const dx = tx - x;
+        const dz = tz - z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.3) {
+          setPathQueue((q) => (q ? q.slice(1) : null));
+          return [x, z];
+        }
+        const step = 0.18;
+        return [x + (dx / dist) * step, z + (dz / dist) * step];
+      });
+    }, 30);
+    return () => clearInterval(t);
+  }, [pathQueue]);
+
+  // When the waypoint queue empties, finalize arrival.
+  useEffect(() => {
+    if (pathQueue && pathQueue.length === 0) {
+      setPathQueue(null);
+      const dest = travelTarget.current;
+      if (dest) {
+        update({ location: dest.name, energy: Math.max(0, player.energy - 2) });
+        setArrivedAt(dest);
+        notify(`Bienvenue à ${dest.name}.`);
+        travelTarget.current = null;
+      }
+    }
+  }, [pathQueue]);
+
+  useEffect(() => {
+    if (isDemo || !supabaseId) return;
+    const t = setTimeout(() => heartbeat(supabaseId, player.location, position), 420);
+    return () => clearTimeout(t);
+  }, [position, player.location, supabaseId, isDemo]);
+
+  useEffect(() => {
+    if (!action) return;
+    if (action.left <= 0) {
+      finishAction(action.name);
+      setCelebrate(true);
+      const t = setTimeout(() => {
+        setAction(null);
+        setCelebrate(false);
+      }, 1400);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => setAction({ ...action, left: action.left - 1 }), 1000);
+    return () => clearTimeout(t);
+  }, [action?.left]);
+
+  const finishAction = (name: string) => {
+    if (name === "Travailler") {
+      const salary = getJobSalary(player.job);
+      earn(salary);
+      update({ energy: Math.max(0, player.energy - 12), hunger: Math.max(0, player.hunger - 8), xp: player.xp + 25 });
+      notify(`Shift terminé. +${money(salary)}.`);
+    }
+    if (name === "Manger") {
+      update({ hunger: Math.min(100, player.hunger + 28) });
+      notify("Café Touba et fataya. +28 faim.");
+    }
+    if (name === "Dormir") {
+      update({ energy: Math.min(100, player.energy + 30) });
+      notify("Repos terminé. +30 énergie.");
+    }
+    if (name === "Explorer") {
+      const outcome = randomExploreOutcome();
+      update({
+        fun: Math.max(0, Math.min(100, player.fun + outcome.funDelta)),
+        energy: Math.max(0, Math.min(100, player.energy + outcome.energyDelta)),
+        xp: player.xp + outcome.xpDelta,
+      });
+      notify(outcome.message);
+    }
+  };
+
+  const begin = (name: string, cost: number) => {
+    if (cost && !spend(cost)) return;
+    setAction({ name, left: name === "Travailler" ? 8 : 5, total: name === "Travailler" ? 8 : 5 });
+  };
+
+  const travelTo = (platformName: string) => {
+    const dest = PLATFORMS.find((p) => p.name === platformName);
+    if (!dest) return;
+    if (dest.id === currentPlatform.id) {
+      setMapOpen(false);
+      setArrivedAt(dest);
+      return;
+    }
+    setMapOpen(false);
+    setArrivedAt(null);
+    travelTarget.current = dest;
+    setPathQueue(travelPath(currentPlatform.id, dest.id));
+  };
+
+  const onLockedClick = (districtName: string) => {
+    setMapOpen(false);
+    notify(`${districtName} — Bientôt disponible !`);
+  };
+
+  const playersHere = onlinePlayers.filter(
+    (p) => p.location_name === player.location && p.id !== supabaseId,
+  );
+
+  const traveling = pathQueue ? travelTarget.current?.name ?? null : null;
+
+  return (
+    <main className="relative h-[100dvh] overflow-hidden bg-[#d5a866] text-white">
+      <div className="absolute inset-0">
+        <Scene
+          appearance={appearance}
+          playerPosition={position}
+          walking={!!(direction[0] || direction[1]) || !!pathQueue}
+          onlinePlayers={playersHere}
+          onPlatformClick={travelTo}
+          onLockedClick={onLockedClick}
+        />
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 h-44 bg-gradient-to-b from-[#1d1712]/70 to-transparent" />
+
+      <TopHud player={player} location={currentPlatform.name} onProfile={() => setProfile(true)} />
+      <div className="absolute left-3 top-24 z-30 hidden md:block">
+        <CulturalEventsHud />
+      </div>
+      <div className="absolute right-3 top-24 z-30 rounded-full border border-white/20 bg-[#2d2924]/82 px-3 py-2 text-xs font-bold backdrop-blur-xl">
+        <span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#4ce388]" />
+        {isDemo ? "Mode aperçu" : `${onlinePlayers.length} en ligne`}
+      </div>
+
+      <QuickRail onMap={() => setMapOpen(true)} onProfile={() => setProfile(true)} />
+      <Joystick direction={direction} setDirection={setDirection} />
+      <NeedsHud player={player} />
+      <Minimap current={currentPlatform.id} onTravel={travelTo} onLocked={onLockedClick} />
+      <DailyBonus />
+
+      <AnimatePresence>
+        {traveling && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="pointer-events-none absolute inset-x-0 top-36 z-[65] flex justify-center"
+          >
+            <span className="rounded-full border border-white/20 bg-[#241b14]/90 px-4 py-2 text-xs font-bold">
+              En route vers {traveling}…
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {mapOpen && (
+          <TravelMap
+            current={currentPlatform.id}
+            onClose={() => setMapOpen(false)}
+            onTravel={travelTo}
+            onLocked={onLockedClick}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {arrivedAt && !pathQueue && (
+          <ActionPanel
+            platform={arrivedAt}
+            active={action}
+            peopleHere={playersHere.length + 1}
+            onClose={() => setArrivedAt(null)}
+            onBegin={begin}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>{profile && <Profile onClose={() => setProfile(false)} />}</AnimatePresence>
+      {celebrate && <Celebration />}
+    </main>
+  );
+}
+
+function TopHud({ player, location, onProfile }: { player: any; location: string; onProfile: () => void }) {
+  return (
+    <header className="absolute inset-x-0 top-0 z-40 flex items-start justify-between gap-2 p-3 md:gap-3 md:p-5">
+      <button
+        onClick={onProfile}
+        className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/20 bg-[#302a24]/88 p-2 pr-3 shadow-2xl backdrop-blur-xl md:gap-3 md:pr-4"
+      >
+        <Avatar color={player.skinTone} />
+        <span className="min-w-0 text-left">
+          <b className="block truncate text-sm">{player.username}</b>
+          <small className="block truncate text-white/60">
+            Niv. {Math.floor(player.xp / 150) + 1} · {location}
+          </small>
+        </span>
+      </button>
+      <div className="flex shrink-0 items-center gap-3">
+        <div className="rounded-2xl border border-white/20 bg-[#302a24]/90 px-3 py-3 shadow-2xl backdrop-blur-xl md:px-4">
+          <span className="flex items-center gap-2 whitespace-nowrap text-sm text-[#ffd34d] md:text-base">
+            <Coins size={22} weight="fill" />
+            <b className="num">{money(player.balance)}</b>
+            <Link href="/topup" className="grid h-7 w-7 place-items-center rounded-lg bg-[#ffd34d] text-black">
+              +
+            </Link>
+          </span>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function QuickRail({ onMap, onProfile }: { onMap: () => void; onProfile: () => void }) {
+  return (
+    <nav className="absolute bottom-28 right-3 z-40 flex flex-col gap-2 md:bottom-32 md:right-5">
+      {[["🗺️", onMap, "Carte"], ["☆", onProfile, "Profil"]].map(([icon, fn, label]: any) => (
+        <button
+          key={label}
+          onClick={fn}
+          aria-label={label}
+          className="grid h-13 w-13 place-items-center rounded-2xl border border-white/25 bg-[#2c2924]/88 text-2xl shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:bg-[#ffd02d] hover:text-black md:h-14 md:w-14"
+        >
+          {icon}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function Joystick({ direction, setDirection }: { direction: [number, number]; setDirection: (d: [number, number]) => void }) {
+  const bind = (d: [number, number]) => ({
+    onPointerDown: () => setDirection(d),
+    onPointerUp: () => setDirection([0, 0]),
+    onPointerLeave: () => setDirection([0, 0]),
+  });
+  return (
+    <div className="absolute bottom-24 left-4 z-40 grid h-32 w-32 touch-none place-items-center rounded-full border-2 border-white/35 bg-black/25 shadow-2xl backdrop-blur-sm md:bottom-28 md:left-8 md:h-36 md:w-36">
+      <div className="grid grid-cols-3 grid-rows-3 gap-1">
+        <span />
+        <button aria-label="Avancer" {...bind([0, -1])}>▲</button>
+        <span />
+        <button aria-label="Gauche" {...bind([-1, 0])}>◀</button>
+        <span className={`h-12 w-12 rounded-full border border-white/40 bg-white/45 shadow-inner ${direction[0] || direction[1] ? "scale-90" : ""}`} />
+        <button aria-label="Droite" {...bind([1, 0])}>▶</button>
+        <span />
+        <button aria-label="Reculer" {...bind([0, 1])}>▼</button>
+      </div>
+    </div>
+  );
+}
+
+function NeedsHud({ player }: { player: any }) {
+  return (
+    <footer className="absolute inset-x-2 bottom-2 z-[70] rounded-2xl border border-white/20 bg-[#302a24]/92 p-2 shadow-2xl backdrop-blur-xl md:left-1/2 md:right-auto md:w-[min(760px,70vw)] md:-translate-x-1/2 md:p-3">
+      <div className="grid grid-cols-5 gap-2 md:gap-5">
+        {needs.map(([emoji, key, label]) => {
+          const v = player[key];
+          const low = v < 20;
+          const color = low ? "#ef5347" : v > 75 ? "#50cf75" : "#f3b942";
+          return (
+            <div key={key}>
+              <div className="mb-1 flex items-center gap-1">
+                <span>{emoji}</span>
+                <span className="hidden text-[10px] font-bold sm:block">{label}</span>
+                <b className="ml-auto text-[9px]">{v}%</b>
+              </div>
+              <div className={`h-1.5 overflow-hidden rounded-full bg-black/35 ${low ? "animate-pulse" : ""}`}>
+                <motion.div
+                  animate={{ width: `${v}%` }}
+                  transition={{ type: "spring", stiffness: 80, damping: 18 }}
+                  className="h-full rounded-full"
+                  style={{ background: color, boxShadow: `0 0 10px ${color}` }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </footer>
+  );
+}
+
+function Minimap({
+  current,
+  onTravel,
+  onLocked,
+}: {
+  current: string;
+  onTravel: (name: string) => void;
+  onLocked: (name: string) => void;
+}) {
+  return (
+    <div className="absolute bottom-28 right-20 z-40 grid h-20 w-20 grid-cols-3 gap-1 rounded-2xl border border-white/20 bg-[#241b14]/88 p-2 backdrop-blur-xl md:bottom-32 md:right-24">
+      {PLATFORMS.map((p) => (
+        <button
+          key={p.id}
+          onClick={() => onTravel(p.name)}
+          aria-label={p.name}
+          className="h-full w-full rounded-full"
+          style={{
+            background: p.color,
+            outline: p.id === current ? "2px solid #ffd02d" : "none",
+          }}
+        />
+      ))}
+      {LOCKED_DISTRICTS.slice(0, 3).map((d) => (
+        <button
+          key={d.name}
+          onClick={() => onLocked(d.name)}
+          aria-label={d.name}
+          className="h-full w-full rounded-full opacity-40"
+          style={{ background: d.color }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function TravelMap({
+  current,
+  onClose,
+  onTravel,
+  onLocked,
+}: {
+  current: string;
+  onClose: () => void;
+  onTravel: (name: string) => void;
+  onLocked: (name: string) => void;
+}) {
+  return (
+    <motion.section
+      initial={{ opacity: 0, scale: 0.96 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      className="absolute inset-3 z-[60] overflow-hidden rounded-[2rem] border border-white/20 bg-[#241b14]/94 p-5 shadow-2xl backdrop-blur-2xl md:inset-10"
+    >
+      <button onClick={onClose} className="absolute right-5 top-5 z-10 rounded-xl bg-white/10 p-2">
+        <X />
+      </button>
+      <p className="text-sm font-bold text-[#ffd02d]">SE DÉPLACER · GRATUIT</p>
+      <h2 className="text-4xl font-black tracking-[-.04em]">Carte de Dakar</h2>
+      <div className="relative mt-5 h-[calc(100%-6rem)] overflow-y-auto rounded-3xl bg-[#1b140e] p-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          {PLATFORMS.map((p) => (
+            <button
+              key={p.id}
+              onClick={() => onTravel(p.name)}
+              className={`rounded-2xl border p-3 text-left shadow-xl transition hover:-translate-y-1 ${
+                p.name === current ? "border-[#ffd02d] bg-[#2b211a] text-white" : "border-white/50 bg-[#fff4dd]/95 text-[#281c14]"
+              }`}
+            >
+              <b className="block">{p.name}</b>
+              <small className="opacity-60">{p.name === current ? "Tu es ici" : "Voyager · Gratuit"}</small>
+            </button>
+          ))}
+          {LOCKED_DISTRICTS.map((d) => (
+            <button
+              key={d.name}
+              onClick={() => onLocked(d.name)}
+              className="rounded-2xl border border-white/20 bg-[#2a211a]/70 p-3 text-left opacity-60"
+            >
+              <b className="block">🔒 {d.name}</b>
+              <small className="opacity-60">Bientôt disponible</small>
+            </button>
+          ))}
+        </div>
+      </div>
+    </motion.section>
+  );
+}
+
+function ActionPanel({
+  platform,
+  active,
+  peopleHere,
+  onClose,
+  onBegin,
+}: {
+  platform: Platform;
+  active: { name: string; left: number; total: number } | null;
+  peopleHere: number;
+  onClose: () => void;
+  onBegin: (name: string, cost: number) => void;
+}) {
+  const { player } = useGame();
+  const salary = getJobSalary(player.job);
+  const actions = [
+    [Briefcase, "Travailler", `+${money(salary)}`, 0, "#f5bd35"],
+    [ForkKnife, "Manger", "1 500", 1500, "#ef6f4b"],
+    [Bed, "Dormir", "Gratuit", 0, "#7d72cc"],
+    [Compass, "Explorer", "Gratuit", 0, "#37a7b1"],
+  ] as const;
+  return (
+    <motion.aside
+      initial={{ y: "100%" }}
+      animate={{ y: 0 }}
+      exit={{ y: "100%" }}
+      transition={{ type: "spring", stiffness: 250, damping: 28 }}
+      className="absolute inset-x-0 bottom-0 z-50 max-h-[72dvh] overflow-y-auto rounded-t-[2rem] border-t border-white/25 bg-[#261f19]/92 p-4 pb-24 shadow-[0_-24px_80px_#261207] backdrop-blur-2xl md:left-1/2 md:max-w-3xl md:-translate-x-1/2"
+    >
+      <div className="mx-auto h-1 w-12 rounded-full bg-white/30" />
+      <button onClick={onClose} className="absolute right-4 top-4 rounded-xl bg-white/10 p-2">
+        <X />
+      </button>
+      <div className="mt-4">
+        <p className="text-xs font-black text-[#ffd34d]">TU ES À</p>
+        <h2 className="text-3xl font-black">{platform.name}</h2>
+        <p className="text-sm text-white/60">{platform.description}</p>
+      </div>
+      {active ? (
+        <div className="mt-5 rounded-2xl bg-black/25 p-4">
+          <div className="flex justify-between">
+            <b>{active.name}</b>
+            <b className="num text-3xl text-[#ffd34d]">00:{String(active.left).padStart(2, "0")}</b>
+          </div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+            <motion.div animate={{ width: `${((active.total - active.left) / active.total) * 100}%` }} className="h-full bg-[#ffd34d]" />
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="mt-4 grid grid-cols-3 gap-2 md:grid-cols-4">
+            {actions.map(([Icon, name, cost, value, color]) => (
+              <button
+                key={name}
+                onClick={() => onBegin(name, value)}
+                className="rounded-2xl bg-white/8 p-3 text-left transition hover:-translate-y-1 hover:bg-white/15 active:scale-[.98]"
+              >
+                <span className="grid h-10 w-10 place-items-center rounded-xl text-black" style={{ background: color }}>
+                  <Icon size={21} weight="fill" />
+                </span>
+                <b className="mt-2 block text-xs">{name}</b>
+                <small className="text-[9px] text-white/45">{cost}</small>
+              </button>
+            ))}
+            <Link
+              href="/shop"
+              className="rounded-2xl bg-white/8 p-3 text-left transition hover:-translate-y-1 hover:bg-white/15 active:scale-[.98]"
+            >
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#37a7b1] text-black">
+                <ShoppingBagOpen size={21} weight="fill" />
+              </span>
+              <b className="mt-2 block text-xs">Boutique</b>
+              <small className="text-[9px] text-white/45">Ouvrir</small>
+            </Link>
+            <Link
+              href="/chat"
+              className="rounded-2xl bg-white/8 p-3 text-left transition hover:-translate-y-1 hover:bg-white/15 active:scale-[.98]"
+            >
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#4bbd72] text-black">
+                <ChatCircleDots size={21} weight="fill" />
+              </span>
+              <b className="mt-2 block text-xs">Chat</b>
+              <small className="text-[9px] text-white/45">Ouvrir</small>
+            </Link>
+          </div>
+          <div className="mt-3">
+            <VoiceRoom location={platform.name} peopleHere={peopleHere} />
+          </div>
+        </>
+      )}
+    </motion.aside>
+  );
+}
+
+function Profile({ onClose }: { onClose: () => void }) {
+  const { player } = useGame();
+  return (
+    <>
+      <motion.button onClick={onClose} className="absolute inset-0 z-50 bg-black/45" />
+      <motion.aside
+        initial={{ x: "-100%" }}
+        animate={{ x: 0 }}
+        exit={{ x: "-100%" }}
+        className="absolute inset-y-0 left-0 z-[60] w-[min(88vw,380px)] bg-[#2b2018]/96 p-5 backdrop-blur-xl"
+      >
+        <button onClick={onClose} className="absolute right-4 top-4 p-2">
+          <X />
+        </button>
+        <Avatar color={player.skinTone} large />
+        <h2 className="mt-4 text-3xl font-black">{player.username}</h2>
+        <p className="text-white/50">
+          {player.job} · {player.background}
+        </p>
+        <div className="mt-6 rounded-2xl bg-[#ffd34d] p-4 text-black">
+          <Coins weight="fill" />
+          <b className="mt-2 block">{money(player.balance)}</b>
+        </div>
+        <p className="mt-4 text-sm text-white/60">
+          {player.days} jour à Dakar · {player.achievements.length} succès
+        </p>
+      </motion.aside>
+    </>
+  );
+}
+
+function Avatar({ color, large = false }: { color: string; large?: boolean }) {
+  return (
+    <span className={`grid overflow-hidden border-2 border-[#ffd34d] ${large ? "mt-10 h-24 w-24 rounded-3xl" : "h-10 w-10 rounded-xl"}`} style={{ background: color }}>
+      <span className="mx-auto mt-auto h-2/3 w-3/4 rounded-t-full bg-[#2f7653]" />
+    </span>
+  );
+}
+
+function Celebration() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[80] overflow-hidden">
+      {Array.from({ length: 30 }).map((_, i) => (
+        <span
+          key={i}
+          className="absolute -top-4 h-3 w-2"
+          style={{
+            left: `${(i * 37) % 100}%`,
+            background: ["#ffd34d", "#ef6f4b", "#4bbd72", "#39a7b4"][i % 4],
+            animation: `confetti-fall ${0.8 + (i % 5) * 0.12}s ease-out forwards`,
+          }}
+        />
+      ))}
+      <motion.div
+        initial={{ scale: 0.2, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        className="absolute left-1/2 top-1/3 -translate-x-1/2 rounded-3xl bg-[#ffd34d] px-7 py-5 text-center text-black shadow-[0_0_80px_#ffd34d]"
+      >
+        <b className="text-2xl">Jërejëf</b>
+        <small className="block">Action terminée</small>
+      </motion.div>
+    </div>
+  );
+}
+
+function WorldLoading() {
+  return (
+    <div className="grid h-full w-full place-items-center bg-[linear-gradient(#e6ad68,#3a594b)] text-[#2d1c12]">
+      <div className="text-center">
+        <b className="text-3xl">DAKARLIFE</b>
+        <p className="mt-2 text-sm font-bold">Le monde se réveille...</p>
+      </div>
+    </div>
+  );
+}

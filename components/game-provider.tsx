@@ -8,6 +8,7 @@ import {
   upsertPlayer,
   type OnlinePlayer,
 } from "@/lib/multiplayer";
+import { decayNeeds, needsThatCrossedWarning } from "@/lib/needs-decay";
 export type Player = {
   username: string;
   gender: string;
@@ -63,7 +64,7 @@ const initial: Player = {
   fun: 76,
   social: 70,
   hygiene: 90,
-  location: "Médina",
+  location: "Centre Ville Park",
   home: "Chambre de bonne",
   job: "Vendeur ambulant",
   xp: 0,
@@ -132,6 +133,40 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (hydrated)
       localStorage.setItem("dakarlife-player", JSON.stringify(player));
   }, [player, hydrated]);
+
+  // Decay needs every 60s and warn once when any need newly crosses below
+  // the threshold (not on every subsequent tick while it stays low).
+  useEffect(() => {
+    if (!hydrated) return;
+    const needLabels: Record<string, string> = {
+      hunger: "Faim",
+      energy: "Énergie",
+      fun: "Humeur",
+      social: "Social",
+      hygiene: "Hygiène",
+    };
+    const t = setInterval(() => {
+      setPlayer((x) => {
+        const before = {
+          hunger: x.hunger,
+          energy: x.energy,
+          fun: x.fun,
+          social: x.social,
+          hygiene: x.hygiene,
+        };
+        const after = decayNeeds(before);
+        const crossed = needsThatCrossedWarning(before, after);
+        if (crossed.length) {
+          setToast(
+            `Attention : ${crossed.map((k) => needLabels[k]).join(", ")} en baisse !`,
+          );
+          setTimeout(() => setToast(""), 3200);
+        }
+        return { ...x, ...after };
+      });
+    }, 60000);
+    return () => clearInterval(t);
+  }, [hydrated]);
 
   // Real-time multiplayer sync (no-op in demo mode without Supabase creds).
   useEffect(() => {
