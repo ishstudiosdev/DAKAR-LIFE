@@ -1,0 +1,18 @@
+# DakarLife
+
+Mobile-first browser life simulation set in Dakar. The app runs as a complete local demo without credentials and is ready to connect to Supabase.
+
+## Run
+
+```bash
+npm install
+npm run dev
+```
+
+Copy `.env.example` to `.env.local` to enable Supabase. Apply `supabase/schema.sql` in the Supabase SQL editor. Without those variables, player actions persist in `localStorage` for an instant playable demo.
+
+## Production notes
+
+- Never expose the Wave secret in the browser. Create checkout sessions in a server route and credit VCFA only after a signed webhook is verified.
+- Schedule needs decay and daily rent with Supabase Cron or a server-side job. The UI values are intentionally local in demo mode.
+- RLS is included for player-owned records. Add rate limits and content moderation before opening chat publicly.

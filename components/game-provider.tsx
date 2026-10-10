@@ -1,0 +1,243 @@
+"use client";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { isDemo } from "@/lib/supabase";
+import {
+  ensureAuth,
+  heartbeat,
+  subscribeToOnlinePlayers,
+  upsertPlayer,
+  type OnlinePlayer,
+} from "@/lib/multiplayer";
+export type Player = {
+  username: string;
+  gender: string;
+  skinTone: string;
+  hairStyle: string;
+  hairColor: string;
+  eyeShape: string;
+  faceShape: string;
+  bodyBuild: string;
+  accessory: string;
+  height: string;
+  outfit: string;
+  outfitColor: string;
+  balance: number;
+  hunger: number;
+  energy: number;
+  fun: number;
+  social: number;
+  hygiene: number;
+  location: string;
+  home: string;
+  job: string;
+  xp: number;
+  inventory: string[];
+  joined: boolean;
+  days: number;
+  achievements: string[];
+  introSeen: boolean;
+  homeVisited: boolean;
+  background: string;
+  sympathyBonus: boolean;
+  isPresident: boolean;
+  presidentMonth: string | null;
+  lastLoginDate: string | null;
+  loginStreak: number;
+};
+const initial: Player = {
+  username: "",
+  gender: "Femme",
+  skinTone: "#9b5e3c",
+  hairStyle: "short",
+  hairColor: "#1b0f08",
+  eyeShape: "round",
+  faceShape: "oval",
+  bodyBuild: "normal",
+  accessory: "none",
+  height: "medium",
+  outfit: "streetwear",
+  outfitColor: "#2d6a4f",
+  balance: 50000,
+  hunger: 88,
+  energy: 82,
+  fun: 76,
+  social: 70,
+  hygiene: 90,
+  location: "Médina",
+  home: "Chambre de bonne",
+  job: "Vendeur ambulant",
+  xp: 0,
+  inventory: [],
+  joined: false,
+  days: 1,
+  achievements: ["Premier pas"],
+  introSeen: false,
+  homeVisited: false,
+  background: "Classe moyenne",
+  sympathyBonus: false,
+  isPresident: false,
+  presidentMonth: null,
+  lastLoginDate: null,
+  loginStreak: 0,
+};
+type Ctx = {
+  player: Player;
+  hydrated: boolean;
+  update: (p: Partial<Player>) => void;
+  toast: string;
+  notify: (s: string) => void;
+  spend: (n: number) => boolean;
+  earn: (n: number) => void;
+  supabaseId: string | null;
+  onlinePlayers: OnlinePlayer[];
+  isDemo: boolean;
+};
+const GameContext = createContext<Ctx | null>(null);
+export function GameProvider({ children }: { children: React.ReactNode }) {
+  const [player, setPlayer] = useState(initial);
+  const [hydrated, setHydrated] = useState(false);
+  const [toast, setToast] = useState("");
+  const [supabaseId, setSupabaseId] = useState<string | null>(null);
+  const [onlinePlayers, setOnlinePlayers] = useState<OnlinePlayer[]>([]);
+  const playerRef = useRef(player);
+  playerRef.current = player;
+
+  useEffect(() => {
+    try {
+      const character = localStorage.getItem("dakarlife-character-v3");
+      const progress = localStorage.getItem("dakarlife-player");
+      const saved = progress ? JSON.parse(progress) : {};
+      if (character)
+        setPlayer({
+          ...initial,
+          ...JSON.parse(character),
+          ...saved,
+          joined: true,
+        });
+      else
+        setPlayer({
+          ...initial,
+          ...saved,
+          username: "",
+          joined: false,
+          introSeen: false,
+        });
+    } catch {
+      setPlayer(initial);
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+  useEffect(() => {
+    if (hydrated)
+      localStorage.setItem("dakarlife-player", JSON.stringify(player));
+  }, [player, hydrated]);
+
+  // Real-time multiplayer sync (no-op in demo mode without Supabase creds).
+  useEffect(() => {
+    if (isDemo || !hydrated || !player.joined) return;
+    let stopped = false;
+    let unsubscribe = () => {};
+    (async () => {
+      const uid = await ensureAuth();
+      if (!uid || stopped) return;
+      setSupabaseId(uid);
+      await upsertPlayer(uid, playerRef.current);
+      unsubscribe = subscribeToOnlinePlayers(setOnlinePlayers);
+    })();
+    return () => {
+      stopped = true;
+      unsubscribe();
+    };
+  }, [hydrated, player.joined]);
+
+  useEffect(() => {
+    if (isDemo || !supabaseId) return;
+    const t = setInterval(() => heartbeat(supabaseId, playerRef.current.location), 20000);
+    return () => clearInterval(t);
+  }, [supabaseId]);
+
+  useEffect(() => {
+    if (isDemo || !supabaseId) return;
+    heartbeat(supabaseId, player.location);
+  }, [player.location, supabaseId]);
+
+  const update = (patch: Partial<Player>) =>
+    setPlayer((x) => {
+      const next = { ...x, ...patch };
+      if (patch.joined === true)
+        localStorage.setItem(
+          "dakarlife-character-v3",
+          JSON.stringify({
+            username: next.username,
+            gender: next.gender,
+            skinTone: next.skinTone,
+            hairStyle: next.hairStyle,
+            hairColor: next.hairColor,
+            eyeShape: next.eyeShape,
+            faceShape: next.faceShape,
+            bodyBuild: next.bodyBuild,
+            accessory: next.accessory,
+            height: next.height,
+            outfit: next.outfit,
+            outfitColor: next.outfitColor,
+            location: next.location,
+            job: next.job,
+            background: next.background,
+            balance: next.balance,
+            sympathyBonus: next.sympathyBonus,
+          }),
+        );
+      return next;
+    });
+  const notify = (s: string) => {
+    setToast(s);
+    setTimeout(() => setToast(""), 3200);
+  };
+  const value = useMemo(
+    () => ({
+      player,
+      hydrated,
+      update,
+      toast,
+      notify,
+      supabaseId,
+      onlinePlayers,
+      isDemo,
+      spend: (n: number) => {
+        if (player.balance < n) {
+          notify("Ton solde est trop bas pour cette action.");
+          return false;
+        }
+        setPlayer((x) => ({ ...x, balance: x.balance - n }));
+        return true;
+      },
+      earn: (n: number) =>
+        setPlayer((x) => ({
+          ...x,
+          balance: x.balance + (x.isPresident ? Math.round(n * 1.1) : n),
+        })),
+    }),
+    [player, hydrated, toast, supabaseId, onlinePlayers],
+  );
+  return (
+    <GameContext.Provider value={value}>
+      {children}
+      {toast && (
+        <div className="game-toast fixed left-1/2 top-5 z-[90] flex w-[min(92vw,420px)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-white/15 bg-[#2a1810]/95 px-4 py-3 text-sm font-bold text-white shadow-2xl backdrop-blur-xl">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#e8a045] text-black">
+            ✦
+          </span>
+          {toast}
+        </div>
+      )}
+    </GameContext.Provider>
+  );
+}
+export function useGame() {
+  const v = useContext(GameContext);
+  if (!v) throw Error("GameProvider missing");
+  return v;
+}
+export const money = (n: number) =>
+  new Intl.NumberFormat("fr-FR").format(n) + " VCFA";
