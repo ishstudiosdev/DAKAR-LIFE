@@ -90,3 +90,4 @@ button { font: inherit }
 .avatar-idle-bounce { animation: avatar-idle-bounce 2.2s ease-in-out infinite; transform-origin: 50% 100% }
 .avatar-walk-tilt { animation: avatar-walk-tilt .45s ease-in-out infinite; transform-origin: 50% 100% }
 .avatar-preview-wobble { animation: avatar-preview-wobble 3.4s ease-in-out infinite; transform-origin: 50% 100% }
+.window-flicker { animation: window-flicker 3s ease-in-out infinite }
