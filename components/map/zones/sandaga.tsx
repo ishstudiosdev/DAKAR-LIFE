@@ -18,15 +18,20 @@ export function SandagaZone({ onClick }: { onClick: () => void }) {
       <circle cx={cx} cy={cy} r={zone.radius} fill={zone.color} />
       <circle cx={cx} cy={cy} r={zone.radius} fill="none" stroke="#a66a18" strokeWidth={6} />
 
+      {/* Position via an outer <g transform>, flutter via an inner <g
+          className>. A CSS animation on `transform` (the flutter) fully
+          replaces an element's own `transform` attribute rather than
+          composing with it — putting both on the same <g> silently drops
+          the translate and collapses every stall to the same spot. */}
       {stallPositions.map(([dx, dy], i) => (
-        <g
-          key={i}
-          transform={`translate(${cx + dx}, ${cy + dy})`}
-          className="stall-flutter"
-          style={{ animationDelay: `${i * 0.2}s`, transformOrigin: "center" }}
-        >
-          <rect x={-12} y={0} width={24} height={16} fill="#77502f" />
-          <rect x={-15} y={-6} width={30} height={7} rx={2} fill={awningColors[i % awningColors.length]} />
+        <g key={i} transform={`translate(${cx + dx}, ${cy + dy})`}>
+          <g
+            className="stall-flutter"
+            style={{ animationDelay: `${i * 0.2}s`, transformBox: "fill-box", transformOrigin: "center" }}
+          >
+            <rect x={-12} y={0} width={24} height={16} fill="#77502f" />
+            <rect x={-15} y={-6} width={30} height={7} rx={2} fill={awningColors[i % awningColors.length]} />
+          </g>
         </g>
       ))}
 

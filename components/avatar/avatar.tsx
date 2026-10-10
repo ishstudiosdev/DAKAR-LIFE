@@ -17,8 +17,11 @@ const collarAccents: Record<string, string> = {
   sport: "#ffffff20",
 };
 
-const braidOffsets = [-20, -11, -2, 7, 16];
-const dreadOffsets = [-16, -6, 6, 16];
+// Offsets keep a clear gap across the center of the face (where the eyes,
+// nose and mouth are drawn) so braids/dreads hang from the head's sides,
+// not as vertical bars across the forehead/cheeks/mouth.
+const braidOffsets = [-27, -24, -21, 21, 24, 27];
+const dreadOffsets = [-22, -13, 13, 22];
 
 export function Avatar({
   appearance,

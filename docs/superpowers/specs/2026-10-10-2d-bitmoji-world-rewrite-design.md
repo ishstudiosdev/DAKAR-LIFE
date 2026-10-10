@@ -56,9 +56,13 @@ API route. No game-logic file is modified by this project.
   }): JSX.Element
   ```
 - Visual proportions follow the user's reference exactly: head ~45% of
-  total height, egg-shaped (wider than tall is wrong — taller/narrower
-  head, standard Bitmoji egg), stubby short arms/legs, no visible neck,
-  overall character taller than wide. Eyes are two large ovals (white
+  total height, egg-shaped and slightly wider than tall (per the user's
+  reference verbatim — this doc previously said the opposite, "taller/
+  narrower," which was this doc's own transcription error, corrected
+  during the post-review fix pass; the implemented code always matched
+  the user's actual wording, not this doc's mistaken paraphrase of it),
+  stubby short arms/legs, no visible neck, overall character taller than
+  wide. Eyes are two large ovals (white
   base + colored iris dot) spaced wide in the upper half of the face;
   eyebrows are two short thick curved lines colored by hair color; nose
   is a single subtle dot/curve; mouth is a simple smile arc; cheeks are

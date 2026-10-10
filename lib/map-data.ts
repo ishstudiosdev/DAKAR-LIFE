@@ -64,7 +64,7 @@ export const ZONES: Zone[] = [
     id: "yoff",
     name: "Yoff",
     position: [500, 900],
-    spawn: [500, 850],
+    spawn: [500, 970],
     radius: 95,
     color: "#7a5a3c",
     accent: "#2f6a8f",

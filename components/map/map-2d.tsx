@@ -13,8 +13,14 @@ import { YoffZone } from "./zones/yoff";
 import { GrandTheatreZone } from "./zones/grand-theatre";
 
 const HUB = ZONES.find((z) => z.id === "centre-ville")!;
-const MIN_ZOOM = 0.6;
-const MAX_ZOOM = 2;
+// A zoom of 1 maps the 1000-unit viewBox 1:1 onto the viewport, which on a
+// ~375px-wide phone renders avatars at ~10px and labels unreadably small.
+// Default to a closer-in view so the map is actually usable without first
+// having to zoom; MIN_ZOOM still allows zooming back out toward the 1:1
+// view, MAX_ZOOM allows zooming in further than before.
+const DEFAULT_ZOOM = 2.2;
+const MIN_ZOOM = 1.2;
+const MAX_ZOOM = 3.2;
 
 export default function Map2D({
   appearance,
@@ -31,7 +37,7 @@ export default function Map2D({
   onZoneClick: (zoneName: string) => void;
   onLockedClick: (districtName: string) => void;
 }) {
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const pinchStart = useRef<number | null>(null);
 
   const onTouchStart = (e: React.TouchEvent) => {
@@ -106,13 +112,18 @@ export default function Map2D({
 
 function Roads() {
   return (
-    <g stroke="#c9a26a" strokeWidth={26} strokeLinecap="round" opacity={0.85}>
-      {ZONES.filter((z) => z.id !== "centre-ville").map((z) => (
-        <line key={z.id} x1={HUB.position[0]} y1={HUB.position[1]} x2={z.position[0]} y2={z.position[1]} />
-      ))}
+    <>
+      <g stroke="#c9a26a" strokeWidth={26} strokeLinecap="round" opacity={0.85}>
+        {ZONES.filter((z) => z.id !== "centre-ville").map((z) => (
+          <line key={z.id} x1={HUB.position[0]} y1={HUB.position[1]} x2={z.position[0]} y2={z.position[1]} />
+        ))}
+      </g>
+      {/* Cars render as siblings of the stroked road <g>, not inside it —
+          an inherited 26-unit road-colored stroke on a 10x6 car rect
+          painted a blob the same color as the road, hiding it entirely. */}
       <Car points={[HUB.position, ZONES[2].position]} duration={9} />
       <Car points={[HUB.position, ZONES[4].position]} duration={7} />
-    </g>
+    </>
   );
 }
 
@@ -121,7 +132,7 @@ function Car({ points, duration }: { points: [number, number][]; duration: numbe
   return (
     <>
       <path id={id} d={`M ${points[0][0]} ${points[0][1]} L ${points[1][0]} ${points[1][1]}`} fill="none" stroke="none" />
-      <rect width={10} height={6} rx={2} fill="#2a1810">
+      <rect width={10} height={6} rx={2} fill="#2a1810" stroke="none">
         <animateMotion dur={`${duration}s`} repeatCount="indefinite">
           <mpath href={`#${id}`} />
         </animateMotion>
