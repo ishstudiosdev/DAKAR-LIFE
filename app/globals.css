@@ -92,3 +92,4 @@ button { font: inherit }
 .avatar-preview-wobble { animation: avatar-preview-wobble 3.4s ease-in-out infinite; transform-origin: 50% 100% }
 .window-flicker { animation: window-flicker 3s ease-in-out infinite }
 .stall-flutter { animation: stall-flutter 2.4s ease-in-out infinite }
+.chimney-smoke { animation: chimney-smoke 2.6s ease-out infinite }
