@@ -2,7 +2,7 @@
 import { useGame } from "@/components/game-provider";
 import { CharacterCreationV2 } from "@/components/character-creation-v2";
 import dynamic from "next/dynamic";
-const GameWorld3D = dynamic(() => import("@/components/game-world-3d").then((m) => m.GameWorld3D), { ssr: false });
+const GameWorld = dynamic(() => import("@/components/game-world").then((m) => m.GameWorld), { ssr: false });
 export default function Game() {
   const { player, hydrated } = useGame();
   if (!hydrated)
@@ -18,5 +18,5 @@ export default function Game() {
         </div>
       </main>
     );
-  return player.joined ? <GameWorld3D /> : <CharacterCreationV2 />;
+  return player.joined ? <GameWorld /> : <CharacterCreationV2 />;
 }

@@ -6,17 +6,19 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { money, useGame } from "./game-provider";
 import {
-  PLATFORMS,
+  ZONES,
   LOCKED_DISTRICTS,
   HUB_ID,
-  getPlatform,
-  platformByName,
-  clampToPlatform,
+  getZone,
+  zoneByName,
+  clampToZone,
   travelPath,
-  type Platform,
-} from "@/lib/world-data";
+  type Zone,
+} from "@/lib/map-data";
 import { getJobSalary } from "@/lib/job-salary";
 import { randomExploreOutcome } from "@/lib/events";
+import { needsThatCrossedWarning, type Needs } from "@/lib/needs-decay";
+import { Avatar } from "@/components/avatar/avatar";
 import { DailyBonus } from "./daily-bonus";
 import { CulturalEventsHud } from "./cultural-events";
 import {
@@ -31,7 +33,7 @@ import {
 } from "./icons";
 import { heartbeat } from "@/lib/multiplayer";
 
-const Scene = dynamic(() => import("./world/world-6"), { ssr: false, loading: () => <WorldLoading /> });
+const Scene = dynamic(() => import("@/components/map/map-2d"), { ssr: false, loading: () => <WorldLoading /> });
 const VoiceRoom = dynamic(() => import("./voice-room").then((m) => m.VoiceRoom), { ssr: false });
 
 const needs = [
@@ -42,50 +44,61 @@ const needs = [
   ["🚿", "hygiene", "Hygiène"],
 ] as const;
 
-export function GameWorld3D() {
+const needLabels: Record<string, string> = {
+  hunger: "Faim",
+  energy: "Énergie",
+  fun: "Humeur",
+  social: "Social",
+  hygiene: "Hygiène",
+};
+
+export function GameWorld() {
   const { player, update, spend, earn, notify, onlinePlayers, supabaseId, isDemo } = useGame();
 
-  const startPlatform = platformByName(player.location) ?? getPlatform(HUB_ID);
-  const [position, setPosition] = useState<[number, number]>([
-    startPlatform.position[0],
-    startPlatform.position[2],
-  ]);
+  const startZone = zoneByName(player.location) ?? getZone(HUB_ID);
+  const [position, setPosition] = useState<[number, number]>([startZone.spawn[0], startZone.spawn[1]]);
   const [direction, setDirection] = useState<[number, number]>([0, 0]);
-  const [pathQueue, setPathQueue] = useState<[number, number, number][] | null>(null);
-  const [arrivedAt, setArrivedAt] = useState<Platform | null>(startPlatform);
+  const [pathQueue, setPathQueue] = useState<[number, number][] | null>(null);
+  const [arrivedAt, setArrivedAt] = useState<Zone | null>(startZone);
   const [mapOpen, setMapOpen] = useState(false);
   const [action, setAction] = useState<{ name: string; left: number; total: number } | null>(null);
   const [celebrate, setCelebrate] = useState(false);
   const [profile, setProfile] = useState(false);
-  const travelTarget = useRef<Platform | null>(null);
+  const travelTarget = useRef<Zone | null>(null);
 
-  const appearance = { skinTone: player.skinTone, outfitColor: player.outfitColor, hairStyle: player.hairStyle, hairColor: player.hairColor };
-  const currentPlatform = platformByName(player.location) ?? getPlatform(HUB_ID);
+  const appearance = { skinTone: player.skinTone, outfitColor: player.outfitColor, outfit: player.outfit as any, hairStyle: player.hairStyle as any, hairColor: player.hairColor, eyeShape: player.eyeShape as any, accessory: player.accessory as any };
+  const currentZone = zoneByName(player.location) ?? getZone(HUB_ID);
+
+  const needsWarn = (before: Needs, after: Needs) => {
+    const crossed = needsThatCrossedWarning(before, after);
+    if (crossed.length) notify(`Attention : ${crossed.map((k) => needLabels[k]).join(", ")} en baisse !`);
+  };
 
   // One-time correction: if a saved player's location is no longer an
-  // active platform (e.g. an old save with a now-locked district), snap
+  // active zone (e.g. an old save with a now-locked district), snap
   // them to the hub rather than rendering nothing.
   useEffect(() => {
-    if (!platformByName(player.location)) {
-      update({ location: getPlatform(HUB_ID).name });
+    if (!zoneByName(player.location)) {
+      update({ location: getZone(HUB_ID).name });
       notify("Bienvenue au Centre Ville Park.");
     }
   }, []);
 
-  // Local movement within the current platform (WASD / joystick), only
-  // while not mid-travel between platforms.
+  // Local movement within the current zone (WASD / joystick), only while
+  // not mid-travel between zones. 2D top-down, so input axes map
+  // directly onto world axes — no camera-relative rotation needed.
   useEffect(() => {
     if (pathQueue) return;
     if (!direction[0] && !direction[1]) return;
     const t = setInterval(() => {
-      setPosition(([x, z]) => {
-        const nx = x + direction[0] * 0.16;
-        const nz = z + direction[1] * 0.16;
-        return clampToPlatform(nx, nz, currentPlatform);
+      setPosition(([x, y]) => {
+        const nx = x + direction[0] * 5;
+        const ny = y + direction[1] * 5;
+        return clampToZone(nx, ny, currentZone);
       });
     }, 30);
     return () => clearInterval(t);
-  }, [direction, pathQueue, currentPlatform]);
+  }, [direction, pathQueue, currentZone]);
 
   // Keyboard controls.
   useEffect(() => {
@@ -104,25 +117,38 @@ export function GameWorld3D() {
     };
   }, []);
 
-  // Travel animation: step toward the next waypoint each tick.
+  // Travel animation: step toward the next waypoint each tick. This
+  // effect only moves the position — it never calls setPathQueue itself
+  // (that was the StrictMode double-invoke risk flagged in the prior
+  // project's review). A separate effect below, keyed off `position`,
+  // decides when to advance the queue.
   useEffect(() => {
     if (!pathQueue || pathQueue.length === 0) return;
-    const [tx, , tz] = pathQueue[0];
+    const [tx, ty] = pathQueue[0];
     const t = setInterval(() => {
-      setPosition(([x, z]) => {
+      setPosition(([x, y]) => {
         const dx = tx - x;
-        const dz = tz - z;
-        const dist = Math.hypot(dx, dz);
-        if (dist < 0.3) {
-          setPathQueue((q) => (q ? q.slice(1) : null));
-          return [x, z];
-        }
-        const step = 0.18;
-        return [x + (dx / dist) * step, z + (dz / dist) * step];
+        const dy = ty - y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 4) return [tx, ty];
+        const step = 6;
+        return [x + (dx / dist) * step, y + (dy / dist) * step];
       });
     }, 30);
     return () => clearInterval(t);
   }, [pathQueue]);
+
+  // Advance the waypoint queue once the position is close enough to the
+  // current target — lives in its own effect, not nested inside the
+  // position-updater above.
+  useEffect(() => {
+    if (!pathQueue || pathQueue.length === 0) return;
+    const [tx, ty] = pathQueue[0];
+    const dist = Math.hypot(tx - position[0], ty - position[1]);
+    if (dist < 4) {
+      setPathQueue((q) => (q && q.length ? q.slice(1) : null));
+    }
+  }, [position, pathQueue]);
 
   // When the waypoint queue empties, finalize arrival.
   useEffect(() => {
@@ -130,7 +156,10 @@ export function GameWorld3D() {
       setPathQueue(null);
       const dest = travelTarget.current;
       if (dest) {
-        update({ location: dest.name, energy: Math.max(0, player.energy - 2) });
+        const before: Needs = { hunger: player.hunger, energy: player.energy, fun: player.fun, social: player.social, hygiene: player.hygiene };
+        const after: Needs = { ...before, energy: Math.max(0, player.energy - 2) };
+        update({ location: dest.name, energy: after.energy });
+        needsWarn(before, after);
         setArrivedAt(dest);
         notify(`Bienvenue à ${dest.name}.`);
         travelTarget.current = null;
@@ -160,27 +189,36 @@ export function GameWorld3D() {
   }, [action?.left]);
 
   const finishAction = (name: string) => {
+    const before: Needs = { hunger: player.hunger, energy: player.energy, fun: player.fun, social: player.social, hygiene: player.hygiene };
     if (name === "Travailler") {
       const salary = getJobSalary(player.job);
       earn(salary);
-      update({ energy: Math.max(0, player.energy - 12), hunger: Math.max(0, player.hunger - 8), xp: player.xp + 25 });
+      const after: Needs = { ...before, energy: Math.max(0, player.energy - 12), hunger: Math.max(0, player.hunger - 8) };
+      update({ energy: after.energy, hunger: after.hunger, xp: player.xp + 25 });
+      needsWarn(before, after);
       notify(`Shift terminé. +${money(salary)}.`);
     }
     if (name === "Manger") {
-      update({ hunger: Math.min(100, player.hunger + 28) });
+      const after: Needs = { ...before, hunger: Math.min(100, player.hunger + 28) };
+      update({ hunger: after.hunger });
+      needsWarn(before, after);
       notify("Café Touba et fataya. +28 faim.");
     }
     if (name === "Dormir") {
-      update({ energy: Math.min(100, player.energy + 30) });
+      const after: Needs = { ...before, energy: Math.min(100, player.energy + 30) };
+      update({ energy: after.energy });
+      needsWarn(before, after);
       notify("Repos terminé. +30 énergie.");
     }
     if (name === "Explorer") {
       const outcome = randomExploreOutcome();
-      update({
+      const after: Needs = {
+        ...before,
         fun: Math.max(0, Math.min(100, player.fun + outcome.funDelta)),
         energy: Math.max(0, Math.min(100, player.energy + outcome.energyDelta)),
-        xp: player.xp + outcome.xpDelta,
-      });
+      };
+      update({ fun: after.fun, energy: after.energy, xp: player.xp + outcome.xpDelta });
+      needsWarn(before, after);
       notify(outcome.message);
     }
   };
@@ -190,10 +228,15 @@ export function GameWorld3D() {
     setAction({ name, left: name === "Travailler" ? 8 : 5, total: name === "Travailler" ? 8 : 5 });
   };
 
-  const travelTo = (platformName: string) => {
-    const dest = PLATFORMS.find((p) => p.name === platformName);
+  const travelTo = (zoneName: string) => {
+    // Ignore retargeting while a trip is already in progress — the
+    // prior project's review caught this: starting a new path from the
+    // stale `currentZone` while actually mid-trip would cross open
+    // map space.
+    if (pathQueue) return;
+    const dest = ZONES.find((z) => z.name === zoneName);
     if (!dest) return;
-    if (dest.id === currentPlatform.id) {
+    if (dest.id === currentZone.id) {
       setMapOpen(false);
       setArrivedAt(dest);
       return;
@@ -201,7 +244,7 @@ export function GameWorld3D() {
     setMapOpen(false);
     setArrivedAt(null);
     travelTarget.current = dest;
-    setPathQueue(travelPath(currentPlatform.id, dest.id));
+    setPathQueue(travelPath(currentZone.id, dest.id));
   };
 
   const onLockedClick = (districtName: string) => {
@@ -223,13 +266,13 @@ export function GameWorld3D() {
           playerPosition={position}
           walking={!!(direction[0] || direction[1]) || !!pathQueue}
           onlinePlayers={playersHere}
-          onPlatformClick={travelTo}
+          onZoneClick={travelTo}
           onLockedClick={onLockedClick}
         />
       </div>
       <div className="pointer-events-none absolute inset-x-0 top-0 z-30 h-44 bg-gradient-to-b from-[#1d1712]/70 to-transparent" />
 
-      <TopHud player={player} location={currentPlatform.name} onProfile={() => setProfile(true)} />
+      <TopHud player={player} location={currentZone.name} onProfile={() => setProfile(true)} />
       <div className="absolute left-3 top-24 z-30 hidden md:block">
         <CulturalEventsHud />
       </div>
@@ -241,7 +284,7 @@ export function GameWorld3D() {
       <QuickRail onMap={() => setMapOpen(true)} onProfile={() => setProfile(true)} />
       <Joystick direction={direction} setDirection={setDirection} />
       <NeedsHud player={player} />
-      <Minimap current={currentPlatform.id} onTravel={travelTo} onLocked={onLockedClick} />
+      <Minimap current={currentZone.id} onTravel={travelTo} onLocked={onLockedClick} />
       <DailyBonus />
 
       <AnimatePresence>
@@ -262,7 +305,7 @@ export function GameWorld3D() {
       <AnimatePresence>
         {mapOpen && (
           <TravelMap
-            current={currentPlatform.id}
+            current={currentZone.id}
             onClose={() => setMapOpen(false)}
             onTravel={travelTo}
             onLocked={onLockedClick}
@@ -272,7 +315,7 @@ export function GameWorld3D() {
       <AnimatePresence>
         {arrivedAt && !pathQueue && (
           <ActionPanel
-            platform={arrivedAt}
+            zone={arrivedAt}
             active={action}
             peopleHere={playersHere.length + 1}
             onClose={() => setArrivedAt(null)}
@@ -280,6 +323,18 @@ export function GameWorld3D() {
           />
         )}
       </AnimatePresence>
+      {/* Persistent reopen button: once the action panel is closed and
+          the player isn't mid-travel, there must still be a visible way
+          back in — the prior project's review flagged this as a
+          dead-end once the user closed the panel with X. */}
+      {!arrivedAt && !pathQueue && (
+        <button
+          onClick={() => setArrivedAt(currentZone)}
+          className="absolute bottom-24 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#ffd02d] px-5 py-3 text-sm font-black text-[#24180f] shadow-[0_12px_30px_#d889253b] md:bottom-28"
+        >
+          {currentZone.name}
+        </button>
+      )}
       <AnimatePresence>{profile && <Profile onClose={() => setProfile(false)} />}</AnimatePresence>
       {celebrate && <Celebration />}
     </main>
@@ -293,7 +348,7 @@ function TopHud({ player, location, onProfile }: { player: any; location: string
         onClick={onProfile}
         className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/20 bg-[#302a24]/88 p-2 pr-3 shadow-2xl backdrop-blur-xl md:gap-3 md:pr-4"
       >
-        <Avatar color={player.skinTone} />
+        <Avatar appearance={{ skinTone: player.skinTone, outfitColor: player.outfitColor, hairStyle: player.hairStyle as any, hairColor: player.hairColor }} size={32} />
         <span className="min-w-0 text-left">
           <b className="block truncate text-sm">{player.username}</b>
           <small className="block truncate text-white/60">
@@ -397,15 +452,15 @@ function Minimap({
 }) {
   return (
     <div className="absolute bottom-28 right-20 z-40 grid h-20 w-20 grid-cols-3 gap-1 rounded-2xl border border-white/20 bg-[#241b14]/88 p-2 backdrop-blur-xl md:bottom-32 md:right-24">
-      {PLATFORMS.map((p) => (
+      {ZONES.map((z) => (
         <button
-          key={p.id}
-          onClick={() => onTravel(p.name)}
-          aria-label={p.name}
+          key={z.id}
+          onClick={() => onTravel(z.name)}
+          aria-label={z.name}
           className="h-full w-full rounded-full"
           style={{
-            background: p.color,
-            outline: p.id === current ? "2px solid #ffd02d" : "none",
+            background: z.color,
+            outline: z.id === current ? "2px solid #ffd02d" : "none",
           }}
         />
       ))}
@@ -447,16 +502,16 @@ function TravelMap({
       <h2 className="text-4xl font-black tracking-[-.04em]">Carte de Dakar</h2>
       <div className="relative mt-5 h-[calc(100%-6rem)] overflow-y-auto rounded-3xl bg-[#1b140e] p-4">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          {PLATFORMS.map((p) => (
+          {ZONES.map((z) => (
             <button
-              key={p.id}
-              onClick={() => onTravel(p.name)}
+              key={z.id}
+              onClick={() => onTravel(z.name)}
               className={`rounded-2xl border p-3 text-left shadow-xl transition hover:-translate-y-1 ${
-                p.name === current ? "border-[#ffd02d] bg-[#2b211a] text-white" : "border-white/50 bg-[#fff4dd]/95 text-[#281c14]"
+                z.name === current ? "border-[#ffd02d] bg-[#2b211a] text-white" : "border-white/50 bg-[#fff4dd]/95 text-[#281c14]"
               }`}
             >
-              <b className="block">{p.name}</b>
-              <small className="opacity-60">{p.name === current ? "Tu es ici" : "Voyager · Gratuit"}</small>
+              <b className="block">{z.name}</b>
+              <small className="opacity-60">{z.name === current ? "Tu es ici" : "Voyager · Gratuit"}</small>
             </button>
           ))}
           {LOCKED_DISTRICTS.map((d) => (
@@ -476,13 +531,13 @@ function TravelMap({
 }
 
 function ActionPanel({
-  platform,
+  zone,
   active,
   peopleHere,
   onClose,
   onBegin,
 }: {
-  platform: Platform;
+  zone: Zone;
   active: { name: string; left: number; total: number } | null;
   peopleHere: number;
   onClose: () => void;
@@ -510,8 +565,8 @@ function ActionPanel({
       </button>
       <div className="mt-4">
         <p className="text-xs font-black text-[#ffd34d]">TU ES À</p>
-        <h2 className="text-3xl font-black">{platform.name}</h2>
-        <p className="text-sm text-white/60">{platform.description}</p>
+        <h2 className="text-3xl font-black">{zone.name}</h2>
+        <p className="text-sm text-white/60">{zone.description}</p>
       </div>
       {active ? (
         <div className="mt-5 rounded-2xl bg-black/25 p-4">
@@ -561,7 +616,7 @@ function ActionPanel({
             </Link>
           </div>
           <div className="mt-3">
-            <VoiceRoom location={platform.name} peopleHere={peopleHere} />
+            <VoiceRoom location={zone.name} peopleHere={peopleHere} />
           </div>
         </>
       )}
@@ -583,7 +638,10 @@ function Profile({ onClose }: { onClose: () => void }) {
         <button onClick={onClose} className="absolute right-4 top-4 p-2">
           <X />
         </button>
-        <Avatar color={player.skinTone} large />
+        <Avatar
+          appearance={{ skinTone: player.skinTone, outfitColor: player.outfitColor, hairStyle: player.hairStyle as any, hairColor: player.hairColor, eyeShape: player.eyeShape as any, accessory: player.accessory as any }}
+          size={120}
+        />
         <h2 className="mt-4 text-3xl font-black">{player.username}</h2>
         <p className="text-white/50">
           {player.job} · {player.background}
@@ -597,14 +655,6 @@ function Profile({ onClose }: { onClose: () => void }) {
         </p>
       </motion.aside>
     </>
-  );
-}
-
-function Avatar({ color, large = false }: { color: string; large?: boolean }) {
-  return (
-    <span className={`grid overflow-hidden border-2 border-[#ffd34d] ${large ? "mt-10 h-24 w-24 rounded-3xl" : "h-10 w-10 rounded-xl"}`} style={{ background: color }}>
-      <span className="mx-auto mt-auto h-2/3 w-3/4 rounded-t-full bg-[#2f7653]" />
-    </span>
   );
 }
 
