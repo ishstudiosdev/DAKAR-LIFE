@@ -19,9 +19,9 @@ export const locations=[
  {name:"Ouakam",hood:"Ouakam",type:"Village",desc:"Quartier côtier près de la base militaire.",tone:"#5a9b8f",cost:400},
  {name:"Ngor",hood:"Ngor",type:"Village",desc:"Petit village de pêcheurs et plage mythique.",tone:"#3f8b8f",cost:420},
 ];
-export const jobs=[
+export const jobs=([
  ["Vendeur ambulant","Marché",4500,"1h","Aucun prérequis"],["Pêcheur","Pêche",7200,"2h","Pêche niv. 1"],["Chauffeur","Transport",8500,"2h","Conduite niv. 2"],["Commerçant","Commerce",12500,"3h","Commerce niv. 3"],["Fonctionnaire","Administration",15000,"4h","Réputation 20"],["Entrepreneur","Business",28000,"5h","Commerce niv. 5"],["Footballeur","Sport",22000,"3h","Athlétisme niv. 4"],["Rappeur","Culture",18000,"2h","Performance niv. 3"],["Informaticien","Tech",24000,"4h","Tech niv. 4"],["Homme d'affaires","Business",48000,"6h","Réputation 80"]
-].map(([name,skill,pay,time,req],i)=>({id:i+1,name,skill,pay,time,req,open:i<3}));
+] as [string,string,number,string,string][]).map(([name,skill,pay,time,req],i)=>({id:i+1,name,skill,pay,time,req,open:i<3}));
 export const homes=[
  ["Chambre de bonne","Médina",1500,1],["Chambre en colocation","Parcelles",3000,2],["Studio","Grand Dakar",6500,3],["Appartement","Plateau",14000,4],["Villa","Almadies",38000,5]
 ].map(([name,hood,rent,quality],i)=>({id:i+1,name,hood,rent,quality}));
