@@ -80,3 +80,47 @@ export const wrestlers = [
   { id: 2, name: "Eumeu Sène Fils", odds: 2.1, color: "#52b788" },
   { id: 3, name: "Modou Lô Junior", odds: 2.6, color: "#e2574c" },
 ];
+
+export type ExploreOutcome = {
+  message: string;
+  funDelta: number;
+  energyDelta: number;
+  xpDelta: number;
+};
+
+export const exploreOutcomes: ExploreOutcome[] = [
+  {
+    message: "Tu croises un griot qui raconte une histoire de Dakar. Waaw !",
+    funDelta: 12,
+    energyDelta: -2,
+    xpDelta: 10,
+  },
+  {
+    message: "Petite marche tranquille dans le quartier. Ca fait du bien.",
+    funDelta: 6,
+    energyDelta: -1,
+    xpDelta: 5,
+  },
+  {
+    message: "Tu trouves un coin calme avec vue sur l'ocean.",
+    funDelta: 15,
+    energyDelta: -3,
+    xpDelta: 10,
+  },
+  {
+    message: senelecLines[0],
+    funDelta: 0,
+    energyDelta: -10,
+    xpDelta: 0,
+  },
+  {
+    message: "Un vendeur te propose un cafe Touba offert. Jerejeff !",
+    funDelta: 8,
+    energyDelta: 4,
+    xpDelta: 5,
+  },
+];
+
+export function randomExploreOutcome(): ExploreOutcome {
+  return exploreOutcomes[Math.floor(Math.random() * exploreOutcomes.length)];
+}
