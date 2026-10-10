@@ -12,8 +12,8 @@ import {
   UserCircle,
   UsersThree,
 } from "./icons";
-const Character3D = dynamic(
-  () => import("./character-3d").then((m) => m.Character3D),
+const CharacterPreview = dynamic(
+  () => import("./world/character-preview").then((m) => m.CharacterPreview),
   {
     ssr: false,
     loading: () => (
@@ -313,7 +313,7 @@ export function CharacterCreationV2() {
                     Façonne ton personnage
                   </h1>
                   <div className="mt-5 h-[340px] overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-white/5 to-transparent md:h-[420px]">
-                    <Character3D appearance={appearance} className="h-full w-full" />
+                    <CharacterPreview appearance={appearance} className="h-full w-full" />
                   </div>
                 </div>
                 <div className="max-h-[420px] space-y-6 overflow-y-auto rounded-3xl border border-white/10 bg-white/5 p-5 pr-4 hide-scroll md:max-h-[476px]">
