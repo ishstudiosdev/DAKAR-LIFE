@@ -10,6 +10,8 @@ import {
 } from "@/lib/multiplayer";
 import { decayNeeds, needsThatCrossedWarning } from "@/lib/needs-decay";
 export type Player = {
+  homeLights?: Record<string,boolean>;
+  homeLayout?: import('@/lib/home-layout').FurniturePlacement[];
   username: string;
   gender: string;
   skinTone: string;

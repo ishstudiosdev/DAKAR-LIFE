@@ -2,7 +2,7 @@
 import { useGame } from "@/components/game-provider";
 import { CharacterCreationV2 } from "@/components/character-creation-v2";
 import dynamic from "next/dynamic";
-const GameWorld = dynamic(() => import("@/components/game-world").then((m) => m.GameWorld), { ssr: false });
+const GameWorld = dynamic(() => import("@/components/isometric/life-world").then((m) => m.LifeWorld), { ssr: false });
 export default function Game() {
   const { player, hydrated } = useGame();
   if (!hydrated)
