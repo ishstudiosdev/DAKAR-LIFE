@@ -12,7 +12,7 @@ import { HomeEditor } from "./home-editor";
 import { FurnitureShopPanel } from "./furniture-shop-panel";
 import { furnitureQuote } from "@/lib/furniture-shop";
 import { AnimatePresence, motion } from "motion/react";
-import { money, useGame } from "../game-provider";
+import { levelFor, money, useGame } from "../game-provider";
 import { Avatar, type AvatarAppearance } from "../avatar/avatar";
 import { DailyBonus } from "../daily-bonus";
 import { CulturalEventsHud } from "../cultural-events";
@@ -20,9 +20,14 @@ import { heartbeat } from "@/lib/multiplayer";
 import { getJobSalary } from "@/lib/job-salary";
 import { HOME_OBJECTS, type HomeObject } from "@/lib/home-objects";
 import {
-  district,
   entrance,
-  PLACES,
+  findPlace,
+  homePlace,
+  neighborhood,
+  NEIGHBORHOODS,
+  placesIn,
+  resolveNeighborhood,
+  type NeighborhoodId,
   type Point,
   type Place,
 } from "@/lib/isometric-world";
@@ -59,6 +64,12 @@ export function LifeWorld() {
   const game = useGame(),
     { player, update, notify, spend, earn, onlinePlayers, supabaseId, isDemo } =
       game;
+  const homeHood = resolveNeighborhood(player.neighborhood, player.location);
+  const home = homePlace(homeHood);
+  const homeName = neighborhood(homeHood).name;
+  const shopPlace = findPlace("furniture")!;
+  const [hood, setHood] = useState<NeighborhoodId>(homeHood);
+  const hoodName = neighborhood(hood).name;
   const [inside, setInside] = useState(true),
     [angle, setAngle] = useState(0),
     [zoom, setZoom] = useState(0.95),
@@ -67,11 +78,11 @@ export function LifeWorld() {
   const [shop, setShop] = useState(false);
   const [shopSelection, setShopSelection] = useState<string | null>(null);
   const [outsideSpawn, setOutsideSpawn] = useState<Point>(() =>
-    entrance(PLACES[0]),
+    entrance(home),
   );
   const purchased = useRef(new Set<string>());
   const [place, setPlace] = useState<Place | null>(null),
-    [area, setArea] = useState("Chez toi · Grand Dakar"),
+    [area, setArea] = useState(`Chez toi · ${homeName}`),
     [menu, setMenu] = useState(false),
     [profile, setProfile] = useState(false),
     [activity, setActivity] = useState<Activity | null>(null),
@@ -120,8 +131,8 @@ export function LifeWorld() {
     const next = shop
       ? "Maison & Teranga · Chez Moussa"
       : inside
-        ? "Chez toi · Grand Dakar"
-        : district(p);
+        ? `Chez toi · ${homeName}`
+        : hoodName;
     setArea((a) => (a === next ? a : next));
   };
   useEffect(() => {
@@ -191,17 +202,17 @@ export function LifeWorld() {
       const p = position.current;
       heartbeat(
         supabaseId,
-        shop ? "Parcelles Assainies" : inside ? "Grand Dakar" : district(p),
+        shop ? neighborhood(shopPlace.hood).name : inside ? homeName : hoodName,
         [p.x, p.y],
         shop
           ? "shop:maison-teranga-v1"
           : inside
             ? `home:${supabaseId}`
-            : "dakar-iso-v1",
+            : `dakar-iso-v1:${hood}`,
       );
     }, 1000);
     return () => clearInterval(t);
-  }, [inside, shop, isDemo, supabaseId]);
+  }, [inside, shop, hood, homeName, hoodName, isDemo, supabaseId]);
   const start = (
     effect: Activity["effect"],
     label: string,
@@ -244,13 +255,13 @@ export function LifeWorld() {
     setInside(value);
     setShop(false);
     setShopSelection(null);
-    setOutsideSpawn(entrance(PLACES[0]));
+    setHood(homeHood);
+    setOutsideSpawn(entrance(home));
     setPlace(null);
     setDestination(null);
     setFocus((v) => v + 1);
-    update({ homeVisited: true, location: "Grand Dakar" });
+    update({ homeVisited: true, location: homeName });
   };
-  const shopPlace = PLACES.find((p) => p.kind === "furniture")!;
   const enterShop = () => {
     if (actionLock.current) return;
     setInside(false);
@@ -260,11 +271,12 @@ export function LifeWorld() {
     setShopSelection(null);
     setDestination(null);
     setFocus((v) => v + 1);
-    update({ location: "Parcelles Assainies" });
+    update({ location: neighborhood(shopPlace.hood).name });
   };
   const leaveShop = () => {
     if (actionLock.current) return;
-    setOutsideSpawn(entrance(shopPlace));
+    setHood(shopPlace.hood);
+    setOutsideSpawn(entrance(shopPlace.place));
     setShop(false);
     setInside(false);
     setPlace(null);
@@ -281,19 +293,40 @@ export function LifeWorld() {
     setDestination(null);
     requestAnimationFrame(() => setDestination("shop:" + id));
   };
+  // Fast travel: swap the outdoor map instantly, arriving at `spawn` (the
+  // neighborhood's main crossroads by default).
+  const travel = (id: NeighborhoodId, spawn?: Point) => {
+    if (actionLock.current || draft !== null) return;
+    setMenu(false);
+    setPlace(null);
+    setProfile(false);
+    setInside(false);
+    setShop(false);
+    setShopSelection(null);
+    setDestination(null);
+    setHood(id);
+    setOutsideSpawn(spawn ?? neighborhood(id).spawn);
+    setFocus((v) => v + 1);
+    update({ location: neighborhood(id).name });
+  };
   const navigate = (p: Place) => {
     if (actionLock.current || draft !== null) return;
     setMenu(false);
     setPlace(null);
-    if (shop) leaveShop();
-    else if (inside) changeSpace(false);
+    const target =
+      p.kind === "home" ? homeHood : (findPlace(p.id)?.hood ?? hood);
+    // Walk when the place is reachable on foot; otherwise travel to its door.
+    if (shop && target === shopPlace.hood) leaveShop();
+    else if (inside && target === homeHood) changeSpace(false);
+    else if (shop || inside || target !== hood) travel(target, entrance(p));
     setDestination(null);
     requestAnimationFrame(() => setDestination(p.id));
   };
   const peers = onlinePlayers.filter(
     (p) =>
       p.id !== supabaseId &&
-      p.space_name === (shop ? "shop:maison-teranga-v1" : "dakar-iso-v1"),
+      p.space_name ===
+        (shop ? "shop:maison-teranga-v1" : `dakar-iso-v1:${hood}`),
   );
   const appearance = {
     skinTone: player.skinTone,
@@ -316,7 +349,7 @@ export function LifeWorld() {
           if (id === "exit") leaveShop();
           else {
             setShopSelection(id === "moussa" ? null : id);
-            setPlace(shopPlace);
+            setPlace(shopPlace.place);
           }
         }}
         layout={draft ?? layout}
@@ -339,7 +372,7 @@ export function LifeWorld() {
         onDecorPick={(item) => {
           setSelectedHome(null);
           setSelectedDecor(item.id);
-          setPlace(PLACES[0]);
+          setPlace(home);
         }}
         onDecorArrive={(item) => {
           setDestination(null);
@@ -368,7 +401,7 @@ export function LifeWorld() {
         onHomePick={(object) => {
           setSelectedDecor(null);
           setSelectedHome(object);
-          setPlace(PLACES[0]);
+          setPlace(home);
         }}
         onHomeArrive={(object) => {
           setDestination(null);
@@ -376,6 +409,8 @@ export function LifeWorld() {
         }}
         player={player}
         inside={inside}
+        hood={hood}
+        homeHood={homeHood}
         angle={angle}
         zoom={zoom}
         focus={focus}
@@ -386,7 +421,7 @@ export function LifeWorld() {
         onArrive={(p) => {
           setPlace(p);
           setDestination(null);
-          update({ location: district(position.current) });
+          update({ location: hoodName });
         }}
       />
       <motion.div
@@ -408,7 +443,7 @@ export function LifeWorld() {
           <span className="text-left">
             <b className="block text-sm">{player.username}</b>
             <small className="text-[#e5d6ae]">
-              Niveau {Math.floor(player.xp / 150) + 1} ·{" "}
+              Niveau {levelFor(player.xp)} ·{" "}
               {isDemo ? "Solo" : "En ligne"}
             </small>
           </span>
@@ -422,6 +457,10 @@ export function LifeWorld() {
       </header>
       <div className="pointer-events-none absolute left-3 top-24 z-10 rounded-full border border-white/40 bg-[#fff8e7]/90 px-4 py-2 text-xs font-bold text-[#5f573f] shadow-sm">
         ☀ {area}
+      </div>
+      {/* Always mounted so SENELEC cuts can strike during normal play. */}
+      <div className="absolute left-3 top-36 z-20">
+        <CulturalEventsHud />
       </div>
       <div className="absolute right-3 top-24 z-20 flex gap-1 rounded-2xl border border-white/30 bg-[#3f4538]/90 p-1 shadow-lg">
         <button
@@ -441,7 +480,7 @@ export function LifeWorld() {
       </div>
       <nav className="absolute bottom-28 right-3 z-20 flex flex-col gap-2">
         <button
-          aria-label="Lieux du quartier"
+          aria-label="Voyage rapide et lieux du quartier"
           onClick={() => {
             if (draft === null) setMenu(!menu);
           }}
@@ -508,7 +547,7 @@ export function LifeWorld() {
               <button
                 disabled={!!activity}
                 className={button + " !bg-[#4d5949]"}
-                onClick={() => setPlace(PLACES[0])}
+                onClick={() => setPlace(home)}
               >
                 Ma maison
               </button>
@@ -576,12 +615,38 @@ export function LifeWorld() {
             {menu ? (
               <>
                 <p className="text-xs tracking-widest text-[#dac88e]">
-                  TON QUARTIER
+                  VOYAGE RAPIDE
                 </p>
                 <h2 className="mb-4 mt-2 text-2xl font-bold">On va où ?</h2>
-                {PLACES.map((p) => (
+                <div className="grid grid-cols-2 gap-2">
+                  {NEIGHBORHOODS.map((n) => {
+                    const here = n.id === hood && !inside && !shop;
+                    return (
+                      <button
+                        key={n.id}
+                        disabled={!!activity || here}
+                        onClick={() => travel(n.id)}
+                        className="rounded-xl bg-white/8 p-3 text-left transition hover:bg-white/15 disabled:opacity-60"
+                        style={{ borderLeft: `4px solid ${n.color}` }}
+                      >
+                        <b className="block text-sm">
+                          {n.id === homeHood ? "🏠 " : ""}
+                          {n.name}
+                        </b>
+                        <small className="block text-[11px] text-white/60">
+                          {here ? "Tu es ici" : n.tagline}
+                        </small>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mb-2 mt-5 text-xs tracking-widest text-[#dac88e]">
+                  À {hoodName.toUpperCase()}
+                </p>
+                {placesIn(hood, homeHood).map((p) => (
                   <button
                     key={p.id}
+                    disabled={!!activity}
                     onClick={() => navigate(p)}
                     className="mb-2 block w-full rounded-xl bg-white/8 p-3 text-left"
                   >
@@ -591,13 +656,20 @@ export function LifeWorld() {
                     </small>
                   </button>
                 ))}
+                {hood !== homeHood && (
+                  <button
+                    disabled={!!activity}
+                    onClick={() => navigate(home)}
+                    className="mb-2 block w-full rounded-xl bg-[#426653] p-3 text-left"
+                  >
+                    <b>🏠 Rentrer chez moi</b>
+                    <small className="block text-white/60">{homeName}</small>
+                  </button>
+                )}
                 <div className="flex flex-wrap gap-3 pt-3 text-xs">
                   <Link href="/election">Élections</Link>
                   <Link href="/jobs">Emplois</Link>
                   <Link href="/chat">Messages</Link>
-                </div>
-                <div className="mt-4">
-                  <CulturalEventsHud />
                 </div>
               </>
             ) : profile ? (
@@ -605,7 +677,7 @@ export function LifeWorld() {
                 <Avatar appearance={appearance} size={65} />
                 <h2 className="mt-3 text-2xl font-bold">{player.username}</h2>
                 <p>
-                  {player.job} · Niveau {Math.floor(player.xp / 150) + 1}
+                  {player.job} · Niveau {levelFor(player.xp)}
                 </p>
                 <p className="mt-3 text-[#ffda77]">{money(player.balance)}</p>
                 <p className="mt-2 text-sm">
@@ -622,7 +694,7 @@ export function LifeWorld() {
                 balance={player.balance}
                 onBrowse={browseShop}
                 onCatalogue={() => setShopSelection(null)}
-                onHome={() => navigate(PLACES[0])}
+                onHome={() => navigate(home)}
                 onBuy={(id) => {
                   const quote = furnitureQuote(
                     id,
@@ -642,7 +714,9 @@ export function LifeWorld() {
                   <p className="text-xs tracking-widest text-[#dac88e]">
                     {place.kind === "home"
                       ? "BIENVENUE CHEZ TOI"
-                      : "COMMERCE DU QUARTIER"}
+                      : place.kind === "landmark"
+                        ? "LIEU EMBLÉMATIQUE"
+                        : "COMMERCE DU QUARTIER"}
                   </p>
                   <h2 className="mt-2 pr-8 text-2xl font-bold">{place.name}</h2>
                   <p className="mt-2 text-sm text-white/65">
@@ -726,10 +800,10 @@ export function LifeWorld() {
                             className={button}
                             disabled={!!activity}
                             onClick={() =>
-                              start("eat", "Awa prépare ton café", 1500)
+                              start("eat", `${place.seller} prépare ta commande`, 1500)
                             }
                           >
-                            ☕ Café Touba & fataya · 1 500 VCFA · 5 s
+                            {place.offer ?? "☕ Café Touba & fataya"} · 1 500 VCFA · 5 s
                           </button>
                         )}
                         {place.kind === "fashion" &&
@@ -785,7 +859,7 @@ export function LifeWorld() {
                   {!inside && (
                     <div className="mt-4">
                       <VoiceRoom
-                        location="dakar-iso-v1"
+                        location={hoodName}
                         peopleHere={peers.length + 1}
                       />
                     </div>

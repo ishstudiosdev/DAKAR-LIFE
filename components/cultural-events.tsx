@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useGame } from "./game-provider";
 import { X } from "./icons";
@@ -13,9 +13,14 @@ export function CulturalEventsHud() {
   const events = activeEvents();
 
   // SENELEC power cuts: a random live interruption while playing, independent
-  // of the date-windowed cultural events above.
+  // of the date-windowed cultural events above. The timer is created once and
+  // reads live state through a ref — depending on energy/fun would restart it
+  // on every needs-decay tick (60s) so it could never reach 150s.
+  const latest = useRef({ player, update, notify });
+  latest.current = { player, update, notify };
   useEffect(() => {
     const roll = () => {
+      const { player, update, notify } = latest.current;
       if (Math.random() < 0.25 && player.energy > 15) {
         const line = senelecLines[Math.floor(Math.random() * senelecLines.length)];
         update({
@@ -27,7 +32,7 @@ export function CulturalEventsHud() {
     };
     const t = setInterval(roll, 150000);
     return () => clearInterval(t);
-  }, [player.energy, player.fun]);
+  }, []);
 
   const placeBet = (wrestlerId: number, amount: number) => {
     if (!spend(amount)) return;
@@ -67,7 +72,7 @@ export function CulturalEventsHud() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 z-[70] grid place-items-end bg-black/55 p-4 backdrop-blur-sm sm:place-items-center"
+            className="fixed inset-0 z-[70] grid place-items-end bg-black/55 p-4 backdrop-blur-sm sm:place-items-center"
             onClick={() => setOpen(false)}
           >
             <motion.div

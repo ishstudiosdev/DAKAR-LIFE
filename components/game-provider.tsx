@@ -9,6 +9,7 @@ import {
   type OnlinePlayer,
 } from "@/lib/multiplayer";
 import { decayNeeds, needsThatCrossedWarning } from "@/lib/needs-decay";
+import { settleRent } from "@/lib/rent";
 export type Player = {
   homeLights?: Record<string,boolean>;
   homeLayout?: import('@/lib/home-layout').FurniturePlacement[];
@@ -31,6 +32,8 @@ export type Player = {
   social: number;
   hygiene: number;
   location: string;
+  /** Home neighborhood id chosen at character creation (see lib/isometric-world). */
+  neighborhood: string;
   home: string;
   job: string;
   xp: number;
@@ -45,6 +48,8 @@ export type Player = {
   isPresident: boolean;
   presidentMonth: string | null;
   lastLoginDate: string | null;
+  /** Last day (YYYY-MM-DD, UTC = Dakar time) daily rent was settled. */
+  lastRentDate: string | null;
   loginStreak: number;
 };
 const initial: Player = {
@@ -67,6 +72,7 @@ const initial: Player = {
   social: 70,
   hygiene: 90,
   location: "Centre Ville Park",
+  neighborhood: "",
   home: "Chambre de bonne",
   job: "Vendeur ambulant",
   xp: 0,
@@ -81,6 +87,7 @@ const initial: Player = {
   isPresident: false,
   presidentMonth: null,
   lastLoginDate: null,
+  lastRentDate: null,
   loginStreak: 0,
 };
 type Ctx = {
@@ -135,6 +142,33 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (hydrated)
       localStorage.setItem("dakarlife-player", JSON.stringify(player));
   }, [player, hydrated]);
+
+  // Daily rent: settled once per real day on the first load of that day,
+  // whichever page the player opens.
+  const rentChecked = useRef(false);
+  useEffect(() => {
+    if (!hydrated || !player.joined || rentChecked.current) return;
+    rentChecked.current = true;
+    const today = new Date().toISOString().slice(0, 10);
+    const rent = settleRent(
+      player.home,
+      player.balance,
+      player.lastRentDate,
+      today,
+    );
+    if (!rent) return;
+    setPlayer((x) => ({
+      ...x,
+      balance: x.balance - rent.paid,
+      lastRentDate: rent.lastRentDate,
+    }));
+    if (rent.due)
+      notify(
+        rent.paid < rent.due
+          ? `Loyer impayé : il manquait ${money(rent.due - rent.paid)} pour ${player.home}.`
+          : `Loyer payé : -${money(rent.paid)} pour ${player.home}.`,
+      );
+  }, [hydrated, player.joined]);
 
   // Decay needs every 60s and warn once when any need newly crosses below
   // the threshold (not on every subsequent tick while it stays low).
@@ -219,6 +253,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             outfit: next.outfit,
             outfitColor: next.outfitColor,
             location: next.location,
+            neighborhood: next.neighborhood,
             job: next.job,
             background: next.background,
             balance: next.balance,
@@ -278,3 +313,5 @@ export function useGame() {
 }
 export const money = (n: number) =>
   new Intl.NumberFormat("fr-FR").format(n) + " VCFA";
+/** Player level: one level per 150 XP, starting at 1. */
+export const levelFor = (xp: number) => Math.floor(xp / 150) + 1;

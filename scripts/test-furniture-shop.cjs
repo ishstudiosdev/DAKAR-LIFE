@@ -23,8 +23,16 @@ const {
   SHOP_DISPLAYS,
   furnitureQuote,
 } = load("furniture-shop");
-const { findPath, blocked, project, unproject, entrance, PLACES } =
-  load("isometric-world");
+const {
+  findPath,
+  blocked,
+  project,
+  unproject,
+  entrance,
+  findPlace,
+  homePlace,
+  outdoorObstacles,
+} = load("isometric-world");
 const { DECOR, savedLayout } = load("home-layout");
 for (const [id, stand] of Object.entries(SHOP_STOPS)) {
   assert.equal(
@@ -55,13 +63,18 @@ assert.equal(
 );
 for (const item of SHOP_DISPLAYS)
   assert.equal(blocked(item.x, item.y, "shop", SHOP_OBSTACLES), true);
-assert.ok(
-  findPath(
-    entrance(PLACES.find((p) => p.kind === "furniture")),
-    entrance(PLACES[0]),
-  ).length,
-  "storefront reconnects to home",
-);
+{
+  const { place, hood } = findPlace("furniture");
+  assert.ok(
+    findPath(
+      entrance(place),
+      entrance(homePlace(hood)),
+      false,
+      outdoorObstacles(hood, hood),
+    ).length,
+    "storefront reconnects to a home in the same neighborhood",
+  );
+}
 for (const item of DECOR) {
   const quote = furnitureQuote(item.id, [], item.price);
   assert.equal(quote.ok, true);

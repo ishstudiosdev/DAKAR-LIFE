@@ -1,15 +1,33 @@
 "use client";
+import { useState } from "react";
 import { Shell } from "@/components/shell";
 import { shopItems } from "@/lib/data";
 import { money, useGame } from "@/components/game-provider";
 import { ShoppingBagOpen, Sparkle, Tag } from "@/components/icons";
 import { isSandagaSaleActive, isTabaskiActive, tabaskiItems } from "@/lib/events";
 
+type Filter = "Tout" | "Repas" | "Style" | "Tech" | "Loisir" | "Tabaski";
+const FILTERS: Filter[] = ["Tout", "Repas", "Style", "Tech", "Loisir"];
+// Drinks live under Repas so every item stays reachable from a filter.
+const FILTER_CATEGORIES: Record<Exclude<Filter, "Tout">, string[]> = {
+  Repas: ["Repas", "Boisson"],
+  Style: ["Style"],
+  Tech: ["Tech"],
+  Loisir: ["Loisir"],
+  Tabaski: ["Tabaski"],
+};
+
 export default function Shop() {
   const { player, update, spend, notify } = useGame();
   const saleActive = isSandagaSaleActive();
   const tabaskiActive = isTabaskiActive();
   const items = tabaskiActive ? [...shopItems, ...tabaskiItems] : shopItems;
+  const [filter, setFilter] = useState<Filter>("Tout");
+  const filters: Filter[] = tabaskiActive ? [...FILTERS, "Tabaski"] : FILTERS;
+  const visible =
+    filter === "Tout"
+      ? items
+      : items.filter((x) => FILTER_CATEGORIES[filter].includes(String(x.category)));
 
   const buy = (x: (typeof items)[number]) => {
     const price = saleActive ? Math.round(Number(x.price) * 0.7) : Number(x.price);
@@ -47,17 +65,19 @@ export default function Shop() {
         </div>
       )}
       <div className="mb-5 grid grid-cols-2 gap-2 sm:flex">
-        {["Tout", "Repas", "Style", "Tech", "Loisir"].map((x, i) => (
+        {filters.map((x) => (
           <button
             key={x}
-            className={`focus-ring rounded-xl px-4 py-2.5 text-xs font-bold ${i === 0 ? "bg-[#52b788] text-black" : "bg-white/5 text-[#c9a882]"}`}
+            onClick={() => setFilter(x)}
+            aria-pressed={filter === x}
+            className={`focus-ring rounded-xl px-4 py-2.5 text-xs font-bold ${filter === x ? "bg-[#52b788] text-black" : "bg-white/5 text-[#c9a882]"}`}
           >
             {x}
           </button>
         ))}
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-        {items.map((x) => {
+        {visible.map((x) => {
           const price = saleActive ? Math.round(Number(x.price) * 0.7) : Number(x.price);
           return (
             <article key={x.id} className="panel overflow-hidden">

@@ -12,6 +12,7 @@ import {
   UserCircle,
   UsersThree,
 } from "./icons";
+import { DEFAULT_NEIGHBORHOOD, NEIGHBORHOODS } from "@/lib/isometric-world";
 
 const tones = ["#49271a", "#70402b", "#9b5e3c", "#c98761", "#e7ae84"];
 const hairStyles = [
@@ -44,14 +45,8 @@ const backgrounds = [
   { name: "Classe moyenne", balance: 100000, icon: "🏠", desc: "Un départ stable, mais chaque franc compte." },
   { name: "Talibé", balance: 10000, icon: "🤲", desc: "Tu pars de rien. Les joueurs t'offrent un bonus de teranga." },
 ];
-const neighborhoods = [
-  { name: "Centre Ville Park", vibe: "Le parc central ou tout Dakar se retrouve", color: "#2d6a4f" },
-  { name: "Sandaga", vibe: "Commerce, foule et bonnes affaires", color: "#e8b52d" },
-  { name: "Plateau", vibe: "Bureaux, banques et grandes ambitions", color: "#d9783e" },
-  { name: "Almadies", vibe: "Océan, restaurants et nuits animées", color: "#c9573f" },
-  { name: "Yoff", vibe: "Plage, pêche et traditions léboues", color: "#3e9dad" },
-  { name: "Grand Theatre", vibe: "Lumieres, scene et soirees animees", color: "#b96291" },
-];
+// Each choice is a separate outdoor map; the home building lives in the chosen one.
+const neighborhoods = NEIGHBORHOODS.map((n) => ({ id: n.id, name: n.name, vibe: n.tagline, color: n.color }));
 
 const STEP_LABELS = [
   "Ton nom", "Ton identité", "Ton teint", "Ta coiffure", "Ta couleur",
@@ -91,6 +86,7 @@ export function CharacterCreationV2() {
       outfit,
       outfitColor,
       location: hood,
+      neighborhood: neighborhoods.find((x) => x.name === hood)?.id ?? DEFAULT_NEIGHBORHOOD,
       job,
       background,
       balance: backgrounds.find((x) => x.name === background)?.balance ?? 100000,

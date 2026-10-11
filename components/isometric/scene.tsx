@@ -8,12 +8,16 @@ import {
   type FurniturePlacement,
 } from "@/lib/home-layout";
 import {
-  PLACES,
   WORLD_SIZE,
   project,
   unproject,
   findPath,
   entrance,
+  neighborhood,
+  placesIn,
+  outdoorObstacles,
+  type Footprint,
+  type NeighborhoodId,
   type Point,
   type Place,
 } from "@/lib/isometric-world";
@@ -36,6 +40,12 @@ import {
   tableFinish,
 } from "./home-art";
 
+/** Darkens a #rrggbb colour for the shaded side of a box. */
+function shade(hex: string, f: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [16, 8, 0].map((s) => Math.round(((n >> s) & 255) * f));
+  return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+}
 type Props = {
   layout: FurniturePlacement[];
   editing: boolean;
@@ -47,6 +57,10 @@ type Props = {
   zoom: number;
   inside: boolean;
   shop: boolean;
+  /** Outdoor map currently shown. */
+  hood: NeighborhoodId;
+  /** Neighborhood holding the player's home building. */
+  homeHood: NeighborhoodId;
   outsideSpawn: Point;
   shopSelection: string | null;
   onShopArrive: (id: string) => void;
@@ -83,6 +97,7 @@ export default function IsometricScene(props: Props) {
     objects.sortableChildren = true;
     world.addChild(ground, objects, actors);
     let angle = -1,
+      hoodId = "",
       interior: boolean | null = null,
       shopInterior = false,
       focus = -1,
@@ -100,6 +115,10 @@ export default function IsometricScene(props: Props) {
     preview.eventMode = "none";
     world.addChild(preview);
     const obstacles = () => current.current.layout.map(footprint);
+    const places = () =>
+      placesIn(current.current.hood, current.current.homeHood);
+    const outdoor = () =>
+      outdoorObstacles(current.current.hood, current.current.homeHood);
     let pendingHome: HomeObject | null = null;
     let pendingDecor: { item: FurniturePlacement; look: Point } | null = null;
     const decorViews: { item: FurniturePlacement; view: Container }[] = [];
@@ -226,6 +245,58 @@ export default function IsometricScene(props: Props) {
           [-5, -74, 19, "#90ad62"],
         ] as const)
           g.circle(p.x + dx, p.y + dy, r).fill(col);
+    }
+    /** Walls, stepped roof and one band of projected windows per storey. */
+    function building(c: Container, r: Footprint, h: number, color: string) {
+      box(c, r.x + 0.3, r.y + 0.3, r.w, r.d, 2, [
+        "#bda982",
+        "#bda982",
+        "#bda982",
+      ]);
+      box(c, r.x, r.y, r.w, r.d, h, ["#f4e3bf", color, shade(color, 0.88)]);
+      box(
+        c,
+        r.x - 0.15,
+        r.y - 0.15,
+        r.w + 0.3,
+        r.d + 0.3,
+        h + 4,
+        ["#e9d6b3", "#c6ab83", "#d6bc94"],
+        h,
+      );
+      box(
+        c,
+        r.x + 0.5,
+        r.y + 0.5,
+        r.w - 1,
+        r.d - 1,
+        h + 11,
+        ["#e6d3b0", "#d8bf99", "#b89c76"],
+        h + 4,
+      );
+      const storeys = Math.max(1, Math.floor((h - 18) / 42));
+      for (let s = 0; s < storeys; s++) {
+        const bottom = 23 + s * 42,
+          top = Math.min(bottom + 35, h - 6);
+        if (top - bottom < 8) continue;
+        // Projected facade details stay attached to their world-space wall.
+        for (let i = 1; i < r.w; i++) {
+          const a = project({ x: r.x + i, y: r.y + r.d + 0.01 }, angle),
+            b = project({ x: r.x + i + 0.5, y: r.y + r.d + 0.01 }, angle);
+          const detail = new Graphics();
+          c.addChild(detail);
+          poly(
+            detail,
+            [
+              { x: a.x, y: a.y - bottom },
+              { x: b.x, y: b.y - bottom },
+              { x: b.x, y: b.y - top },
+              { x: a.x, y: a.y - top },
+            ],
+            i === 2 && s === 0 ? "#4c635a" : "#466f78",
+          );
+        }
+      }
     }
     function person(
       p: Point,
@@ -629,113 +700,143 @@ export default function IsometricScene(props: Props) {
           16,
         );
       } else {
+        const hood = neighborhood(current.current.hood);
+        const within = (r: Footprint, x: number, y: number) =>
+          x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d;
         for (let x = 0; x < WORLD_SIZE; x++)
           for (let y = 0; y < WORLD_SIZE; y++) {
+            const water = hood.water.some((r) => within(r, x, y));
             const road =
-              (x >= 11 && x <= 12) ||
-              (y >= 11 && y <= 12) ||
-              (x >= 22 && x <= 23) ||
-              (y >= 22 && y <= 23);
-            const park = x > 12 && x < 22 && y > 12 && y < 22;
+              !water &&
+              hood.roads.some((r) => {
+                const v = r.axis === "x" ? x : y;
+                return v >= r.at && v <= r.at + 1;
+              });
+            // Later zones are drawn on top of earlier ones (e.g. park paths).
+            const zone = [...hood.zones].reverse().find((z) => within(z, x, y));
+            const alt = (x + y) % 3 === 0 ? 1 : 0;
             floor(
               g,
               x,
               y,
               1,
               1,
-              road
-                ? "#777e79"
-                : park
-                  ? x === 17 || x === 18 || y === 17 || y === 18
-                    ? "#e2cf9e"
-                    : (x + y) % 3
-                      ? "#93ad69"
-                      : "#9eb777"
-                  : (x + y) % 3
-                    ? "#e5d2af"
-                    : "#dcc8a3",
+              water
+                ? (x + y) % 2
+                  ? "#5fa8c4"
+                  : "#69b1cb"
+                : road
+                  ? hood.road
+                  : zone
+                    ? zone.colors[alt]
+                    : hood.ground[alt],
             );
             if (road && (x + y) % 3 === 0)
               floor(g, x + 0.45, y + 0.45, 0.12, 0.3, "#e6d7b5");
+            if (water && (x * 7 + y * 3) % 5 === 0)
+              floor(g, x + 0.2, y + 0.45, 0.55, 0.08, "#d8eef2");
           }
-        box(ground, 16, 16, 4, 4, 8, ["#d0c8a7", "#aaa68e", "#b9b299"]);
-        box(ground, 16.3, 16.3, 3.4, 3.4, 10, [
-          "#72bcb8",
-          "#5c9694",
-          "#679f9a",
-        ]);
-        box(objects, 17.2, 17.2, 1.6, 1.6, 27, [
-          "#d8d5bb",
-          "#bab69b",
-          "#cdc6aa",
-        ]);
-        for (const place of PLACES) {
+        for (const prop of hood.props) {
+          const { x, y, w, d } = prop;
+          const color = prop.color ?? "#d0c8a7";
+          if (prop.kind === "fountain") {
+            box(ground, x, y, w, d, 8, ["#d0c8a7", "#aaa68e", "#b9b299"]);
+            box(ground, x + 0.3, y + 0.3, w - 0.6, d - 0.6, 10, [
+              "#72bcb8",
+              "#5c9694",
+              "#679f9a",
+            ]);
+            box(objects, x + w / 2 - 0.8, y + d / 2 - 0.8, 1.6, 1.6, 27, [
+              "#d8d5bb",
+              "#bab69b",
+              "#cdc6aa",
+            ]);
+          } else if (prop.kind === "bench")
+            box(objects, x, y, w, d, 11, ["#bc8550", "#855938", "#a67447"]);
+          else if (prop.kind === "stall") {
+            box(objects, x + 0.15, y + 0.15, 0.7, 0.7, 18, [
+              "#c9a26e",
+              "#8f6a42",
+              "#a97f52",
+            ]);
+            box(
+              objects,
+              x - 0.05,
+              y - 0.05,
+              1.1,
+              1.1,
+              36,
+              [color, shade(color, 0.75), shade(color, 0.88)],
+              30,
+            );
+          } else if (prop.kind === "boat") {
+            box(objects, x + 0.1, y, w - 0.2, d, 12, [
+              "#6b4a2e",
+              color,
+              shade(color, 0.8),
+            ]);
+            box(
+              objects,
+              x + 0.05,
+              y - 0.1,
+              w - 0.1,
+              0.3,
+              18,
+              ["#f4e3bf", "#e8a72f", "#cf8d23"],
+              12,
+            );
+          } else if (prop.kind === "statue") {
+            box(objects, x, y, w, d, 14, ["#e2dccb", "#bdb6a3", "#cfc8b4"]);
+            box(
+              objects,
+              x + w / 2 - 0.3,
+              y + d / 2 - 0.3,
+              0.6,
+              0.6,
+              14 + (prop.h ?? 50),
+              ["#c9a45a", "#8c6c33", "#a8833f"],
+              14,
+            );
+          } else if (prop.kind === "parasol") {
+            const c = new Container(),
+              p = project({ x: x + 0.5, y: y + 0.5 }, angle),
+              pg = new Graphics();
+            c.zIndex = p.y;
+            objects.addChild(c);
+            c.addChild(pg);
+            pg.ellipse(p.x, p.y + 4, 22, 8).fill({
+              color: "#243e28",
+              alpha: 0.12,
+            });
+            pg.moveTo(p.x, p.y).lineTo(p.x, p.y - 40).stroke({
+              width: 3,
+              color: "#8b6a44",
+            });
+            pg.ellipse(p.x, p.y - 40, 26, 10).fill(color);
+            pg.ellipse(p.x, p.y - 42, 12, 4).fill({
+              color: "#ffffff",
+              alpha: 0.35,
+            });
+          } else if (prop.kind === "tower") {
+            const c = new Container();
+            c.zIndex = project({ x: x + w / 2, y: y + d / 2 }, angle).y + 25;
+            objects.addChild(c);
+            buildings.push(c);
+            building(c, prop, prop.h ?? 110, color);
+          }
+        }
+        for (const place of places()) {
           const c = new Container(),
             p = project(
               { x: place.x + place.w / 2, y: place.y + place.d / 2 },
               angle,
             );
+          const h = place.h ?? 76;
           c.zIndex = p.y + 25;
           objects.addChild(c);
           buildings.push(c);
-          box(c, place.x + 0.3, place.y + 0.3, place.w, place.d, 2, [
-            "#bda982",
-            "#bda982",
-            "#bda982",
-          ]);
-          box(c, place.x, place.y, place.w, place.d, 76, [
-            "#f4e3bf",
-            place.color,
-            place.color,
-          ]);
-          box(
-            c,
-            place.x - 0.15,
-            place.y - 0.15,
-            place.w + 0.3,
-            place.d + 0.3,
-            80,
-            ["#e9d6b3", "#c6ab83", "#d6bc94"],
-            76,
-          );
-          box(
-            c,
-            place.x + 0.5,
-            place.y + 0.5,
-            place.w - 1,
-            place.d - 1,
-            87,
-            ["#e6d3b0", "#d8bf99", "#b89c76"],
-            80,
-          );
-          const front = project(
-            { x: place.x + place.w / 2, y: place.y + place.d },
-            angle,
-          );
-          // Projected facade details stay attached to their world-space wall.
-          for (let i = 1; i < place.w; i++) {
-            const a = project(
-                { x: place.x + i, y: place.y + place.d + 0.01 },
-                angle,
-              ),
-              b = project(
-                { x: place.x + i + 0.5, y: place.y + place.d + 0.01 },
-                angle,
-              );
-            const detail = new Graphics();
-            c.addChild(detail);
-            poly(
-              detail,
-              [
-                { x: a.x, y: a.y - 23 },
-                { x: b.x, y: b.y - 23 },
-                { x: b.x, y: b.y - 58 },
-                { x: a.x, y: a.y - 58 },
-              ],
-              i === 2 ? "#4c635a" : "#466f78",
-            );
-          }
-          if (place.kind !== "home")
+          building(c, place, h, place.color);
+          if (place.kind !== "home" && place.kind !== "landmark")
             box(
               c,
               place.x,
@@ -750,7 +851,7 @@ export default function IsometricScene(props: Props) {
               ],
               44,
             );
-          label(c, place.name, p.x, p.y - 111, 13);
+          label(c, place.name, p.x, p.y - h - 35, 13);
           c.eventMode = "static";
           c.cursor = "pointer";
           c.on("pointertap", () => goTo(place));
@@ -768,33 +869,8 @@ export default function IsometricScene(props: Props) {
             npc.on("pointertap", () => goTo(place));
           }
         }
-        for (const [x, y] of [
-          [14, 14],
-          [20, 14],
-          [14, 20],
-          [20, 20],
-          [3, 12],
-          [3, 20],
-          [32, 8],
-          [32, 22],
-          [10, 32],
-          [22, 32],
-          [5, 2],
-          [25, 2],
-        ])
-          tree(x, y, x % 2 === 0);
-        for (const [x, y] of [
-          [14, 16],
-          [20, 19],
-        ])
-          box(objects, x, y, 1, 2, 11, ["#bc8550", "#855938", "#a67447"]);
-        for (const [name, x, y] of [
-          ["GRAND DAKAR", 6, 3],
-          ["MÉDINA · SANDAGA", 25, 3],
-          ["PARCELLES", 5, 32],
-          ["OUAKAM", 28, 32],
-          ["PARC DE LA TERANGA", 18, 14],
-        ] as const) {
+        for (const [x, y, palm] of hood.trees) tree(x, y, palm);
+        for (const [name, x, y] of hood.labels) {
           const p = project({ x, y }, angle);
           label(ground, name, p.x, p.y - 8, 12, "#706047");
         }
@@ -802,7 +878,12 @@ export default function IsometricScene(props: Props) {
     }
     function goTo(place: Place) {
       if (current.current.disabled || interior) return;
-      const next = findPath(position.current, entrance(place));
+      const next = findPath(
+        position.current,
+        entrance(place),
+        false,
+        outdoor(),
+      );
       path = next;
       pending = place;
       if (
@@ -998,7 +1079,7 @@ export default function IsometricScene(props: Props) {
           angle,
         );
         const shop = !interior
-          ? PLACES.find(
+          ? places().find(
               (p) =>
                 target.x >= p.x &&
                 target.x < p.x + p.w &&
@@ -1027,7 +1108,7 @@ export default function IsometricScene(props: Props) {
             position.current,
             target,
             shopInterior ? "shop" : !!interior,
-            shopInterior ? SHOP_OBSTACLES : interior ? obstacles() : [],
+            shopInterior ? SHOP_OBSTACLES : interior ? obstacles() : outdoor(),
           );
           if (next.length) {
             path = next;
@@ -1089,8 +1170,11 @@ export default function IsometricScene(props: Props) {
           }
           if (
             interior !== (state.inside || state.shop) ||
-            shopInterior !== state.shop
+            shopInterior !== state.shop ||
+            // Fast travel swaps the outdoor map without entering a building.
+            (!(state.inside || state.shop) && hoodId !== state.hood)
           ) {
+            hoodId = state.hood;
             interior = state.inside || state.shop;
             shopInterior = state.shop;
             angle = -1;
@@ -1142,7 +1226,7 @@ export default function IsometricScene(props: Props) {
                 );
                 if (item) goDecor(item);
               }
-              const place = PLACES.find((p) => p.id === destination);
+              const place = places().find((p) => p.id === destination);
               if (place) goTo(place);
             }
           }
