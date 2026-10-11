@@ -18,6 +18,13 @@ import { DailyBonus } from "../daily-bonus";
 import { CulturalEventsHud } from "../cultural-events";
 import { heartbeat } from "@/lib/multiplayer";
 import { getJobSalary } from "@/lib/job-salary";
+import {
+  isMuted,
+  onMuteChange,
+  setAmbience,
+  setMuted,
+  unlockAudio,
+} from "@/lib/sound";
 import { HOME_OBJECTS, type HomeObject } from "@/lib/home-objects";
 import {
   entrance,
@@ -135,6 +142,23 @@ export function LifeWorld() {
         : hoodName;
     setArea((a) => (a === next ? a : next));
   };
+  const [soundOff, setSoundOff] = useState(isMuted);
+  useEffect(() => onMuteChange(setSoundOff), []);
+  // Audio needs a user gesture before it may start.
+  useEffect(() => {
+    const unlock = () => unlockAudio();
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+      setAmbience(null);
+    };
+  }, []);
+  // Outdoor ambience follows the neighborhood; homes and shops are quiet.
+  useEffect(() => {
+    setAmbience(inside || shop ? null : hood);
+  }, [inside, shop, hood]);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
@@ -476,6 +500,14 @@ export function LifeWorld() {
           onClick={() => setAngle((a) => (a + 1) % 4)}
         >
           ↷
+        </button>
+        <button
+          aria-label={soundOff ? "Activer le son" : "Couper le son"}
+          aria-pressed={soundOff}
+          className="h-10 w-10 text-lg"
+          onClick={() => setMuted(!soundOff)}
+        >
+          {soundOff ? "🔇" : "🔊"}
         </button>
       </div>
       <nav className="absolute bottom-28 right-3 z-20 flex flex-col gap-2">

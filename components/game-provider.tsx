@@ -10,6 +10,7 @@ import {
 } from "@/lib/multiplayer";
 import { decayNeeds, needsThatCrossedWarning } from "@/lib/needs-decay";
 import { settleRent } from "@/lib/rent";
+import { coin } from "@/lib/sound";
 export type Player = {
   homeLights?: Record<string,boolean>;
   homeLayout?: import('@/lib/home-layout').FurniturePlacement[];
@@ -284,11 +285,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         setPlayer((x) => ({ ...x, balance: x.balance - n }));
         return true;
       },
-      earn: (n: number) =>
+      earn: (n: number) => {
+        if (n > 0) coin();
         setPlayer((x) => ({
           ...x,
           balance: x.balance + (x.isPresident ? Math.round(n * 1.1) : n),
-        })),
+        }));
+      },
     }),
     [player, hydrated, toast, supabaseId, onlinePlayers],
   );

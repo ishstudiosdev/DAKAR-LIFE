@@ -351,10 +351,11 @@ export const NEIGHBORHOODS: Neighborhood[] = [
     ],
     home: { x: 4, y: 5, w: 5, d: 5 },
     props: [
-      { kind: "boat", x: 25, y: 4, w: 1, d: 3, color: "#2f6a8f" },
-      { kind: "boat", x: 26, y: 11, w: 1, d: 3, color: "#d14e3b" },
-      { kind: "boat", x: 25, y: 19, w: 1, d: 3, color: "#e8a72f" },
-      { kind: "boat", x: 26, y: 26, w: 1, d: 3, color: "#3e9d6e" },
+      // Pirogues moored just offshore so they ride the swell.
+      { kind: "boat", x: 30, y: 4, w: 1, d: 3, color: "#2f6a8f" },
+      { kind: "boat", x: 31, y: 11, w: 1, d: 3, color: "#d14e3b" },
+      { kind: "boat", x: 30, y: 19, w: 1, d: 3, color: "#e8a72f" },
+      { kind: "boat", x: 31, y: 26, w: 1, d: 3, color: "#3e9d6e" },
     ],
     trees: [
       [22, 3, true],

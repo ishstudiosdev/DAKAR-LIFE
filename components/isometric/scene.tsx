@@ -12,6 +12,7 @@ import {
   project,
   unproject,
   findPath,
+  blocked,
   entrance,
   neighborhood,
   placesIn,
@@ -24,6 +25,8 @@ import {
 import type { Player } from "../game-provider";
 import type { OnlinePlayer } from "@/lib/multiplayer";
 import { CharacterRig, type CharacterPose } from "./character-rig";
+import { lookFor, spawnResidents, type Resident } from "@/lib/residents";
+import { footstep } from "@/lib/sound";
 import { HOME_OBJECTS, homeObject, type HomeObject } from "@/lib/home-objects";
 import {
   SHOP_DISPLAYS,
@@ -110,6 +113,15 @@ export default function IsometricScene(props: Props) {
       zoom = props.zoom;
     let facing: Point = { x: 0, y: 1 };
     const buildings: Container[] = [];
+    // Per-frame updates for animated props (trees, flags, waves, boats);
+    // rebuilt with the scene.
+    const animated: ((t: number) => void)[] = [];
+    let animClock = 0,
+      stepClock = 0;
+    // Wandering residents persist across camera rotations; their rigs are
+    // recreated whenever the scene rebuilds.
+    let residents: (Resident & { rig: CharacterRig | null })[] = [];
+    let walkable: Point[] = [];
     let previousEditing = false;
     const preview = new Graphics();
     preview.eventMode = "none";
@@ -215,25 +227,22 @@ export default function IsometricScene(props: Props) {
       const c = new Container(),
         p = project({ x, y }, angle);
       c.zIndex = p.y;
+      c.position.set(p.x, p.y);
       objects.addChild(c);
-      const g = new Graphics();
-      c.addChild(g);
-      g.ellipse(p.x + 18, p.y + 7, 28, 9).fill({
-        color: "#243e28",
-        alpha: 0.15,
-      });
-      g.moveTo(p.x, p.y)
-        .lineTo(p.x - 3, p.y - 57)
-        .stroke({ width: 6, color: "#a07945" });
+      const shadow = new Graphics(),
+        g = new Graphics();
+      c.addChild(shadow, g);
+      shadow.ellipse(18, 7, 28, 9).fill({ color: "#243e28", alpha: 0.15 });
+      g.moveTo(0, 0).lineTo(-3, -57).stroke({ width: 6, color: "#a07945" });
       if (palm)
         for (let i = 0; i < 7; i++) {
           const a = (i * Math.PI * 2) / 7;
-          g.moveTo(p.x - 3, p.y - 57)
+          g.moveTo(-3, -57)
             .quadraticCurveTo(
-              p.x + Math.cos(a) * 24,
-              p.y - 82 + Math.sin(a) * 8,
-              p.x + Math.cos(a) * 42,
-              p.y - 46 + Math.sin(a) * 15,
+              Math.cos(a) * 24,
+              -82 + Math.sin(a) * 8,
+              Math.cos(a) * 42,
+              -46 + Math.sin(a) * 15,
             )
             .stroke({ width: 7, color: i % 2 ? "#537c46" : "#72944f" });
         }
@@ -244,7 +253,13 @@ export default function IsometricScene(props: Props) {
           [18, -52, 22, "#567b45"],
           [-5, -74, 19, "#90ad62"],
         ] as const)
-          g.circle(p.x + dx, p.y + dy, r).fill(col);
+          g.circle(dx, dy, r).fill(col);
+      // Shear from the trunk base so the crown sways and the roots stay put.
+      const seed = x * 1.7 + y * 0.9,
+        reach = palm ? 0.06 : 0.035;
+      animated.push((t) => {
+        g.skew.x = Math.sin(t * 1.3 + seed) * reach;
+      });
     }
     /** Walls, stepped roof and one band of projected windows per storey. */
     function building(c: Container, r: Footprint, h: number, color: string) {
@@ -300,32 +315,19 @@ export default function IsometricScene(props: Props) {
     }
     function person(
       p: Point,
-      color: string,
-      tone: string,
+      look: Partial<Player>,
       name: string,
       moving: boolean,
       selected = false,
-      hair = "#2d201e",
     ) {
       const rig = new CharacterRig();
       objects.addChild(rig);
-      rig.update(
-        p,
-        angle,
-        {
-          skinTone: tone,
-          outfitColor: color,
-          hairColor: hair,
-          hairStyle: "short",
-        },
-        name,
-        phase,
-        moving ? "walk" : "idle",
-        selected,
-      );
+      rig.update(p, angle, look, name, phase, moving ? "walk" : "idle", selected);
       return rig;
     }
     function rebuild() {
+      animated.length = 0;
+      for (const r of residents) r.rig = null;
       shopViews.length = 0;
       furniture.length = 0;
       decorViews.length = 0;
@@ -409,8 +411,7 @@ export default function IsometricScene(props: Props) {
           );
           person(
             { x: 5, y: 0.7 },
-            "#bc8552",
-            "#805034",
+            { ...lookFor("Moussa"), outfitColor: "#d7ae6f" },
             "Moussa · vendeur",
             false,
           );
@@ -703,6 +704,7 @@ export default function IsometricScene(props: Props) {
         const hood = neighborhood(current.current.hood);
         const within = (r: Footprint, x: number, y: number) =>
           x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d;
+        const waterTiles: Point[] = [];
         for (let x = 0; x < WORLD_SIZE; x++)
           for (let y = 0; y < WORLD_SIZE; y++) {
             const water = hood.water.some((r) => within(r, x, y));
@@ -733,9 +735,72 @@ export default function IsometricScene(props: Props) {
             );
             if (road && (x + y) % 3 === 0)
               floor(g, x + 0.45, y + 0.45, 0.12, 0.3, "#e6d7b5");
-            if (water && (x * 7 + y * 3) % 5 === 0)
-              floor(g, x + 0.2, y + 0.45, 0.55, 0.08, "#d8eef2");
+            if (water) waterTiles.push({ x, y });
           }
+        if (waterTiles.length) {
+          // Foam drifts across the water and a swash line washes up the beach.
+          const waves = new Graphics();
+          ground.addChild(waves);
+          const isWater = (x: number, y: number) =>
+            hood.water.some((r) => within(r, x, y));
+          const foam = waterTiles.filter((p) => (p.x * 7 + p.y * 3) % 5 === 0);
+          const shore: { x: number; y: number; dx: number; dy: number }[] = [];
+          for (const p of waterTiles)
+            for (const [dx, dy] of [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+            ]) {
+              const nx = p.x + dx,
+                ny = p.y + dy;
+              if (
+                nx >= 0 &&
+                ny >= 0 &&
+                nx < WORLD_SIZE &&
+                ny < WORLD_SIZE &&
+                !isWater(nx, ny)
+              )
+                shore.push({ ...p, dx, dy });
+            }
+          const quad = (r: Footprint, color: string, alpha: number) =>
+            poly(
+              waves,
+              [
+                { x: r.x, y: r.y },
+                { x: r.x + r.w, y: r.y },
+                { x: r.x + r.w, y: r.y + r.d },
+                { x: r.x, y: r.y + r.d },
+              ].map((p) => project(p, angle)),
+              color,
+              alpha,
+            );
+          animated.push((t) => {
+            waves.clear();
+            for (const p of foam) {
+              const drift = Math.sin(t * 1.4 + p.x * 0.8 + p.y * 0.5) * 0.22;
+              quad(
+                { x: p.x + 0.2 + drift, y: p.y + 0.45, w: 0.55, d: 0.08 },
+                "#d8eef2",
+                0.6 + Math.sin(t * 2 + p.x) * 0.3,
+              );
+            }
+            for (const e of shore) {
+              const reach =
+                0.15 + 0.3 * (0.5 + 0.5 * Math.sin(t * 0.9 + (e.x + e.y) * 0.35));
+              // The strip straddles the waterline: part on water, part on sand.
+              const r =
+                e.dx === 1
+                  ? { x: e.x + 1 - reach, y: e.y, w: reach * 1.6, d: 1 }
+                  : e.dx === -1
+                    ? { x: e.x - reach * 0.6, y: e.y, w: reach * 1.6, d: 1 }
+                    : e.dy === 1
+                      ? { x: e.x, y: e.y + 1 - reach, w: 1, d: reach * 1.6 }
+                      : { x: e.x, y: e.y - reach * 0.6, w: 1, d: reach * 1.6 };
+              quad(r, "#f4fbfb", 0.55);
+            }
+          });
+        }
         for (const prop of hood.props) {
           const { x, y, w, d } = prop;
           const color = prop.color ?? "#d0c8a7";
@@ -769,14 +834,50 @@ export default function IsometricScene(props: Props) {
               [color, shade(color, 0.75), shade(color, 0.88)],
               30,
             );
+            // A pennant on a pole above the awning, fluttering in the breeze.
+            const top = project({ x: x + 0.5, y: y + 0.5 }, angle),
+              flag = new Graphics(),
+              seed = x * 0.9 + y * 1.3,
+              cloth = (x + y) % 2 ? "#fff2d0" : "#2d8a6e";
+            flag.zIndex = top.y + 0.5;
+            objects.addChild(flag);
+            animated.push((t) => {
+              const px = top.x,
+                py = top.y - 36;
+              const a = Math.sin(t * 6 + seed) * 2.5,
+                b = Math.sin(t * 6 + seed - 1.2) * 3.5;
+              flag
+                .clear()
+                .moveTo(px, py)
+                .lineTo(px, py - 19)
+                .stroke({ width: 1.5, color: "#6b4a2e" });
+              flag
+                .poly([
+                  px, py - 19,
+                  px + 7, py - 17 + a,
+                  px + 14 + b * 0.3, py - 15 + b,
+                  px + 7, py - 12 + a,
+                  px, py - 11,
+                ])
+                .fill(cloth);
+            });
           } else if (prop.kind === "boat") {
-            box(objects, x + 0.1, y, w - 0.2, d, 12, [
+            // Hull and trim share a container so they bob together.
+            const c = new Container(),
+              seed = x + y * 0.7;
+            c.zIndex = project({ x: x + w / 2, y: y + d / 2 }, angle).y;
+            objects.addChild(c);
+            animated.push((t) => {
+              c.y = Math.sin(t * 1.6 + seed) * 2.5;
+              c.x = Math.sin(t * 0.8 + seed) * 0.8;
+            });
+            box(c, x + 0.1, y, w - 0.2, d, 12, [
               "#6b4a2e",
               color,
               shade(color, 0.8),
             ]);
             box(
-              objects,
+              c,
               x + 0.05,
               y - 0.1,
               w - 0.1,
@@ -859,8 +960,8 @@ export default function IsometricScene(props: Props) {
             const e = entrance(place);
             const npc = person(
               { x: e.x + 1, y: e.y },
-              place.color,
-              "#8b5136",
+              // Shopkeepers wear their shop colour; the rest of the look is stable per name.
+              { ...lookFor(place.seller), outfitColor: place.color },
               place.seller + " · vendeur",
               false,
             );
@@ -1190,6 +1291,18 @@ export default function IsometricScene(props: Props) {
             pendingHome = null;
             follow = true;
             focus = -1;
+            // A fresh handful of residents for each outdoor visit.
+            walkable = [];
+            if (!interior) {
+              const blockers = outdoor();
+              for (let x = 1; x < WORLD_SIZE - 1; x++)
+                for (let y = 1; y < WORLD_SIZE - 1; y++)
+                  if (!blocked(x, y, false, blockers)) walkable.push({ x, y });
+            }
+            for (const r of residents) r.rig?.destroy({ children: true });
+            residents = interior
+              ? []
+              : spawnResidents(walkable).map((r) => ({ ...r, rig: null }));
           }
           if (
             angle !== state.angle ||
@@ -1230,6 +1343,48 @@ export default function IsometricScene(props: Props) {
               if (place) goTo(place);
             }
           }
+          for (const r of residents) {
+            if (r.path.length) {
+              const t = r.path[0],
+                dx = t.x - r.position.x,
+                dy = t.y - r.position.y,
+                d = Math.hypot(dx, dy),
+                step = dt * 1.4;
+              r.facing = { x: dx, y: dy };
+              if (d <= step) {
+                r.position = { ...t };
+                r.path.shift();
+                if (!r.path.length) r.wait = 1.5 + Math.random() * 4;
+              } else
+                r.position = {
+                  x: r.position.x + (dx / d) * step,
+                  y: r.position.y + (dy / d) * step,
+                };
+            } else if ((r.wait -= dt) <= 0) {
+              // Stroll to a random nearby open tile.
+              const near = walkable.filter(
+                (p) =>
+                  Math.abs(p.x - r.position.x) + Math.abs(p.y - r.position.y) <= 8,
+              );
+              const target = near[Math.floor(Math.random() * near.length)];
+              r.path = target
+                ? findPath(r.position, target, false, outdoor())
+                : [];
+              if (!r.path.length) r.wait = 1;
+            }
+          }
+          animClock += dt;
+          if (animClock >= 1 / 30) {
+            for (const update of animated) update(phase);
+            animClock = 0;
+          }
+          if (path.length && !state.disabled) {
+            stepClock += dt;
+            if (stepClock >= 0.3) {
+              footstep();
+              stepClock = 0;
+            }
+          } else stepClock = 0.27;
           if (path.length && !state.disabled) {
             const t = path[0],
               p = position.current,
@@ -1404,6 +1559,22 @@ export default function IsometricScene(props: Props) {
               playerActor.y -= 28;
             }
             state.onPosition(position.current);
+            for (const r of residents) {
+              if (!r.rig) {
+                r.rig = new CharacterRig();
+                objects.addChild(r.rig);
+              }
+              r.rig.update(
+                r.position,
+                angle,
+                r.look,
+                r.name,
+                phase,
+                r.path.length ? "walk" : "idle",
+                false,
+                r.facing,
+              );
+            }
             peerActors.splice(0).forEach((p) => p.destroy({ children: true }));
             if (!interior || shopInterior)
               for (const peer of state.peers) {
@@ -1416,12 +1587,17 @@ export default function IsometricScene(props: Props) {
                   peerActors.push(
                     person(
                       { x: peer.position_x, y: peer.position_z },
-                      peer.outfit_color,
-                      peer.skin_tone,
+                      {
+                        skinTone: peer.skin_tone,
+                        hairStyle: peer.hair_style,
+                        hairColor: peer.hair_color,
+                        eyeShape: peer.eye_shape,
+                        height: peer.height,
+                        outfit: peer.outfit,
+                        outfitColor: peer.outfit_color,
+                      },
                       peer.username,
                       false,
-                      false,
-                      peer.hair_color,
                     ),
                   );
               }
