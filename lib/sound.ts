@@ -319,3 +319,39 @@ export function setAmbience(kind: Ambience | null) {
   stopAmbient = kind ? startAmbience(kind) : null;
   playing = kind;
 }
+
+/** A friendly double toot when a ride pulls up. */
+export function honk() {
+  const c = ready();
+  if (!c) return;
+  horn(c, master!);
+  setTimeout(() => ready() && horn(c, master!), 260);
+}
+
+/** Engine drone for the length of a ride; returns a stop function. */
+export function engine(kind: "taxi" | "car-rapide" | "car"): () => void {
+  const c = ready();
+  if (!c) return () => {};
+  const osc = c.createOscillator(),
+    wobble = c.createOscillator(),
+    depth = c.createGain(),
+    lp = filter(c, "lowpass", 420),
+    gain = c.createGain();
+  osc.type = "sawtooth";
+  osc.frequency.value = kind === "car-rapide" ? 48 : 62;
+  wobble.frequency.value = 7;
+  depth.gain.value = 4;
+  wobble.connect(depth).connect(osc.frequency);
+  gain.gain.setValueAtTime(0, c.currentTime);
+  gain.gain.linearRampToValueAtTime(0.045, c.currentTime + 0.4);
+  osc.connect(lp).connect(gain).connect(master!);
+  osc.start();
+  wobble.start();
+  return () => {
+    gain.gain.setTargetAtTime(0, c.currentTime, 0.2);
+    setTimeout(() => {
+      osc.stop();
+      wobble.stop();
+    }, 1000);
+  };
+}

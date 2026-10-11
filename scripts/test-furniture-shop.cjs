@@ -31,7 +31,9 @@ const {
   entrance,
   findPlace,
   homePlace,
-  outdoorObstacles,
+  buildCity,
+  cityPath,
+  DISTRICTS,
 } = load("isometric-world");
 const { DECOR, savedLayout } = load("home-layout");
 for (const [id, stand] of Object.entries(SHOP_STOPS)) {
@@ -64,16 +66,12 @@ assert.equal(
 for (const item of SHOP_DISPLAYS)
   assert.equal(blocked(item.x, item.y, "shop", SHOP_OBSTACLES), true);
 {
-  const { place, hood } = findPlace("furniture");
-  assert.ok(
-    findPath(
-      entrance(place),
-      entrance(homePlace(hood)),
-      false,
-      outdoorObstacles(hood, hood),
-    ).length,
-    "storefront reconnects to a home in the same neighborhood",
-  );
+  const { place } = findPlace("furniture");
+  for (const d of DISTRICTS)
+    assert.ok(
+      cityPath(buildCity(d.id), entrance(place), entrance(homePlace(d.id))).length,
+      `storefront connects on foot to a home in ${d.id}`,
+    );
 }
 for (const item of DECOR) {
   const quote = furnitureQuote(item.id, [], item.price);

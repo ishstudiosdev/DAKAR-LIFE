@@ -48,7 +48,7 @@ export type Neighborhood = {
   labels: [string, number, number][];
   spawn: Point;
 };
-export const WORLD_SIZE = 36;
+export const DISTRICT_SIZE = 36;
 const STALL_COLORS = ["#d14e3b", "#e8a72f", "#2d8a6e", "#3b6fb0"];
 const stall = (x: number, y: number, i: number): Prop => ({
   kind: "stall",
@@ -379,7 +379,8 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { axis: "x", at: 30 },
     ],
     zones: [{ x: 10, y: 13, w: 16, d: 7, colors: ["#efe6d6", "#e6dccb"] }],
-    water: [],
+    // The corniche: coastal road at x 30–31, then the ocean.
+    water: [{ x: 32, y: 0, w: 4, d: 36 }],
     places: [
       {
         id: "grand-theatre",
@@ -416,7 +417,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       [8, 19, false],
       [27, 19, false],
       [3, 3, true],
-      [32, 3, true],
+      [28, 2, true],
       [3, 33, true],
       [27, 33, true],
     ],
@@ -450,37 +451,93 @@ export function resolveNeighborhood(
     : undefined;
   return byName?.id ?? DEFAULT_NEIGHBORHOOD;
 }
+// ─── The connected city ────────────────────────────────────────────────────
+// Districts keep their local 36×36 layouts above; the grid below places them
+// side by side so the whole of Dakar is one walkable map:
+//
+//   Almadies │ Centre Ville Park │ Yoff
+//   Sandaga  │ Plateau           │ Grand Théâtre
+//
+// Boulevards run along every seam, and each district's own streets run edge
+// to edge, so the road network is connected end to end.
+const GRID: Record<NeighborhoodId, [number, number]> = {
+  almadies: [0, 0],
+  "centre-ville": [1, 0],
+  yoff: [2, 0],
+  sandaga: [0, 1],
+  plateau: [1, 1],
+  "grand-theatre": [2, 1],
+};
+export const CITY_W = DISTRICT_SIZE * 3;
+export const CITY_H = DISTRICT_SIZE * 2;
+export const origin = (id: NeighborhoodId): Point => ({
+  x: GRID[id][0] * DISTRICT_SIZE,
+  y: GRID[id][1] * DISTRICT_SIZE,
+});
+const offset = <T extends Point>(r: T, o: Point): T => ({
+  ...r,
+  x: r.x + o.x,
+  y: r.y + o.y,
+});
+/** A district in city coordinates. */
+export type District = Omit<Neighborhood, "roads"> & {
+  bounds: Footprint;
+  roads: Footprint[];
+};
+export const DISTRICTS: District[] = NEIGHBORHOODS.map((n) => {
+  const o = origin(n.id);
+  return {
+    ...n,
+    bounds: { ...o, w: DISTRICT_SIZE, d: DISTRICT_SIZE },
+    roads: n.roads.map((r) =>
+      r.axis === "x"
+        ? { x: o.x + r.at, y: o.y, w: 2, d: DISTRICT_SIZE }
+        : { x: o.x, y: o.y + r.at, w: DISTRICT_SIZE, d: 2 },
+    ),
+    zones: n.zones.map((z) => offset(z, o)),
+    water: n.water.map((w) => offset(w, o)),
+    places: n.places.map((p) => offset(p, o)),
+    home: offset(n.home, o),
+    props: n.props.map((p) => offset(p, o)),
+    trees: n.trees.map(([x, y, palm]) => [x + o.x, y + o.y, palm]),
+    labels: n.labels.map(([t, x, y]) => [t, x + o.x, y + o.y]),
+    spawn: offset(n.spawn, o),
+  };
+});
+/** Seam boulevards between districts. */
+export const BOULEVARDS: Footprint[] = [
+  { x: DISTRICT_SIZE - 1, y: 0, w: 2, d: CITY_H },
+  { x: DISTRICT_SIZE * 2 - 1, y: 0, w: 2, d: CITY_H },
+  { x: 0, y: DISTRICT_SIZE - 1, w: CITY_W, d: 2 },
+];
+export const district = (id: NeighborhoodId) =>
+  DISTRICTS.find((d) => d.id === id)!;
+export function districtAt(p: Point): District {
+  const col = Math.min(2, Math.max(0, Math.floor(p.x / DISTRICT_SIZE))),
+    row = Math.min(1, Math.max(0, Math.floor(p.y / DISTRICT_SIZE)));
+  return DISTRICTS.find((d) => GRID[d.id][0] === col && GRID[d.id][1] === row)!;
+}
 export function homePlace(hood: NeighborhoodId): Place {
-  const n = neighborhood(hood);
+  const d = district(hood);
   return {
     id: "home",
     name: "Chez toi",
     seller: "",
-    role: `Ton chez-toi à ${n.name}`,
-    ...n.home,
+    role: `Ton chez-toi à ${d.name}`,
+    ...d.home,
     color: "#e6bc80",
     kind: "home",
   };
 }
-/** Places in a neighborhood; the home building only exists in the player's own. */
-export function placesIn(hood: NeighborhoodId, homeHood: NeighborhoodId) {
-  const n = neighborhood(hood);
-  return hood === homeHood ? [homePlace(hood), ...n.places] : n.places;
+/** Every building in the city; the home exists only in the player's district. */
+export function cityPlaces(homeHood: NeighborhoodId): Place[] {
+  return [homePlace(homeHood), ...DISTRICTS.flatMap((d) => d.places)];
 }
-export function outdoorObstacles(
-  hood: NeighborhoodId,
-  homeHood: NeighborhoodId,
-): Footprint[] {
-  const n = neighborhood(hood);
-  return [...placesIn(hood, homeHood), ...n.water, ...n.props].map(
-    ({ x, y, w, d }) => ({ x, y, w, d }),
-  );
-}
-/** Finds a shop or landmark anywhere in the city. */
+/** Finds a shop or landmark anywhere in the city (city coordinates). */
 export function findPlace(id: string) {
-  for (const n of NEIGHBORHOODS) {
-    const place = n.places.find((p) => p.id === id);
-    if (place) return { place, hood: n.id };
+  for (const d of DISTRICTS) {
+    const place = d.places.find((p) => p.id === id);
+    if (place) return { place, hood: d.id };
   }
   return undefined;
 }
@@ -488,9 +545,225 @@ export const entrance = (p: Place): Point => ({
   x: p.x + Math.floor(p.w / 2),
   y: p.y + p.d + 1,
 });
+const within = (r: Footprint, x: number, y: number) =>
+  x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d;
+export const isWater = (x: number, y: number) =>
+  DISTRICTS.some((d) => d.water.some((w) => within(w, x, y)));
+
+/** Precomputed walkability for fast pathfinding over the whole city. */
+export type CityMap = {
+  homeHood: NeighborhoodId;
+  solid: Uint8Array;
+  road: Uint8Array;
+};
+const at = (x: number, y: number) => y * CITY_W + x;
+export function buildCity(homeHood: NeighborhoodId): CityMap {
+  const solid = new Uint8Array(CITY_W * CITY_H),
+    road = new Uint8Array(CITY_W * CITY_H);
+  const fill = (r: Footprint, grid: Uint8Array) => {
+    for (let x = Math.max(0, r.x); x < Math.min(CITY_W, r.x + r.w); x++)
+      for (let y = Math.max(0, r.y); y < Math.min(CITY_H, r.y + r.d); y++)
+        grid[at(x, y)] = 1;
+  };
+  for (let x = 0; x < CITY_W; x++)
+    for (let y = 0; y < CITY_H; y++)
+      if (x < 1 || y < 1 || x >= CITY_W - 1 || y >= CITY_H - 1)
+        solid[at(x, y)] = 1;
+  for (const d of DISTRICTS) {
+    d.water.forEach((w) => fill(w, solid));
+    d.places.forEach((p) => fill(p, solid));
+    d.props.forEach((p) => fill(p, solid));
+    d.roads.forEach((r) => fill(r, road));
+  }
+  fill(homePlace(homeHood), solid);
+  BOULEVARDS.forEach((r) => fill(r, road));
+  return { homeHood, solid, road };
+}
+export const walkable = (m: CityMap, x: number, y: number) =>
+  x >= 0 && y >= 0 && x < CITY_W && y < CITY_H && !m.solid[at(x, y)];
+export const isRoad = (m: CityMap, x: number, y: number) =>
+  walkable(m, x, y) && !!m.road[at(x, y)];
+
+// Breadth-first search to the first tile `accept` likes, moving only through
+// tiles `pass` allows. Returns the steps after `from` ([] when already there),
+// or null when nothing acceptable is reachable.
+function search(
+  from: Point,
+  accept: (x: number, y: number) => boolean,
+  pass: (x: number, y: number) => boolean,
+): Point[] | null {
+  const sx = Math.round(from.x),
+    sy = Math.round(from.y);
+  if (accept(sx, sy)) return [];
+  const prev = new Int32Array(CITY_W * CITY_H).fill(-1);
+  const start = at(sx, sy);
+  prev[start] = start;
+  const queue = [start];
+  for (let i = 0; i < queue.length; i++) {
+    const cur = queue[i],
+      cx = cur % CITY_W,
+      cy = (cur - cx) / CITY_W;
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const nx = cx + dx,
+        ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= CITY_W || ny >= CITY_H) continue;
+      const n = at(nx, ny);
+      if (prev[n] !== -1 || !pass(nx, ny)) continue;
+      prev[n] = cur;
+      if (accept(nx, ny)) {
+        const path: Point[] = [];
+        for (let c = n; c !== start; c = prev[c])
+          path.unshift({ x: c % CITY_W, y: Math.floor(c / CITY_W) });
+        return path;
+      }
+      queue.push(n);
+    }
+  }
+  return null;
+}
+/** Walking route; [] when unreachable or already there. */
+export function cityPath(m: CityMap, from: Point, to: Point): Point[] {
+  const tx = Math.round(to.x),
+    ty = Math.round(to.y);
+  if (!walkable(m, tx, ty)) return [];
+  return (
+    search(from, (x, y) => x === tx && y === ty, (x, y) => walkable(m, x, y)) ??
+    []
+  );
+}
+/** Driving route along roads only; null when the roads don't connect. */
+export function roadPath(m: CityMap, from: Point, to: Point): Point[] | null {
+  const tx = Math.round(to.x),
+    ty = Math.round(to.y);
+  return search(from, (x, y) => x === tx && y === ty, (x, y) => isRoad(m, x, y));
+}
+/** Nearest road tile on foot, with the walking route to it. */
+export function nearestRoad(m: CityMap, from: Point) {
+  const path = search(from, (x, y) => isRoad(m, x, y), (x, y) => walkable(m, x, y));
+  if (!path) return null;
+  const tile = path.at(-1) ?? { x: Math.round(from.x), y: Math.round(from.y) };
+  return { tile, path };
+}
+
+// ─── Getting around ────────────────────────────────────────────────────────
+export type RideKind = "taxi" | "car-rapide" | "car";
+export const CAR_RAPIDE_FARE = 150;
+/** Movement speeds in tiles per second. */
+export const WALK_SPEED = 3.5;
+export const RIDE_SPEED: Record<RideKind, number> = {
+  taxi: 12,
+  "car-rapide": 8,
+  car: 12,
+};
+export const CAR_ID = "car-504";
+export const CAR_PRICE = 350000;
+/** Each district's car rapide stop sits on the road at its spawn crossroads. */
+export const carRapideStops = () =>
+  DISTRICTS.map((d) => ({ hood: d.id, name: d.name, point: d.spawn }));
+/** Dakar taxi pricing: a pickup charge plus distance, rounded to 50 VCFA. */
+export const taxiFare = (tiles: number) =>
+  Math.round((500 + tiles * 20) / 50) * 50;
+export type RidePlan = {
+  kind: RideKind;
+  /** Walk from the player to the pickup point. */
+  walk: Point[];
+  pickup: Point;
+  /** Road route the vehicle drives with the player aboard. */
+  route: Point[];
+  dropoff: Point;
+  /** Walk from the drop-off to the destination. */
+  finish: Point[];
+  fare: number;
+};
 /**
- * Outdoors (`inside` false), `furniture` holds the neighborhood's obstacles
- * from `outdoorObstacles`.
+ * Plans a trip from `from` to `target`. Taxis and private cars pick up at the
+ * nearest curb and drop off at the curb nearest the target; the car rapide
+ * only runs between district stops. Null when no route exists.
+ */
+export function planRide(
+  m: CityMap,
+  from: Point,
+  kind: RideKind,
+  target: Point,
+): RidePlan | null {
+  let walk: Point[] | null, pickup: Point, dropoff: Point;
+  if (kind === "car-rapide") {
+    // Board at the stop that is quickest to walk to; alight at the stop
+    // nearest the destination.
+    const stops = carRapideStops().map((s) => s.point);
+    const options = stops
+      .map((p) => ({ p, walk: search(from, (x, y) => x === p.x && y === p.y, (x, y) => walkable(m, x, y)) }))
+      .filter((o): o is { p: Point; walk: Point[] } => !!o.walk)
+      .sort((a, b) => a.walk.length - b.walk.length);
+    if (!options.length) return null;
+    ({ p: pickup, walk } = options[0]);
+    dropoff = [...stops].sort(
+      (a, b) =>
+        Math.abs(a.x - target.x) + Math.abs(a.y - target.y) -
+        (Math.abs(b.x - target.x) + Math.abs(b.y - target.y)),
+    )[0];
+    if (dropoff.x === pickup.x && dropoff.y === pickup.y) return null;
+  } else {
+    const start = nearestRoad(m, from),
+      end = nearestRoad(m, target);
+    if (!start || !end) return null;
+    ({ tile: pickup, path: walk } = start);
+    dropoff = end.tile;
+  }
+  const route = roadPath(m, pickup, dropoff);
+  if (!route || !route.length) return null;
+  const finish = cityPath(m, dropoff, target);
+  return {
+    kind,
+    walk: walk ?? [],
+    pickup,
+    route,
+    dropoff,
+    finish,
+    fare:
+      kind === "taxi" ? taxiFare(route.length) : kind === "car-rapide" ? CAR_RAPIDE_FARE : 0,
+  };
+}
+/**
+ * A short stretch of road leading up to `to`, so an arriving vehicle drives
+ * in rather than popping into existence.
+ */
+export function approachRoute(m: CityMap, to: Point, steps = 8): Point[] {
+  const prev = new Map<string, Point | null>([[`${to.x},${to.y}`, null]]);
+  let frontier = [to],
+    far = to;
+  for (let i = 0; i < steps && frontier.length; i++) {
+    const next: Point[] = [];
+    for (const p of frontier)
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const q = { x: p.x + dx, y: p.y + dy },
+          k = `${q.x},${q.y}`;
+        if (prev.has(k) || !isRoad(m, q.x, q.y)) continue;
+        prev.set(k, p);
+        next.push(q);
+      }
+    if (next.length) far = next[Math.floor(next.length / 2)];
+    frontier = next;
+  }
+  // Walk back from the far tile to `to`.
+  const route: Point[] = [];
+  for (let c = prev.get(`${far.x},${far.y}`); c; c = prev.get(`${c.x},${c.y}`) ?? null)
+    route.push(c);
+  return [far, ...route];
+}
+/**
+ * Interior walkability for the home (`true`) and the furniture shop
+ * (`"shop"`); `furniture` lists footprints that block.
  */
 export function blocked(
   x: number,
@@ -502,18 +775,14 @@ export function blocked(
     (p) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.d,
   );
   if (inside === "shop") return x < 0 || y < 0 || x >= 10 || y >= 10 || hit;
-  if (inside)
-    return (
-      x < 0 ||
-      y < 0 ||
-      x >= 10 ||
-      y >= 10 ||
-      (y < 4 && (x < 3 || x > 6)) ||
-      (x < 3 && y >= 7) ||
-      hit
-    );
   return (
-    x < 1 || y < 1 || x >= WORLD_SIZE - 1 || y >= WORLD_SIZE - 1 || hit
+    x < 0 ||
+    y < 0 ||
+    x >= 10 ||
+    y >= 10 ||
+    (y < 4 && (x < 3 || x > 6)) ||
+    (x < 3 && y >= 7) ||
+    hit
   );
 }
 // Four-neighbour BFS guarantees no diagonal clipping through shop corners.

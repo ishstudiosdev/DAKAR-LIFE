@@ -27,17 +27,21 @@ import {
 } from "@/lib/sound";
 import { HOME_OBJECTS, type HomeObject } from "@/lib/home-objects";
 import {
+  CAR_ID,
+  CAR_PRICE,
+  buildCity,
+  district,
+  districtAt,
   entrance,
   findPlace,
   homePlace,
-  neighborhood,
-  NEIGHBORHOODS,
-  placesIn,
   resolveNeighborhood,
   type NeighborhoodId,
   type Point,
   type Place,
+  type RidePlan,
 } from "@/lib/isometric-world";
+import { TravelMenu, type Trip } from "./travel-menu";
 const Scene = dynamic(() => import("./scene"), {
   ssr: false,
   loading: () => (
@@ -73,10 +77,21 @@ export function LifeWorld() {
       game;
   const homeHood = resolveNeighborhood(player.neighborhood, player.location);
   const home = homePlace(homeHood);
-  const homeName = neighborhood(homeHood).name;
+  const homeName = district(homeHood).name;
   const shopPlace = findPlace("furniture")!;
+  const city = useMemo(() => buildCity(homeHood), [homeHood]);
+  // The district under the player's feet; the city is one connected map.
   const [hood, setHood] = useState<NeighborhoodId>(homeHood);
-  const hoodName = neighborhood(hood).name;
+  const hoodName = district(hood).name;
+  const ownsCar = player.inventory.includes(CAR_ID);
+  const [ride, setRide] = useState<
+    (RidePlan & { id: number; place: Place | null }) | null
+  >(null);
+  const [rideStage, setRideStage] = useState<{
+    stage: "walk" | "wait" | "aboard";
+    kind: RidePlan["kind"];
+    label: string;
+  } | null>(null);
   const [inside, setInside] = useState(true),
     [angle, setAngle] = useState(0),
     [zoom, setZoom] = useState(0.95),
@@ -135,6 +150,10 @@ export function LifeWorld() {
   };
   const onPosition = (p: Point) => {
     position.current = p;
+    if (!inside && !shop) {
+      const here = districtAt(p).id;
+      setHood((h) => (h === here ? h : here));
+    }
     const next = shop
       ? "Maison & Teranga · Chez Moussa"
       : inside
@@ -155,10 +174,16 @@ export function LifeWorld() {
       setAmbience(null);
     };
   }, []);
-  // Outdoor ambience follows the neighborhood; homes and shops are quiet.
+  // Outdoor ambience follows the district you walk into; homes and shops are quiet.
   useEffect(() => {
     setAmbience(inside || shop ? null : hood);
   }, [inside, shop, hood]);
+  // Crossing into another district updates where you are (chat rooms etc.).
+  useEffect(() => {
+    if (!inside && !shop && latest.current.player.location !== hoodName)
+      update({ location: hoodName });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hoodName, inside, shop]);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
@@ -226,13 +251,13 @@ export function LifeWorld() {
       const p = position.current;
       heartbeat(
         supabaseId,
-        shop ? neighborhood(shopPlace.hood).name : inside ? homeName : hoodName,
+        shop ? district(shopPlace.hood).name : inside ? homeName : hoodName,
         [p.x, p.y],
         shop
           ? "shop:maison-teranga-v1"
           : inside
             ? `home:${supabaseId}`
-            : `dakar-iso-v1:${hood}`,
+            : "dakar-city-v1",
       );
     }, 1000);
     return () => clearInterval(t);
@@ -279,7 +304,6 @@ export function LifeWorld() {
     setInside(value);
     setShop(false);
     setShopSelection(null);
-    setHood(homeHood);
     setOutsideSpawn(entrance(home));
     setPlace(null);
     setDestination(null);
@@ -295,11 +319,10 @@ export function LifeWorld() {
     setShopSelection(null);
     setDestination(null);
     setFocus((v) => v + 1);
-    update({ location: neighborhood(shopPlace.hood).name });
+    update({ location: district(shopPlace.hood).name });
   };
   const leaveShop = () => {
     if (actionLock.current) return;
-    setHood(shopPlace.hood);
     setOutsideSpawn(entrance(shopPlace.place));
     setShop(false);
     setInside(false);
@@ -317,40 +340,49 @@ export function LifeWorld() {
     setDestination(null);
     requestAnimationFrame(() => setDestination("shop:" + id));
   };
-  // Fast travel: swap the outdoor map instantly, arriving at `spawn` (the
-  // neighborhood's main crossroads by default).
-  const travel = (id: NeighborhoodId, spawn?: Point) => {
-    if (actionLock.current || draft !== null) return;
+  const leaveBuilding = () => {
+    if (shop) leaveShop();
+    else if (inside) changeSpace(false);
+  };
+  // Trips start at the door when leaving a building.
+  const tripOrigin = (): Point =>
+    inside
+      ? entrance(home)
+      : shop
+        ? entrance(shopPlace.place)
+        : { x: Math.round(position.current.x), y: Math.round(position.current.y) };
+  const walkTo = (trip: Trip) => {
+    if (actionLock.current || draft !== null || rideStage) return;
     setMenu(false);
     setPlace(null);
-    setProfile(false);
-    setInside(false);
-    setShop(false);
-    setShopSelection(null);
+    leaveBuilding();
     setDestination(null);
-    setHood(id);
-    setOutsideSpawn(spawn ?? neighborhood(id).spawn);
-    setFocus((v) => v + 1);
-    update({ location: neighborhood(id).name });
+    requestAnimationFrame(() =>
+      setDestination(
+        trip.place ? trip.place.id : `point:${trip.target.x},${trip.target.y}`,
+      ),
+    );
   };
-  const navigate = (p: Place) => {
-    if (actionLock.current || draft !== null) return;
+  const takeRide = (plan: RidePlan, trip: Trip) => {
+    if (actionLock.current || draft !== null || rideStage) return;
+    if (plan.kind === "car" && !ownsCar) return;
+    if (plan.fare && !spend(plan.fare)) return;
     setMenu(false);
     setPlace(null);
-    const target =
-      p.kind === "home" ? homeHood : (findPlace(p.id)?.hood ?? hood);
-    // Walk when the place is reachable on foot; otherwise travel to its door.
-    if (shop && target === shopPlace.hood) leaveShop();
-    else if (inside && target === homeHood) changeSpace(false);
-    else if (shop || inside || target !== hood) travel(target, entrance(p));
     setDestination(null);
-    requestAnimationFrame(() => setDestination(p.id));
+    leaveBuilding();
+    setRideStage({ stage: "walk", kind: plan.kind, label: trip.label });
+    requestAnimationFrame(() =>
+      setRide({ ...plan, id: Date.now(), place: trip.place }),
+    );
   };
+  const navigate = (p: Place) =>
+    walkTo({ key: p.id, label: p.name, sub: p.role, target: entrance(p), place: p });
   const peers = onlinePlayers.filter(
     (p) =>
       p.id !== supabaseId &&
       p.space_name ===
-        (shop ? "shop:maison-teranga-v1" : `dakar-iso-v1:${hood}`),
+        (shop ? "shop:maison-teranga-v1" : "dakar-city-v1"),
   );
   const appearance = {
     skinTone: player.skinTone,
@@ -433,13 +465,21 @@ export function LifeWorld() {
         }}
         player={player}
         inside={inside}
-        hood={hood}
         homeHood={homeHood}
         angle={angle}
         zoom={zoom}
         focus={focus}
         destination={destination}
-        disabled={!!activity || !!place || menu || profile || draft !== null}
+        disabled={
+          !!activity || !!place || menu || profile || draft !== null || !!rideStage
+        }
+        ride={ride}
+        onRideStage={(stage) => {
+          if (stage === "done") {
+            setRideStage(null);
+            setRide(null);
+          } else setRideStage((r) => (r ? { ...r, stage } : r));
+        }}
         peers={peers}
         onPosition={onPosition}
         onArrive={(p) => {
@@ -512,13 +552,13 @@ export function LifeWorld() {
       </div>
       <nav className="absolute bottom-28 right-3 z-20 flex flex-col gap-2">
         <button
-          aria-label="Voyage rapide et lieux du quartier"
+          aria-label="Se déplacer en ville"
           onClick={() => {
             if (draft === null) setMenu(!menu);
           }}
           className={button + " !bg-[#4d5949]"}
         >
-          ⌖
+          🚕
         </button>
         <button
           aria-label="Recentrer sur mon personnage"
@@ -646,58 +686,17 @@ export function LifeWorld() {
             </button>
             {menu ? (
               <>
-                <p className="text-xs tracking-widest text-[#dac88e]">
-                  VOYAGE RAPIDE
-                </p>
-                <h2 className="mb-4 mt-2 text-2xl font-bold">On va où ?</h2>
-                <div className="grid grid-cols-2 gap-2">
-                  {NEIGHBORHOODS.map((n) => {
-                    const here = n.id === hood && !inside && !shop;
-                    return (
-                      <button
-                        key={n.id}
-                        disabled={!!activity || here}
-                        onClick={() => travel(n.id)}
-                        className="rounded-xl bg-white/8 p-3 text-left transition hover:bg-white/15 disabled:opacity-60"
-                        style={{ borderLeft: `4px solid ${n.color}` }}
-                      >
-                        <b className="block text-sm">
-                          {n.id === homeHood ? "🏠 " : ""}
-                          {n.name}
-                        </b>
-                        <small className="block text-[11px] text-white/60">
-                          {here ? "Tu es ici" : n.tagline}
-                        </small>
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="mb-2 mt-5 text-xs tracking-widest text-[#dac88e]">
-                  À {hoodName.toUpperCase()}
-                </p>
-                {placesIn(hood, homeHood).map((p) => (
-                  <button
-                    key={p.id}
-                    disabled={!!activity}
-                    onClick={() => navigate(p)}
-                    className="mb-2 block w-full rounded-xl bg-white/8 p-3 text-left"
-                  >
-                    <b>{p.name}</b>
-                    <small className="block text-white/60">
-                      {p.seller ? `${p.seller} · ${p.role}` : p.role}
-                    </small>
-                  </button>
-                ))}
-                {hood !== homeHood && (
-                  <button
-                    disabled={!!activity}
-                    onClick={() => navigate(home)}
-                    className="mb-2 block w-full rounded-xl bg-[#426653] p-3 text-left"
-                  >
-                    <b>🏠 Rentrer chez moi</b>
-                    <small className="block text-white/60">{homeName}</small>
-                  </button>
-                )}
+                <TravelMenu
+                  city={city}
+                  origin={tripOrigin()}
+                  homeHood={homeHood}
+                  here={inside ? homeHood : shop ? shopPlace.hood : hood}
+                  ownsCar={ownsCar}
+                  balance={player.balance}
+                  busy={!!activity || !!rideStage}
+                  onWalk={walkTo}
+                  onRide={takeRide}
+                />
                 <div className="flex flex-wrap gap-3 pt-3 text-xs">
                   <Link href="/election">Élections</Link>
                   <Link href="/jobs">Emplois</Link>
@@ -867,12 +866,21 @@ export function LifeWorld() {
                             Entrer chez Moussa →
                           </button>
                         )}
-                        {place.kind === "car" && (
-                          <p className="rounded-xl bg-white/5 p-3 text-sm text-white/65">
-                            Mamadou prépare son showroom. Les voitures et la
-                            conduite arrivent dans une prochaine étape.
-                          </p>
-                        )}
+                        {place.kind === "car" &&
+                          (ownsCar ? (
+                            <p className="rounded-xl bg-white/5 p-3 text-sm text-white/65">
+                              🚗 Ta Peugeot 504 est à toi. Choisis « Ma voiture »
+                              dans Se déplacer pour conduire partout en ville.
+                            </p>
+                          ) : (
+                            <button
+                              className={button + " !bg-[#d2a653] !text-[#302617]"}
+                              disabled={!!activity}
+                              onClick={() => buy(CAR_ID, CAR_PRICE)}
+                            >
+                              🚗 Peugeot 504 d&apos;occasion · {money(CAR_PRICE)}
+                            </button>
+                          ))}
                         <button
                           className={button + " !bg-[#d2a653] !text-[#302617]"}
                           disabled={!!activity}
@@ -902,6 +910,27 @@ export function LifeWorld() {
           </motion.section>
         )}
       </AnimatePresence>
+      {rideStage && (
+        <div
+          role="status"
+          className="absolute left-1/2 top-40 z-40 w-[min(340px,90vw)] -translate-x-1/2 rounded-2xl bg-[#344d3e]/95 p-4 text-sm shadow-lg"
+        >
+          <b>
+            {rideStage.kind === "taxi" ? "🚕" : rideStage.kind === "car-rapide" ? "🚐" : "🚗"}{" "}
+            {rideStage.stage === "walk"
+              ? rideStage.kind === "car-rapide"
+                ? "Direction l'arrêt du car rapide…"
+                : rideStage.kind === "car"
+                  ? "Tu rejoins ta voiture…"
+                  : "Tu rejoins le bord de la route…"
+              : rideStage.stage === "wait"
+                ? rideStage.kind === "taxi"
+                  ? "Ton taxi arrive…"
+                  : "Le car rapide arrive…"
+                : `En route · ${rideStage.label}`}
+          </b>
+        </div>
+      )}
       {activity && (
         <div
           role="status"

@@ -24,15 +24,14 @@ const {
   HAIR_STYLES,
   OUTFITS,
 } = load("residents");
-const { NEIGHBORHOODS, WORLD_SIZE, blocked, outdoorObstacles } =
-  load("isometric-world");
+const { DISTRICTS, buildCity, walkable: canWalk } = load("isometric-world");
 
-for (const hood of NEIGHBORHOODS) {
-  const blockers = outdoorObstacles(hood.id, hood.id);
+const city = buildCity("centre-ville");
+for (const hood of DISTRICTS) {
   const walkable = [];
-  for (let x = 1; x < WORLD_SIZE - 1; x++)
-    for (let y = 1; y < WORLD_SIZE - 1; y++)
-      if (!blocked(x, y, false, blockers)) walkable.push({ x, y });
+  const { x: bx, y: by, w, d } = hood.bounds;
+  for (let x = bx; x < bx + w; x++)
+    for (let y = by; y < by + d; y++) if (canWalk(city, x, y)) walkable.push({ x, y });
   for (let seed = 1; seed <= 50; seed++) {
     const crowd = spawnResidents(walkable, rng(seed));
     assert.ok(crowd.length >= 3 && crowd.length <= 5, "3 to 5 residents");
@@ -42,9 +41,8 @@ for (const hood of NEIGHBORHOODS) {
       "names are unique",
     );
     for (const r of crowd) {
-      assert.equal(
-        blocked(r.position.x, r.position.y, false, blockers),
-        false,
+      assert.ok(
+        canWalk(city, r.position.x, r.position.y),
         `${hood.id}: ${r.name} spawns on open ground`,
       );
       assert.ok(SKIN_TONES.includes(r.look.skinTone));

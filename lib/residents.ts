@@ -42,6 +42,22 @@ export const RESIDENT_NAMES = [
   "Malick",
   "Penda",
   "Assane",
+  "Oumar",
+  "Seynabou",
+  "Thierno",
+  "Marème",
+  "Boubacar",
+  "Fanta",
+  "Djibril",
+  "Ramatoulaye",
+  "Saliou",
+  "Anta",
+  "El Hadji",
+  "Maïmouna",
+  "Souleymane",
+  "Ndella",
+  "Idrissa",
+  "Arame",
 ];
 
 export type ResidentLook = {
@@ -104,15 +120,17 @@ export type Resident = {
   facing: Point;
 };
 
-/** 3–5 strangers with distinct names and looks for one neighborhood visit. */
+/** 3–5 strangers with distinct names and looks for one district. */
 export function spawnResidents(
   walkable: Point[],
   r: () => number = Math.random,
+  /** Names already walking elsewhere in the city. */
+  taken: string[] = [],
 ): Resident[] {
   const count = 3 + Math.floor(r() * 3);
-  const names = [...RESIDENT_NAMES];
+  const names = RESIDENT_NAMES.filter((n) => !taken.includes(n));
   const out: Resident[] = [];
-  for (let i = 0; i < count && walkable.length; i++) {
+  for (let i = 0; i < count && walkable.length && names.length; i++) {
     const name = names.splice(Math.floor(r() * names.length), 1)[0];
     out.push({
       name,

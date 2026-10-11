@@ -8,25 +8,34 @@ import {
   type FurniturePlacement,
 } from "@/lib/home-layout";
 import {
-  WORLD_SIZE,
+  CITY_W,
+  CITY_H,
+  DISTRICTS,
+  BOULEVARDS,
   project,
   unproject,
   findPath,
-  blocked,
   entrance,
-  neighborhood,
-  placesIn,
-  outdoorObstacles,
+  buildCity,
+  cityPlaces,
+  cityPath,
+  approachRoute,
+  carRapideStops,
+  RIDE_SPEED,
+  WALK_SPEED,
+  isWater,
+  walkable as canWalk,
   type Footprint,
   type NeighborhoodId,
   type Point,
   type Place,
+  type RidePlan,
 } from "@/lib/isometric-world";
 import type { Player } from "../game-provider";
 import type { OnlinePlayer } from "@/lib/multiplayer";
 import { CharacterRig, type CharacterPose } from "./character-rig";
 import { lookFor, spawnResidents, type Resident } from "@/lib/residents";
-import { footstep } from "@/lib/sound";
+import { engine, footstep, honk } from "@/lib/sound";
 import { HOME_OBJECTS, homeObject, type HomeObject } from "@/lib/home-objects";
 import {
   SHOP_DISPLAYS,
@@ -60,10 +69,12 @@ type Props = {
   zoom: number;
   inside: boolean;
   shop: boolean;
-  /** Outdoor map currently shown. */
-  hood: NeighborhoodId;
-  /** Neighborhood holding the player's home building. */
+  /** District holding the player's home building. */
   homeHood: NeighborhoodId;
+  /** A trip to carry out; a new `id` starts it. */
+  ride: (RidePlan & { id: number; place: Place | null }) | null;
+  /** Ride progress for the HUD: walking to the pickup, waiting, aboard, done. */
+  onRideStage: (stage: "walk" | "wait" | "aboard" | "done") => void;
   outsideSpawn: Point;
   shopSelection: string | null;
   onShopArrive: (id: string) => void;
@@ -100,7 +111,6 @@ export default function IsometricScene(props: Props) {
     objects.sortableChildren = true;
     world.addChild(ground, objects, actors);
     let angle = -1,
-      hoodId = "",
       interior: boolean | null = null,
       shopInterior = false,
       focus = -1,
@@ -121,16 +131,37 @@ export default function IsometricScene(props: Props) {
     // Wandering residents persist across camera rotations; their rigs are
     // recreated whenever the scene rebuilds.
     let residents: (Resident & { rig: CharacterRig | null })[] = [];
-    let walkable: Point[] = [];
+    const city = buildCity(props.homeHood);
+    // Open tiles per district, for resident strolls.
+    const open = DISTRICTS.map((d) => {
+      const tiles: Point[] = [];
+      for (let x = d.bounds.x; x < d.bounds.x + d.bounds.w; x++)
+        for (let y = d.bounds.y; y < d.bounds.y + d.bounds.d; y++)
+          if (canWalk(city, x, y)) tiles.push({ x, y });
+      return tiles;
+    });
+    const openTiles = open.flat();
+    // The active trip: walking to the pickup, the vehicle arriving, riding,
+    // then the vehicle pulling away.
+    let ride: {
+      id: number;
+      plan: RidePlan;
+      place: Place | null;
+      stage: "walk" | "arrive" | "aboard" | "leave";
+      car: Point;
+      heading: Point;
+      route: Point[];
+      g: Graphics | null;
+      stopEngine: (() => void) | null;
+      fade: number;
+    } | null = null;
+    let rideId = -1;
     let previousEditing = false;
     const preview = new Graphics();
     preview.eventMode = "none";
     world.addChild(preview);
     const obstacles = () => current.current.layout.map(footprint);
-    const places = () =>
-      placesIn(current.current.hood, current.current.homeHood);
-    const outdoor = () =>
-      outdoorObstacles(current.current.hood, current.current.homeHood);
+    const places = () => cityPlaces(current.current.homeHood);
     let pendingHome: HomeObject | null = null;
     let pendingDecor: { item: FurniturePlacement; look: Point } | null = null;
     const decorViews: { item: FurniturePlacement; view: Container }[] = [];
@@ -196,14 +227,27 @@ export default function IsometricScene(props: Props) {
     ) {
       const g = new Graphics();
       parent.addChild(g);
+      if (parent === objects)
+        g.zIndex = project({ x: x + w / 2, y: y + d / 2 }, angle).y;
+      return prism(g, x, y, w, d, h, colors, base);
+    }
+    /** Draws a shaded isometric block into an existing Graphics. */
+    function prism(
+      g: Graphics,
+      x: number,
+      y: number,
+      w: number,
+      d: number,
+      h: number,
+      colors: string[],
+      base = 0,
+    ) {
       const points = [
         { x, y },
         { x: x + w, y },
         { x: x + w, y: y + d },
         { x, y: y + d },
       ].map((p) => project(p, angle));
-      if (parent === objects)
-        g.zIndex = project({ x: x + w / 2, y: y + d / 2 }, angle).y;
       const top = points.map((p) => ({ x: p.x, y: p.y - h }));
       points.forEach((p) => (p.y -= base));
       const edges = points
@@ -222,6 +266,58 @@ export default function IsometricScene(props: Props) {
         );
       poly(g, top, colors[0]);
       return g;
+    }
+    /**
+     * A vehicle centred on tile `p` (offset half a tile so cars keep to a lane
+     * of the two-tile road), its long side along `heading`.
+     */
+    function drawVehicle(g: Graphics, kind: RidePlan["kind"], p: Point, heading: Point) {
+      g.clear();
+      const alongX = Math.abs(heading.x) >= Math.abs(heading.y);
+      const L = kind === "car-rapide" ? 2.4 : 1.5,
+        W = kind === "car-rapide" ? 1 : 0.85;
+      const w = alongX ? L : W,
+        d = alongX ? W : L,
+        x = p.x + 0.5 - w / 2,
+        y = p.y + 0.5 - d / 2;
+      const inset = (f: number) =>
+        alongX
+          ? { x: x + L * f, y: y + 0.08, w: L * (1 - 2 * f), d: W - 0.16 }
+          : { x: x + 0.08, y: y + L * f, w: W - 0.16, d: L * (1 - 2 * f) };
+      for (const [fx, fy] of [
+        [0.15, 0.1],
+        [0.85, 0.1],
+        [0.15, 0.9],
+        [0.85, 0.9],
+      ]) {
+        const wx = alongX ? x + L * fx : x + W * fy,
+          wy = alongX ? y + W * fy : y + L * fx;
+        prism(g, wx - 0.12, wy - 0.12, 0.24, 0.24, 5, ["#1b1b1b", "#111", "#222"]);
+      }
+      const glass = ["#9fb6c2", "#3d5566", "#4a6475"];
+      if (kind === "taxi") {
+        // Dakar taxis: black lower body, yellow upper body and roof.
+        prism(g, x, y, w, d, 9, ["#222", "#141414", "#262626"], 2);
+        prism(g, x, y, w, d, 15, ["#f2c230", "#c99a14", "#dcae22"], 9);
+        const c = inset(0.25);
+        prism(g, c.x, c.y, c.w, c.d, 24, ["#f2c230", glass[1], glass[2]], 15);
+        const s = inset(0.42);
+        prism(g, s.x + 0.1, s.y + 0.1, s.w - 0.2, s.d - 0.2, 28, ["#ffffff", "#e6e6e6", "#f2f2f2"], 24);
+      } else if (kind === "car-rapide") {
+        // Blue and yellow, white roof, luggage on the rack.
+        prism(g, x, y, w, d, 11, ["#2f6fb5", "#22528a", "#2a62a1"], 2);
+        prism(g, x, y, w, d, 15, ["#f2c230", "#c99a14", "#dcae22"], 11);
+        const c = inset(0.06);
+        prism(g, c.x, c.y, c.w, c.d, 30, ["#f4efe2", glass[1], glass[2]], 15);
+        const r = inset(0.3);
+        prism(g, r.x + 0.15, r.y + 0.15, r.w - 0.3, r.d - 0.3, 35, ["#8a5a33", "#6b4426", "#7a4f2c"], 30);
+      } else {
+        // The player's cream Peugeot 504.
+        prism(g, x, y, w, d, 11, ["#efe6d0", "#c9bea6", "#ddd2ba"], 2);
+        const c = inset(0.28);
+        prism(g, c.x, c.y, c.w, c.d, 20, ["#efe6d0", glass[1], glass[2]], 11);
+      }
+      g.zIndex = project({ x: p.x + 0.5, y: p.y + 0.5 }, angle).y + 4;
     }
     function tree(x: number, y: number, palm = false) {
       const c = new Container(),
@@ -328,6 +424,7 @@ export default function IsometricScene(props: Props) {
     function rebuild() {
       animated.length = 0;
       for (const r of residents) r.rig = null;
+      if (ride) ride.g = null;
       shopViews.length = 0;
       furniture.length = 0;
       decorViews.length = 0;
@@ -701,21 +798,21 @@ export default function IsometricScene(props: Props) {
           16,
         );
       } else {
-        const hood = neighborhood(current.current.hood);
+        // The whole city is one map: each tile takes its district's palette,
+        // with boulevards along the seams joining the districts' streets.
         const within = (r: Footprint, x: number, y: number) =>
           x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d;
         const waterTiles: Point[] = [];
-        for (let x = 0; x < WORLD_SIZE; x++)
-          for (let y = 0; y < WORLD_SIZE; y++) {
-            const water = hood.water.some((r) => within(r, x, y));
-            const road =
-              !water &&
-              hood.roads.some((r) => {
-                const v = r.axis === "x" ? x : y;
-                return v >= r.at && v <= r.at + 1;
-              });
+        const districtOf = (x: number, y: number) =>
+          DISTRICTS.find((d) => within(d.bounds, x, y))!;
+        for (let x = 0; x < CITY_W; x++)
+          for (let y = 0; y < CITY_H; y++) {
+            const d = districtOf(x, y);
+            const water = isWater(x, y);
+            const road = !water && !!city.road[y * CITY_W + x];
+            const boulevard = road && BOULEVARDS.some((r) => within(r, x, y));
             // Later zones are drawn on top of earlier ones (e.g. park paths).
-            const zone = [...hood.zones].reverse().find((z) => within(z, x, y));
+            const zone = [...d.zones].reverse().find((z) => within(z, x, y));
             const alt = (x + y) % 3 === 0 ? 1 : 0;
             floor(
               g,
@@ -727,11 +824,13 @@ export default function IsometricScene(props: Props) {
                 ? (x + y) % 2
                   ? "#5fa8c4"
                   : "#69b1cb"
-                : road
-                  ? hood.road
-                  : zone
-                    ? zone.colors[alt]
-                    : hood.ground[alt],
+                : boulevard
+                  ? "#6d716e"
+                  : road
+                    ? d.road
+                    : zone
+                      ? zone.colors[alt]
+                      : d.ground[alt],
             );
             if (road && (x + y) % 3 === 0)
               floor(g, x + 0.45, y + 0.45, 0.12, 0.3, "#e6d7b5");
@@ -741,8 +840,6 @@ export default function IsometricScene(props: Props) {
           // Foam drifts across the water and a swash line washes up the beach.
           const waves = new Graphics();
           ground.addChild(waves);
-          const isWater = (x: number, y: number) =>
-            hood.water.some((r) => within(r, x, y));
           const foam = waterTiles.filter((p) => (p.x * 7 + p.y * 3) % 5 === 0);
           const shore: { x: number; y: number; dx: number; dy: number }[] = [];
           for (const p of waterTiles)
@@ -757,8 +854,8 @@ export default function IsometricScene(props: Props) {
               if (
                 nx >= 0 &&
                 ny >= 0 &&
-                nx < WORLD_SIZE &&
-                ny < WORLD_SIZE &&
+                nx < CITY_W &&
+                ny < CITY_H &&
                 !isWater(nx, ny)
               )
                 shore.push({ ...p, dx, dy });
@@ -801,7 +898,7 @@ export default function IsometricScene(props: Props) {
             }
           });
         }
-        for (const prop of hood.props) {
+        for (const prop of DISTRICTS.flatMap((d) => d.props)) {
           const { x, y, w, d } = prop;
           const color = prop.color ?? "#d0c8a7";
           if (prop.kind === "fountain") {
@@ -970,21 +1067,34 @@ export default function IsometricScene(props: Props) {
             npc.on("pointertap", () => goTo(place));
           }
         }
-        for (const [x, y, palm] of hood.trees) tree(x, y, palm);
-        for (const [name, x, y] of hood.labels) {
-          const p = project({ x, y }, angle);
-          label(ground, name, p.x, p.y - 8, 12, "#706047");
+        for (const d of DISTRICTS) {
+          for (const [x, y, palm] of d.trees) tree(x, y, palm);
+          for (const [name, x, y] of d.labels) {
+            const p = project({ x, y }, angle);
+            label(ground, name, p.x, p.y - 8, 12, "#706047");
+          }
+          // District name painted on the street by its main crossroads.
+          const c = project({ x: d.spawn.x + 3, y: d.spawn.y + 3 }, angle);
+          label(ground, d.name.toUpperCase(), c.x, c.y, 20, "#5d503c").alpha = 0.55;
+        }
+        for (const stop of carRapideStops()) {
+          // Blue-and-yellow car rapide stop sign on the curb.
+          const p = project({ x: stop.point.x + 0.8, y: stop.point.y - 0.2 }, angle),
+            sign = new Container(),
+            sg = new Graphics();
+          sign.zIndex = p.y;
+          objects.addChild(sign);
+          sign.addChild(sg);
+          sg.moveTo(p.x, p.y).lineTo(p.x, p.y - 42).stroke({ width: 3, color: "#5a5f5c" });
+          sg.roundRect(p.x - 24, p.y - 60, 48, 20, 4).fill("#2f6fb5");
+          sg.rect(p.x - 24, p.y - 44, 48, 4).fill("#f2c230");
+          label(sign, "CAR RAPIDE", p.x, p.y - 51, 8, "#ffffff");
         }
       }
     }
     function goTo(place: Place) {
-      if (current.current.disabled || interior) return;
-      const next = findPath(
-        position.current,
-        entrance(place),
-        false,
-        outdoor(),
-      );
+      if (current.current.disabled || interior || ride) return;
+      const next = cityPath(city, position.current, entrance(place));
       path = next;
       pending = place;
       if (
@@ -1108,7 +1218,8 @@ export default function IsometricScene(props: Props) {
         down = null;
         return;
       }
-      if (!dragged && !current.current.disabled) {
+      // Taps are ignored while a ride is under way.
+      if (!dragged && !current.current.disabled && !ride) {
         const rect = el.getBoundingClientRect();
         const screen = {
           x: (e.clientX - rect.left - world.x) / world.scale.x,
@@ -1205,12 +1316,14 @@ export default function IsometricScene(props: Props) {
           current.current.onHomePick(item);
         } else if (shop) goTo(shop);
         else {
-          const next = findPath(
-            position.current,
-            target,
-            shopInterior ? "shop" : !!interior,
-            shopInterior ? SHOP_OBSTACLES : interior ? obstacles() : outdoor(),
-          );
+          const next = interior
+            ? findPath(
+                position.current,
+                target,
+                shopInterior ? "shop" : true,
+                shopInterior ? SHOP_OBSTACLES : obstacles(),
+              )
+            : cityPath(city, position.current, target);
           if (next.length) {
             path = next;
             pending = null;
@@ -1271,11 +1384,8 @@ export default function IsometricScene(props: Props) {
           }
           if (
             interior !== (state.inside || state.shop) ||
-            shopInterior !== state.shop ||
-            // Fast travel swaps the outdoor map without entering a building.
-            (!(state.inside || state.shop) && hoodId !== state.hood)
+            shopInterior !== state.shop
           ) {
-            hoodId = state.hood;
             interior = state.inside || state.shop;
             shopInterior = state.shop;
             angle = -1;
@@ -1291,18 +1401,16 @@ export default function IsometricScene(props: Props) {
             pendingHome = null;
             follow = true;
             focus = -1;
-            // A fresh handful of residents for each outdoor visit.
-            walkable = [];
-            if (!interior) {
-              const blockers = outdoor();
-              for (let x = 1; x < WORLD_SIZE - 1; x++)
-                for (let y = 1; y < WORLD_SIZE - 1; y++)
-                  if (!blocked(x, y, false, blockers)) walkable.push({ x, y });
+            // Residents populate every district once and keep living their
+            // lives while the player is indoors.
+            if (!residents.length) {
+              const taken: string[] = [];
+              residents = open.flatMap((tiles) => {
+                const crowd = spawnResidents(tiles, Math.random, taken);
+                taken.push(...crowd.map((r) => r.name));
+                return crowd.map((r) => ({ ...r, rig: null }));
+              });
             }
-            for (const r of residents) r.rig?.destroy({ children: true });
-            residents = interior
-              ? []
-              : spawnResidents(walkable).map((r) => ({ ...r, rig: null }));
           }
           if (
             angle !== state.angle ||
@@ -1341,6 +1449,101 @@ export default function IsometricScene(props: Props) {
               }
               const place = places().find((p) => p.id === destination);
               if (place) goTo(place);
+              // A bare map point, e.g. a car rapide stop.
+              if (destination.startsWith("point:") && !interior) {
+                const [x, y] = destination.slice(6).split(",").map(Number);
+                path = cityPath(city, position.current, { x, y });
+                pending = pendingHome = pendingShop = null;
+                pendingDecor = null;
+                follow = true;
+              }
+            }
+          }
+          // ─── Rides: walk to the curb, the vehicle drives in, ride, walk on.
+          if (state.ride && state.ride.id !== rideId && !interior) {
+            rideId = state.ride.id;
+            const plan = state.ride;
+            path = [...plan.walk];
+            pending = pendingHome = pendingShop = null;
+            pendingDecor = null;
+            follow = true;
+            ride = {
+              id: plan.id,
+              plan,
+              place: plan.place,
+              stage: "walk",
+              car: { ...plan.pickup },
+              heading: { x: 1, y: 0 },
+              route: [],
+              g: null,
+              stopEngine: null,
+              fade: 1,
+            };
+            state.onRideStage("walk");
+          }
+          if (ride) {
+            if (ride.stage === "walk" && !path.length) {
+              // At the curb. Your own car is parked right here; taxis and
+              // cars rapides drive in from down the road.
+              ride.stage = "arrive";
+              ride.route =
+                ride.plan.kind === "car" ? [] : approachRoute(city, ride.plan.pickup);
+              ride.car = { ...(ride.route.shift() ?? ride.plan.pickup) };
+              state.onRideStage(ride.plan.kind === "car" ? "aboard" : "wait");
+            }
+            if (ride.stage !== "walk") {
+              if (!ride.g) {
+                ride.g = new Graphics();
+                objects.addChild(ride.g);
+              }
+              const speed = RIDE_SPEED[ride.plan.kind];
+              if (ride.route.length) {
+                const t = ride.route[0],
+                  dx = t.x - ride.car.x,
+                  dy = t.y - ride.car.y,
+                  d = Math.hypot(dx, dy),
+                  step = dt * speed;
+                if (d > 0.01) ride.heading = { x: dx, y: dy };
+                if (d <= step) {
+                  ride.car = { ...t };
+                  ride.route.shift();
+                } else
+                  ride.car = {
+                    x: ride.car.x + (dx / d) * step,
+                    y: ride.car.y + (dy / d) * step,
+                  };
+              } else if (ride.stage === "arrive") {
+                if (ride.plan.kind !== "car") honk();
+                ride.stage = "aboard";
+                ride.route = [...ride.plan.route];
+                ride.stopEngine = engine(ride.plan.kind);
+                state.onRideStage("aboard");
+              } else if (ride.stage === "aboard") {
+                // Drop-off: step out and walk the last few metres.
+                ride.stopEngine?.();
+                ride.stopEngine = null;
+                position.current = { ...ride.plan.dropoff };
+                path = [...ride.plan.finish];
+                pending = ride.place;
+                follow = true;
+                if (!path.length && pending) {
+                  pending = null;
+                  state.onArrive(ride.place!);
+                }
+                ride.stage = "leave";
+                ride.route = approachRoute(city, ride.plan.dropoff).reverse().slice(1);
+                state.onRideStage("done");
+              }
+              if (ride.stage === "aboard") position.current = { ...ride.car };
+              if (ride.stage === "leave") {
+                if (!ride.route.length) ride.fade -= dt * 2;
+                ride.g.alpha = Math.max(0, ride.fade);
+              }
+              drawVehicle(ride.g, ride.plan.kind, ride.car, ride.heading);
+              if (ride.stage === "leave" && ride.fade <= 0) {
+                ride.g.destroy();
+                ride = null;
+              }
             }
           }
           for (const r of residents) {
@@ -1361,15 +1564,14 @@ export default function IsometricScene(props: Props) {
                   y: r.position.y + (dy / d) * step,
                 };
             } else if ((r.wait -= dt) <= 0) {
-              // Stroll to a random nearby open tile.
-              const near = walkable.filter(
-                (p) =>
-                  Math.abs(p.x - r.position.x) + Math.abs(p.y - r.position.y) <= 8,
-              );
-              const target = near[Math.floor(Math.random() * near.length)];
-              r.path = target
-                ? findPath(r.position, target, false, outdoor())
-                : [];
+              // Stroll to a random open tile within a few steps.
+              r.path = [];
+              for (let tries = 0; tries < 6 && !r.path.length; tries++) {
+                const tx = Math.round(r.position.x + (Math.random() - 0.5) * 16),
+                  ty = Math.round(r.position.y + (Math.random() - 0.5) * 16);
+                if (canWalk(city, tx, ty))
+                  r.path = cityPath(city, r.position, { x: tx, y: ty });
+              }
               if (!r.path.length) r.wait = 1;
             }
           }
@@ -1378,20 +1580,21 @@ export default function IsometricScene(props: Props) {
             for (const update of animated) update(phase);
             animClock = 0;
           }
-          if (path.length && !state.disabled) {
+          const walking = path.length && (!state.disabled || !!ride);
+          if (walking) {
             stepClock += dt;
             if (stepClock >= 0.3) {
               footstep();
               stepClock = 0;
             }
           } else stepClock = 0.27;
-          if (path.length && !state.disabled) {
+          if (walking) {
             const t = path[0],
               p = position.current,
               dx = t.x - p.x,
               dy = t.y - p.y,
               d = Math.hypot(dx, dy),
-              step = dt * 3.5;
+              step = dt * WALK_SPEED;
             facing = { x: dx, y: dy };
             if (d <= step) {
               position.current = { ...t };
@@ -1559,11 +1762,23 @@ export default function IsometricScene(props: Props) {
               playerActor.y -= 28;
             }
             state.onPosition(position.current);
+            playerActor.visible = !(ride && ride.stage === "aboard");
             for (const r of residents) {
+              // Only residents near the player are drawn; the rest of the city
+              // keeps strolling unseen.
+              const near =
+                !interior &&
+                Math.abs(r.position.x - position.current.x) < 24 &&
+                Math.abs(r.position.y - position.current.y) < 24;
+              if (!near) {
+                if (r.rig) r.rig.visible = false;
+                continue;
+              }
               if (!r.rig) {
                 r.rig = new CharacterRig();
                 objects.addChild(r.rig);
               }
+              r.rig.visible = true;
               r.rig.update(
                 r.position,
                 angle,
@@ -1580,9 +1795,9 @@ export default function IsometricScene(props: Props) {
               for (const peer of state.peers) {
                 if (
                   peer.position_x >= 0 &&
-                  peer.position_x < WORLD_SIZE &&
+                  peer.position_x < CITY_W &&
                   peer.position_z >= 0 &&
-                  peer.position_z < WORLD_SIZE
+                  peer.position_z < CITY_H
                 )
                   peerActors.push(
                     person(
@@ -1614,6 +1829,7 @@ export default function IsometricScene(props: Props) {
     })();
     return () => {
       disposed = true;
+      ride?.stopEngine?.();
       el.removeEventListener("pointerdown", pointerDown);
       el.removeEventListener("pointermove", pointerMove);
       el.removeEventListener("pointerup", pointerUp);
