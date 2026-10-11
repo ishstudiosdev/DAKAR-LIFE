@@ -24,6 +24,9 @@ import {
   RIDE_SPEED,
   WALK_SPEED,
   isWater,
+  isBeach,
+  COAST_NORTH,
+  COAST_EAST,
   walkable as canWalk,
   type Footprint,
   type NeighborhoodId,
@@ -128,6 +131,23 @@ export default function IsometricScene(props: Props) {
     const animated: ((t: number) => void)[] = [];
     let animClock = 0,
       stepClock = 0;
+    // Off-screen culling: static city pieces with their drawn bounds (world
+    // container space, padded), hidden whenever they leave the viewport.
+    const cullables: {
+      view: Container;
+      minX: number;
+      minY: number;
+      maxX: number;
+      maxY: number;
+    }[] = [];
+    // Pieces that manage their own visibility (e.g. the wave overlay).
+    const pinned = new Set<Container>();
+    const view = { minX: -1e9, minY: -1e9, maxX: 1e9, maxY: 1e9 };
+    const onScreen = (x: number, y: number, pad = 0) =>
+      x > view.minX - pad &&
+      x < view.maxX + pad &&
+      y > view.minY - pad &&
+      y < view.maxY + pad;
     // Wandering residents persist across camera rotations; their rigs are
     // recreated whenever the scene rebuilds.
     let residents: (Resident & { rig: CharacterRig | null })[] = [];
@@ -423,6 +443,8 @@ export default function IsometricScene(props: Props) {
     }
     function rebuild() {
       animated.length = 0;
+      cullables.length = 0;
+      pinned.clear();
       for (const r of residents) r.rig = null;
       if (ride) ride.g = null;
       shopViews.length = 0;
@@ -805,6 +827,19 @@ export default function IsometricScene(props: Props) {
         const waterTiles: Point[] = [];
         const districtOf = (x: number, y: number) =>
           DISTRICTS.find((d) => within(d.bounds, x, y))!;
+        // Ground tiles go into 12×12 chunks so off-screen ones can be skipped.
+        const CHUNK = 12,
+          chunks = new Map<number, Graphics>();
+        const chunkAt = (x: number, y: number) => {
+          const key = Math.floor(x / CHUNK) + Math.floor(y / CHUNK) * 100;
+          let chunk = chunks.get(key);
+          if (!chunk) {
+            chunk = new Graphics();
+            ground.addChild(chunk);
+            chunks.set(key, chunk);
+          }
+          return chunk;
+        };
         for (let x = 0; x < CITY_W; x++)
           for (let y = 0; y < CITY_H; y++) {
             const d = districtOf(x, y);
@@ -815,7 +850,7 @@ export default function IsometricScene(props: Props) {
             const zone = [...d.zones].reverse().find((z) => within(z, x, y));
             const alt = (x + y) % 3 === 0 ? 1 : 0;
             floor(
-              g,
+              chunkAt(x, y),
               x,
               y,
               1,
@@ -828,18 +863,36 @@ export default function IsometricScene(props: Props) {
                   ? "#6d716e"
                   : road
                     ? d.road
-                    : zone
-                      ? zone.colors[alt]
-                      : d.ground[alt],
+                    : isBeach(x, y)
+                      ? ["#f2e3bd", "#efddb2"][alt]
+                      : zone
+                        ? zone.colors[alt]
+                        : d.ground[alt],
             );
             if (road && (x + y) % 3 === 0)
-              floor(g, x + 0.45, y + 0.45, 0.12, 0.3, "#e6d7b5");
+              floor(chunkAt(x, y), x + 0.45, y + 0.45, 0.12, 0.3, "#e6d7b5");
             if (water) waterTiles.push({ x, y });
+          }
+        // Open sea beyond the north and east edges of the map, so the
+        // Atlantic runs on to the horizon instead of stopping at the border.
+        const SEA_MARGIN = 14;
+        for (let x = -SEA_MARGIN; x < CITY_W + SEA_MARGIN; x++)
+          for (let y = -SEA_MARGIN; y < CITY_H + SEA_MARGIN; y++) {
+            if (x >= 0 && y >= 0 && x < CITY_W && y < CITY_H) continue;
+            if (!(y < COAST_NORTH || x >= COAST_EAST)) continue;
+            floor(chunkAt(x, y), x, y, 1, 1, (x + y) % 2 ? "#5fa8c4" : "#69b1cb");
+            waterTiles.push({ x, y });
           }
         if (waterTiles.length) {
           // Foam drifts across the water and a swash line washes up the beach.
           const waves = new Graphics();
           ground.addChild(waves);
+          pinned.add(waves);
+          // Only the visible stretch of sea is redrawn each frame.
+          const seen = (p: Point) => {
+            const q = project(p, angle);
+            return onScreen(q.x, q.y, 64);
+          };
           const foam = waterTiles.filter((p) => (p.x * 7 + p.y * 3) % 5 === 0);
           const shore: { x: number; y: number; dx: number; dy: number }[] = [];
           for (const p of waterTiles)
@@ -875,6 +928,7 @@ export default function IsometricScene(props: Props) {
           animated.push((t) => {
             waves.clear();
             for (const p of foam) {
+              if (!seen(p)) continue;
               const drift = Math.sin(t * 1.4 + p.x * 0.8 + p.y * 0.5) * 0.22;
               quad(
                 { x: p.x + 0.2 + drift, y: p.y + 0.45, w: 0.55, d: 0.08 },
@@ -883,6 +937,7 @@ export default function IsometricScene(props: Props) {
               );
             }
             for (const e of shore) {
+              if (!seen(e)) continue;
               const reach =
                 0.15 + 0.3 * (0.5 + 0.5 * Math.sin(t * 0.9 + (e.x + e.y) * 0.35));
               // The strip straddles the waterline: part on water, part on sand.
@@ -939,6 +994,7 @@ export default function IsometricScene(props: Props) {
             flag.zIndex = top.y + 0.5;
             objects.addChild(flag);
             animated.push((t) => {
+              if (!flag.visible) return;
               const px = top.x,
                 py = top.y - 36;
               const a = Math.sin(t * 6 + seed) * 2.5,
@@ -1090,6 +1146,23 @@ export default function IsometricScene(props: Props) {
           sg.rect(p.x - 24, p.y - 44, 48, 4).fill("#f2c230");
           label(sign, "CAR RAPIDE", p.x, p.y - 51, 8, "#ffffff");
         }
+        // Draw animated pieces once so their bounds are known, then register
+        // every static piece for culling.
+        for (const update of animated) update(phase);
+        const pad = 60;
+        for (const layer of [ground, objects])
+          for (const child of layer.children) {
+            if (pinned.has(child)) continue;
+            const b = child.getLocalBounds();
+            if (!Number.isFinite(b.minX) || b.maxX < b.minX) continue;
+            cullables.push({
+              view: child,
+              minX: b.minX + child.x - pad,
+              minY: b.minY + child.y - pad,
+              maxX: b.maxX + child.x + pad,
+              maxY: b.maxY + child.y + pad,
+            });
+          }
       }
     }
     function goTo(place: Place) {
@@ -1705,7 +1778,18 @@ export default function IsometricScene(props: Props) {
             app.screen.width / 2 - camera.x * zoom + pan.x,
             app.screen.height * 0.53 - camera.y * zoom + pan.y,
           );
+          view.minX = -world.x / zoom;
+          view.minY = -world.y / zoom;
+          view.maxX = view.minX + app.screen.width / zoom;
+          view.maxY = view.minY + app.screen.height / zoom;
+          for (const c of cullables)
+            c.view.visible =
+              c.maxX > view.minX &&
+              c.minX < view.maxX &&
+              c.maxY > view.minY &&
+              c.minY < view.maxY;
           for (const building of buildings) {
+            if (!building.visible) continue;
             const b = building.getLocalBounds();
             const obscures =
               building.zIndex > p.y &&
@@ -1764,12 +1848,10 @@ export default function IsometricScene(props: Props) {
             state.onPosition(position.current);
             playerActor.visible = !(ride && ride.stage === "aboard");
             for (const r of residents) {
-              // Only residents near the player are drawn; the rest of the city
-              // keeps strolling unseen.
-              const near =
-                !interior &&
-                Math.abs(r.position.x - position.current.x) < 24 &&
-                Math.abs(r.position.y - position.current.y) < 24;
+              // Only on-screen residents are drawn; the rest of the city keeps
+              // strolling unseen.
+              const q = project(r.position, angle);
+              const near = !interior && onScreen(q.x, q.y, 120);
               if (!near) {
                 if (r.rig) r.rig.visible = false;
                 continue;

@@ -1,61 +1,120 @@
-# DakarLife: isometric foundation
+# DakarLife: isometric city architecture
 
-## Moussa's showroom milestone
+The `/game` route runs a PixiJS isometric world after character creation. Outdoors, Dakar is **one connected 108 × 72 tile city**: the player walks from district to district, and taxis, the car rapide and a private car cover longer distances. There is no teleporting between neighborhoods. Two interiors, the player's home and Moussa's furniture showroom, are separate 10 × 10 scenes entered through their doors.
 
-Maison & Teranga now has a separate playable 10×10 interior. Reach the storefront, choose Entrer chez Moussa, then walk among the four existing furniture models. Tap a display/price label or use Parler à Moussa to browse the accessible catalogue. The character walks to the display before its detail panel opens; the highlighted in-world model is the preview and the camera still rotates. Moussa is a named NPC behind a blocked counter. No synthetic online shoppers are added.
+## Code map
 
-Product details show price, footprint, benefit, ownership and affordability. Successful purchases enter the existing inventory/reserve without overwriting home placements. A synchronous purchase guard prevents duplicate taps. The exit leads back to the same storefront; Rentrer pour aménager walks from there to the home entrance instead of teleporting home. Shop presence uses `shop:maison-teranga-v1`, separate from the street and private home. Configured-service multiplayer still needs multi-client verification.
+| File | Role |
+|---|---|
+| `lib/isometric-world.ts` | District data, the city grid, coastline, pathfinding, ride planning, projection |
+| `components/isometric/scene.tsx` | The Pixi scene: rendering, culling, movement, residents, vehicles, picking |
+| `components/isometric/life-world.tsx` | Game HUD and state around the scene: needs, activities, shops, rides, sound |
+| `components/isometric/travel-menu.tsx` | "Se déplacer": destinations and transport options with live fares |
+| `components/isometric/character-rig.ts` | The Bitmoji-style character drawn in Pixi (player, sellers, residents, peers) |
+| `lib/residents.ts` | Resident names, random looks and stable shopkeeper looks |
+| `lib/sound.ts` | Synthesized Web Audio: footsteps, coins, ambience, horn, engine |
+| `lib/home-layout.ts`, `lib/home-objects.ts`, `components/isometric/home-art.ts`, `home-editor.tsx` | Home interior, furniture placement and decoration |
+| `lib/furniture-shop.ts`, `components/isometric/furniture-shop-panel.tsx` | Moussa's showroom |
 
-`node scripts/test-furniture-shop.cjs` checks all display/counter/exit routes, room boundaries and obstacles, the route home, price quotes, duplicate/insufficient-funds rules and reserve persistence. Reloading still starts in the home, preserving the existing save behavior. Purchases remain local/demo economy behavior; this milestone does not add server-authoritative transactions, car sales, or clothing/café interiors.
+## The connected city
 
-## Home artwork and animation pass
+### Layout
 
-The existing Pixi room now has retained decorative artwork in `components/isometric/home-art.ts`: stone floor variation and grout, a fringed geometric rug, projected windows and curtains, framed prints, skirting, bedding trim, sofa cushions and a striped throw, wood grain and a table runner. Contact shadows and room grounding add depth. The lamp's woven shade is detailed and its light is no longer hidden by the rug.
+Each district is authored in local 36 × 36 coordinates (`NEIGHBORHOODS`) and placed on a 3 × 2 grid (`GRID`, `origin()`):
 
-Wall artwork follows the two visible cutaway walls at each of the four camera angles. Purchased furniture details follow the saved layout and rotation. Decoration does not introduce obstacles, change prices, or alter save data. The character has a softened sitting pose, walking sway, closed sleeping eyes, and a cup that follows the eating hand. This remains procedural 2D art, not the final illustrated character asset set.
+```
+ Almadies   │ Centre Ville Park │ Yoff
+────────────┼───────────────────┼──────────────
+ Sandaga    │ Plateau           │ Grand Théâtre
+```
 
-Run `node scripts/test-home-art.cjs` for finite geometry and static drawing-budget checks across all camera and furniture rotations, in addition to the existing navigation and layout suites. Static art rebuilds only when the room state or camera angle changes; it is not recreated on every animation frame.
+`DISTRICTS` holds every district translated into city coordinates: places, home lot, zones, props, trees, labels, roads, spawn and `bounds`. `districtAt(point)` tells which district a city tile belongs to. Moving between districts is just walking across their shared edge.
 
-## Usable furniture milestone
+### Roads
 
-Placed sofas now offer a five-second seated rest that restores 25 fun. Tables offer a five-second snack for 500 VCFA that restores 30 hunger, with a meal on the tabletop and an eating animation at the reachable edge (chairs are not implemented). Woven lamps toggle a warm floor glow; their state persists in `player.homeLights`. Stored furniture cannot be used or cast light.
+Each district's streets are two-tile bands that run edge to edge across it. `BOULEVARDS` run along every seam between districts, so every district street meets a boulevard and the road network forms one connected graph. Roads are walkable for people; vehicles drive on roads only.
 
-Tap a placed item to open the home action panel, or use Ma maison. The character finds a reachable perimeter tile before the action starts. Unreachable furniture reports a message without charging. Timed activities prevent overlapping actions; needs restore incrementally and remain capped at 100. Sofa poses follow the furniture rotation and all four camera angles. `test-home-layout.cjs` also checks approach paths and inaccessible items.
+### Coastline
 
-## Home decoration milestone
+The Atlantic is defined once for the whole city, not per district:
 
-Moussa sells a sofa, table, potted palm and woven lamp. Owned decor can be placed, moved, rotated and stored through Aménager at home. The floor overlay previews valid/invalid footprints. Save commits the draft to the existing player save; Cancel discards it. Existing sofa owners migrate to the original sofa position once, while an explicitly empty saved layout keeps all items in storage.
+- `isWater(x, y)`: 4 rows of sea along the north edge (`COAST_NORTH`), 4 columns along the east edge (`COAST_EAST`), and a quarter-circle rounding the north-east corner.
+- `isBeach(x, y)`: land within two steps of the sea, so the sand follows the shore including the curve.
+- The renderer draws 14 more tiles of open sea beyond the north and east map edges, so the water continues to the horizon.
 
-Room walking uses the current furniture footprints. Validation protects the spawn, furniture approach points, exit and the player's reachable area. Starter bed, shower and fridge remain fixed. Decorations are limited to one of each catalog item; selling is not implemented. Run `node scripts/test-home-layout.cjs` for placement, rotation, ownership, migration, save and dynamic path checks.
+Boats are the only props allowed on water. Tests enforce a continuous coast with no jogs, a beach along every shore tile, and every building on land.
 
-## Character and home milestone
+### Walkability and pathfinding
 
-The player now uses a retained Pixi character rig with directional front/side/back rendering, walking, blinking, sleeping, eating and shower effects. Saved skin, hair, eyes, face shape, outfit, accessory and supported body/height values feed the rig. Sellers have independent appearance defaults. This is procedural character artwork; a full illustrated asset set is still a later art milestone.
+`buildCity(homeHood)` precomputes a `CityMap`: `solid` and `road` flags per tile as `Uint8Array`s. Solid tiles are the map border, water, buildings, the player's home lot and props. All outdoor pathfinding uses that grid:
 
-Home objects have explicit footprints and reachable approach points. Tap a furniture label or its floor footprint, choose an action, and the character walks over before the timer and any charge start. Needs restore incrementally during the activity. The bed, fridge and shower have visible activity poses/effects. Purchased decor is arranged in decoration mode. The home action menu provides accessible buttons for all three objects.
+- `cityPath(map, from, to)`: walking route (4-neighbor BFS, no diagonal corner-cutting).
+- `roadPath(map, from, to)`: driving route over road tiles only.
+- `nearestRoad(map, from)`: the closest curb on foot, with the route to it.
 
-The active `/game` route now loads the PixiJS world after the existing character creation flow. The previous SVG world is retained in source for reference. No save keys were deleted or reset.
+Interiors keep the original `blocked()`/`findPath()` with furniture footprints.
 
-## Implemented
+### Home district
 
-- A 36 × 36 tile connected outdoor scene: four district areas around a central park.
-- Four camera projections, pan, zoom, follow, inverse screen-to-world picking.
-- Cardinal grid pathfinding around buildings and the central fountain.
-- Starter room, home/exterior transition, named sellers at four stores.
-- Existing saved skin, hair color/style and outfit color applied to the scene figure.
-- Work countdown and salary, café purchase and hunger restoration, rest and hygiene.
-- Clothing purchases update the avatar; furniture purchases persist in inventory and can be placed in the room.
-- Existing needs decay, character creation, daily bonus and links to jobs, elections, chat and payments retained.
-- Existing presence adapter receives tile coordinates in the separate `dakar-iso-v1` space. Homes have private presence spaces. Only real matching presence entries are drawn; no fabricated online crowd.
+Character creation stores `player.neighborhood` (a district id). `resolveNeighborhood()` falls back to the old saved `location` name for earlier saves. The "Chez toi" building appears only on that district's home lot (`homePlace()`, included in `cityPlaces()`).
 
-## Constraints and next milestones
+## Getting around
 
-This is the first engine prototype, not the final illustrated art pass. District names mark continuous areas; those districts are not yet fully populated. The monument, richer street scenery, illustrated four-direction avatar artwork, complete facial customization, clothing/café interiors and car gameplay remain to build. The garage clearly labels its unavailable vehicles.
+The 🚕 button opens **Se déplacer**: destinations grouped by district (every shop, landmark, home and car rapide stop), then the options for the chosen one. `planRide(map, from, kind, target)` returns the full trip as data: the walk to the pickup, the road route, the drop-off, the walk to the door and the fare. The menu quotes prices and times from it, and the scene plays it out.
 
-The voice integration remains room-based; distance-based voice attenuation is not implemented. Networked economy and multiple-client presence require configured services and end-to-end verification. Purchases currently use the existing local game provider. The inherited backend synchronization limitations are unchanged.
+| Mode | Fare | Behavior |
+|---|---|---|
+| 🚶 On foot | Free | Walk anywhere: tap the ground or a building, or pick a destination |
+| 🚕 Taxi | `taxiFare(tiles)`: 500 + 20 per tile, rounded to 50 VCFA | Walk to the nearest curb; a yellow-and-black taxi drives in (`approachRoute`), honks, drives you to the curb nearest your destination, then you walk to the door |
+| 🚐 Car rapide | 150 VCFA flat | Runs only between the six district stops (blue-and-yellow signs at each district's main crossroads); walk to the best stop, ride, walk on |
+| 🚗 Own car | Free | Peugeot 504 sold at Garage Mamadou (Plateau) for 350 000 VCFA (`CAR_ID` in inventory); waits at the nearest curb |
 
-Player position resets to the starter room on page load; inventory, decoration layout and economy persist through the existing save system. Starter appliances have fixed positions; purchased decor can be arranged. Procedural geometry is an initial asset implementation and must be replaced or detailed against the approved visual references before expanding content.
+Speeds come from `WALK_SPEED` and `RIDE_SPEED` (tiles per second). Fares are charged when booking. While a ride runs, taps are ignored, the HUD shows its stage, and the camera follows the vehicle with an engine hum.
+
+## Rendering
+
+- **Projection:** `project()`/`unproject()` map tiles to screen and back for four camera rotations. Characters stand on tile corners; vehicles sit half a tile over, so they keep to a lane of the two-tile road.
+- **Static vs animated:** the scene rebuilds only when the camera angle, interior or home layout changes. Moving things (player, residents, vehicles) and the per-frame `animated` callbacks run on top: tree sway, stall pennants, wave foam and swash, bobbing pirogues.
+- **Culling:** outdoor ground tiles are drawn into 12 × 12 tile chunks. After each rebuild, every static piece (chunks, buildings, trees, props, signs, labels) is registered with its padded bounds. Each frame, anything outside the viewport is hidden. The wave overlay redraws only visible water, pennants skip redraws while hidden, and residents are drawn only when on screen. Measured on a desktop: about 2.2 ms per frame with roughly a third of the city's pieces visible.
+- **Building see-through:** buildings in front of the player fade so the character stays visible.
+
+## Life in the city
+
+- **Residents:** 3–5 per district (about 25 citywide), each with a unique Senegalese name and a random look from the character-creation palettes. They stroll to nearby open tiles and keep living while the player is indoors. They are local NPCs, not network players, and are never counted as "online".
+- **Shopkeepers:** stand at their shop's door, wear the shop's colour, and keep a stable look derived from their name (`lookFor`).
+- **Character rig:** a scaled copy of the SVG avatar in `components/avatar/avatar.tsx`, covering skin tone, hair style and colour, eyes, outfit type and colour, accessories, build and height. Poses: idle, walk, sit, sleep, eat, wash, with front, side and back views.
+- **Sound** (all synthesized, no files): footsteps while walking, a coin chime on every VCFA gain, and per-district ambience (Sandaga crowd and vendor calls, Almadies surf, Yoff birds and waves, Plateau traffic, Grand Théâtre sabar drums, Centre Ville fountain and birds). It switches as you walk between districts and is silent indoors. Audio unlocks on the first tap, and the 🔊 button mutes.
+
+## Interiors
+
+**Home.** The 10 × 10 room has a fixed bed, fridge and shower, each with an approach point and a timed activity: rest, snack (500 VCFA), shower. Moussa's decor (sofa, table, potted palm, woven lamp) is placed, moved, rotated and stored through Aménager. The validation and save rules are in `lib/home-layout.ts`, and the lamp state is in `player.homeLights`. Decorative artwork lives in `home-art.ts` and follows the two visible walls at every camera angle.
+
+**Moussa's showroom** (Maison & Teranga, Almadies). This is a separate interior: the character walks to a display to see its details, and purchases go to the inventory. Leaving returns you to the storefront in the city.
+
+## Saves and multiplayer
+
+- Inventory, home layout, lights, balance, needs, job and `neighborhood` persist in `localStorage` (`dakarlife-player`, `dakarlife-character-v3`). Position resets to inside the home on load.
+- When Supabase is configured, outdoor presence uses the single space `dakar-city-v1` with city tile coordinates. The showroom uses `shop:maison-teranga-v1`, and each home is `home:<player id>`. `player.location` follows the district you are standing in, so chat rooms and voice rooms are per district.
+- The economy is still client-side demo behavior. See the deployment notes before enabling real money.
 
 ## Validation
 
-Run `node scripts/test-isometric.cjs` for camera projection round trips, all shop-to-shop routes, collision avoidance and room boundaries. Run `npm run build` for production compilation and types. Stop the dev server before building because both use `.next`; run `npm run start` to inspect the production result.
+```bash
+node scripts/test-isometric.cjs       # city connectivity, roads, coastline, ride plans, rooms
+node scripts/test-furniture-shop.cjs  # showroom routes, quotes, purchases, route home
+node scripts/test-home-layout.cjs     # furniture placement, rotation, access, save migration
+node scripts/test-home-art.cjs        # home art geometry across camera/furniture rotations
+node scripts/test-residents.cjs       # resident counts, names, spawns, looks
+node scripts/test-rent.cjs            # daily rent rules
+npm run build                         # production compile and type check
+```
+
+Stop the dev server before `npm run build` (both use `.next`).
+
+## Known limits and next steps
+
+- **Art:** all art is procedural; an illustrated asset pass is still to come. The rounded coast corner shows tile steps.
+- **Map edges:** the west and south edges simply end at the background.
+- **Vehicles:** they don't collide with each other or with pedestrians, and the car rapide doesn't wait at stops for other passengers.
+- **Mobile performance:** measured on desktop only; test on low-end Android before launch.
+- **Voice:** room-based per district, with no distance attenuation.

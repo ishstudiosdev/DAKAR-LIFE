@@ -25,6 +25,9 @@ const {
   walkable,
   isRoad,
   isWater,
+  isBeach,
+  COAST_NORTH,
+  COAST_EAST,
   districtAt,
   carRapideStops,
   taxiFare,
@@ -152,6 +155,51 @@ for (const homeHood of DISTRICTS.map((d) => d.id)) {
   assert.deepEqual(approach.at(-1), taxi.pickup);
   for (let i = 1; i < approach.length; i++)
     assert.ok(isRoad(city, approach[i].x, approach[i].y) && adj(approach[i - 1], approach[i]));
+}
+{
+  // One continuous coastline: every column's water is a single band from the
+  // north edge, every row's a single band from the east edge, and the coast
+  // never jumps by more than one tile between neighbours (no jogs).
+  const depth = [];
+  for (let x = 0; x < CITY_W; x++) {
+    let d = 0;
+    while (d < CITY_H && isWater(x, d)) d++;
+    for (let y = d; y < CITY_H; y++)
+      assert.ok(!isWater(x, y) || x >= COAST_EAST - 8, `column ${x}: no stray water at ${y}`);
+    assert.ok(d >= COAST_NORTH, `column ${x}: north coast is continuous`);
+    depth.push(d);
+  }
+  const width = [];
+  for (let y = 0; y < CITY_H; y++) {
+    let w = 0;
+    while (w < CITY_W && isWater(CITY_W - 1 - w, y)) w++;
+    assert.ok(w >= CITY_W - COAST_EAST, `row ${y}: east coast is continuous`);
+    width.push(w);
+  }
+  const smooth = (list, name) => {
+    for (let i = 1; i < list.length; i++)
+      if (list[i] < CITY_H && list[i - 1] < CITY_H && list[i] < 30 && list[i - 1] < 30)
+        assert.ok(Math.abs(list[i] - list[i - 1]) <= 1, `${name} has no jog at ${i}`);
+  };
+  smooth(depth.slice(0, COAST_EAST), "north coast");
+  smooth(width.slice(COAST_NORTH), "east coast");
+  // The first land tile inland of the sea is always sand.
+  for (let x = 0; x < COAST_EAST; x++)
+    assert.ok(isBeach(x, depth[x]), `column ${x}: beach along the north shore`);
+  for (let y = COAST_NORTH; y < CITY_H; y++)
+    assert.ok(isBeach(CITY_W - 1 - width[y], y), `row ${y}: beach along the east shore`);
+  for (const d of DISTRICTS) {
+    for (const p of d.places)
+      for (let x = p.x; x < p.x + p.w; x++)
+        for (let y = p.y; y < p.y + p.d; y++)
+          assert.ok(!isWater(x, y), `${p.id} stands on land`);
+    for (const prop of d.props)
+      assert.equal(
+        isWater(prop.x, prop.y),
+        prop.kind === "boat",
+        `${d.id}: ${prop.kind} at ${prop.x},${prop.y} is ${prop.kind === "boat" ? "afloat" : "on land"}`,
+      );
+  }
 }
 assert.ok(taxiFare(10) < taxiFare(100), "longer taxi rides cost more");
 assert.equal(taxiFare(0) % 50, 0, "fares round to 50 VCFA");

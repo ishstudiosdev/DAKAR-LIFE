@@ -39,7 +39,6 @@ export type Neighborhood = {
   roads: { axis: "x" | "y"; at: number }[];
   /** Walkable ground patches drawn over the base tiles (parks, sand, plazas). */
   zones: (Footprint & { colors: [string, string] })[];
-  water: Footprint[];
   places: Place[];
   /** Lot used for the player's home when this is their neighborhood. */
   home: Footprint;
@@ -77,7 +76,6 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { x: 17, y: 13, w: 2, d: 9, colors: ["#e2cf9e", "#e2cf9e"] },
       { x: 13, y: 17, w: 9, d: 2, colors: ["#e2cf9e", "#e2cf9e"] },
     ],
-    water: [],
     places: [
       {
         id: "cafe",
@@ -122,7 +120,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       [32, 22, true],
       [10, 32, true],
       [22, 32, true],
-      [25, 2, false],
+      [25, 10, false],
     ],
     labels: [["CENTRE VILLE PARK", 18, 13]],
     spawn: { x: 12, y: 17 },
@@ -140,7 +138,6 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { axis: "y", at: 23 },
     ],
     zones: [{ x: 13, y: 13, w: 10, d: 9, colors: ["#d8b98a", "#cfae7e"] }],
-    water: [],
     places: [
       {
         id: "sandaga-market",
@@ -200,7 +197,6 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { axis: "y", at: 22 },
     ],
     zones: [{ x: 13, y: 13, w: 9, d: 9, colors: ["#e5ddcc", "#ddd3c0"] }],
-    water: [],
     places: [
       {
         id: "tour-diallo",
@@ -259,8 +255,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { axis: "y", at: 18 },
       { axis: "x", at: 14 },
     ],
-    zones: [{ x: 0, y: 7, w: 36, d: 3, colors: ["#f2e3bd", "#efddb2"] }],
-    water: [{ x: 0, y: 0, w: 36, d: 7 }],
+    zones: [],
     places: [
       {
         id: "la-pointe",
@@ -290,22 +285,22 @@ export const NEIGHBORHOODS: Neighborhood[] = [
     ],
     home: { x: 24, y: 24, w: 5, d: 5 },
     props: [
-      { kind: "parasol", x: 6, y: 8, w: 1, d: 1, color: "#e8a72f" },
-      { kind: "parasol", x: 11, y: 8, w: 1, d: 1, color: "#d14e3b" },
-      { kind: "parasol", x: 20, y: 8, w: 1, d: 1, color: "#2d8a6e" },
-      { kind: "parasol", x: 28, y: 8, w: 1, d: 1, color: "#3b6fb0" },
+      { kind: "parasol", x: 6, y: 5, w: 1, d: 1, color: "#e8a72f" },
+      { kind: "parasol", x: 11, y: 5, w: 1, d: 1, color: "#d14e3b" },
+      { kind: "parasol", x: 20, y: 5, w: 1, d: 1, color: "#2d8a6e" },
+      { kind: "parasol", x: 28, y: 5, w: 1, d: 1, color: "#3b6fb0" },
     ],
     trees: [
-      [3, 10, true],
-      [9, 10, true],
-      [17, 10, true],
-      [31, 10, true],
+      [3, 7, true],
+      [9, 7, true],
+      [17, 7, true],
+      [31, 7, true],
       [3, 22, true],
       [32, 22, true],
       [10, 32, true],
       [22, 32, true],
     ],
-    labels: [["PLAGE DES ALMADIES", 18, 8]],
+    labels: [["PLAGE DES ALMADIES", 20, 6]],
     spawn: { x: 15, y: 19 },
   },
   {
@@ -319,8 +314,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { axis: "x", at: 12 },
       { axis: "y", at: 15 },
     ],
-    zones: [{ x: 25, y: 0, w: 4, d: 36, colors: ["#f2e3bd", "#efddb2"] }],
-    water: [{ x: 29, y: 0, w: 7, d: 36 }],
+    zones: [],
     places: [
       {
         id: "fish-market",
@@ -352,19 +346,19 @@ export const NEIGHBORHOODS: Neighborhood[] = [
     home: { x: 4, y: 5, w: 5, d: 5 },
     props: [
       // Pirogues moored just offshore so they ride the swell.
-      { kind: "boat", x: 30, y: 4, w: 1, d: 3, color: "#2f6a8f" },
-      { kind: "boat", x: 31, y: 11, w: 1, d: 3, color: "#d14e3b" },
-      { kind: "boat", x: 30, y: 19, w: 1, d: 3, color: "#e8a72f" },
-      { kind: "boat", x: 31, y: 26, w: 1, d: 3, color: "#3e9d6e" },
+      { kind: "boat", x: 33, y: 9, w: 1, d: 3, color: "#2f6a8f" },
+      { kind: "boat", x: 32, y: 14, w: 1, d: 3, color: "#d14e3b" },
+      { kind: "boat", x: 33, y: 20, w: 1, d: 3, color: "#e8a72f" },
+      { kind: "boat", x: 32, y: 27, w: 1, d: 3, color: "#3e9d6e" },
     ],
     trees: [
-      [22, 3, true],
+      [22, 5, true],
       [22, 20, true],
       [10, 32, true],
       [2, 16, true],
       [20, 32, true],
     ],
-    labels: [["PLAGE DE YOFF", 27, 16]],
+    labels: [["PLAGE DE YOFF", 29, 17]],
     spawn: { x: 13, y: 16 },
   },
   {
@@ -376,11 +370,9 @@ export const NEIGHBORHOODS: Neighborhood[] = [
     road: "#6f6a72",
     roads: [
       { axis: "y", at: 21 },
-      { axis: "x", at: 30 },
+      { axis: "x", at: 28 },
     ],
     zones: [{ x: 10, y: 13, w: 16, d: 7, colors: ["#efe6d6", "#e6dccb"] }],
-    // The corniche: coastal road at x 30–31, then the ocean.
-    water: [{ x: 32, y: 0, w: 4, d: 36 }],
     places: [
       {
         id: "grand-theatre",
@@ -417,7 +409,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       [8, 19, false],
       [27, 19, false],
       [3, 3, true],
-      [28, 2, true],
+      [26, 2, true],
       [3, 33, true],
       [27, 33, true],
     ],
@@ -495,7 +487,6 @@ export const DISTRICTS: District[] = NEIGHBORHOODS.map((n) => {
         : { x: o.x, y: o.y + r.at, w: DISTRICT_SIZE, d: 2 },
     ),
     zones: n.zones.map((z) => offset(z, o)),
-    water: n.water.map((w) => offset(w, o)),
     places: n.places.map((p) => offset(p, o)),
     home: offset(n.home, o),
     props: n.props.map((p) => offset(p, o)),
@@ -547,8 +538,25 @@ export const entrance = (p: Place): Point => ({
 });
 const within = (r: Footprint, x: number, y: number) =>
   x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d;
-export const isWater = (x: number, y: number) =>
-  DISTRICTS.some((d) => d.water.some((w) => within(w, x, y)));
+// One continuous coastline for the whole city: the Atlantic runs along the
+// north and east edges and rounds the north-east corner in a smooth curve.
+export const COAST_NORTH = 4;
+export const COAST_EAST = CITY_W - 4;
+const COAST_CORNER = 7;
+export function isWater(x: number, y: number) {
+  if (y < COAST_NORTH || x >= COAST_EAST) return true;
+  const cx = COAST_EAST - COAST_CORNER,
+    cy = COAST_NORTH + COAST_CORNER;
+  return x >= cx && y < cy && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) > COAST_CORNER;
+}
+/** Sand along the shore: land within two steps of the sea. */
+export function isBeach(x: number, y: number) {
+  if (isWater(x, y)) return false;
+  for (let dx = -2; dx <= 2; dx++)
+    for (let dy = -2; dy <= 2; dy++)
+      if (Math.abs(dx) + Math.abs(dy) <= 2 && isWater(x + dx, y + dy)) return true;
+  return false;
+}
 
 /** Precomputed walkability for fast pathfinding over the whole city. */
 export type CityMap = {
@@ -570,12 +578,13 @@ export function buildCity(homeHood: NeighborhoodId): CityMap {
       if (x < 1 || y < 1 || x >= CITY_W - 1 || y >= CITY_H - 1)
         solid[at(x, y)] = 1;
   for (const d of DISTRICTS) {
-    d.water.forEach((w) => fill(w, solid));
     d.places.forEach((p) => fill(p, solid));
     d.props.forEach((p) => fill(p, solid));
     d.roads.forEach((r) => fill(r, road));
   }
   fill(homePlace(homeHood), solid);
+  for (let x = 0; x < CITY_W; x++)
+    for (let y = 0; y < CITY_H; y++) if (isWater(x, y)) solid[at(x, y)] = 1;
   BOULEVARDS.forEach((r) => fill(r, road));
   return { homeHood, solid, road };
 }
