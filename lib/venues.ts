@@ -2,9 +2,10 @@ import { CAFE_EXIT, CAFE_OBSTACLES, CAFE_SPAWN, CAFE_STOPS } from "./cafe-terang
 import { FASHION_SELECTION, FASHION_SHOP_EXIT, FASHION_SHOP_OBSTACLES, FASHION_SHOP_SPAWN, FASHION_SHOP_STOPS } from "./fashion-shop";
 import { SHOP_EXIT, SHOP_OBSTACLES, SHOP_SPAWN, SHOP_STOPS } from "./furniture-shop";
 import { SALON_EXIT, SALON_OBSTACLES, SALON_SPAWN, SALON_STOPS } from "./salon";
+import { GARAGE_EXIT, GARAGE_OBSTACLES, GARAGE_SPAWN, GARAGE_STOPS } from "./garage";
 import type { Footprint, Point } from "./isometric-world";
 
-export type VenueKind = "furniture" | "fashion" | "cafe" | "salon";
+export type VenueKind = "furniture" | "fashion" | "cafe" | "salon" | "garage";
 
 export type VenueConfig = {
   kind: VenueKind;
@@ -68,6 +69,18 @@ export const VENUES = {
     exit: SALON_EXIT,
     stops: SALON_STOPS,
     obstacles: SALON_OBSTACLES,
+  },
+  garage: {
+    kind: "garage",
+    placeId: "car",
+    area: "Garage Mamadou · Plateau",
+    space: "shop:garage-mamadou-v1",
+    sellerTarget: "mamadou",
+    sellerName: "Mamadou",
+    spawn: GARAGE_SPAWN,
+    exit: GARAGE_EXIT,
+    stops: GARAGE_STOPS,
+    obstacles: GARAGE_OBSTACLES,
   },
 } satisfies Record<VenueKind, VenueConfig>;
 

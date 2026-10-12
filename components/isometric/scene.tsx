@@ -53,6 +53,7 @@ import { SHOP_DISPLAYS } from "@/lib/furniture-shop";
 import { FASHION_FIXTURES } from "@/lib/fashion-shop";
 import { CAFE_FIXTURES } from "@/lib/cafe-teranga";
 import { SALON_FIXTURES } from "@/lib/salon";
+import { GARAGE_FIXTURES, VEHICLES, vehicle } from "@/lib/garage";
 import { venue, type VenueKind } from "@/lib/venues";
 import {
   roomFloorArt,
@@ -404,10 +405,11 @@ export default function IsometricScene(props: Props) {
         const r = inset(0.3);
         prism(g, r.x + 0.15, r.y + 0.15, r.w - 0.3, r.d - 0.3, 35, ["#8a5a33", "#6b4426", "#7a4f2c"], 30);
       } else {
-        // The player's cream Peugeot 504.
-        prism(g, x, y, w, d, 11, ["#efe6d0", "#c9bea6", "#ddd2ba"], 2);
+        const active = vehicle(current.current.player.activeVehicle);
+        const paint = current.current.player.vehicleColors?.[active.id] ?? active.color;
+        prism(g, x, y, w, d, 11, [paint, shade(paint, 0.68), shade(paint, 0.84)], 2);
         const c = inset(0.28);
-        prism(g, c.x, c.y, c.w, c.d, 20, ["#efe6d0", glass[1], glass[2]], 11);
+        prism(g, c.x, c.y, c.w, c.d, 20, [paint, glass[1], glass[2]], 11);
       }
       g.zIndex = project({ x: p.x + 0.5, y: p.y + 0.5 }, angle).y + 4;
     }
@@ -622,6 +624,7 @@ export default function IsometricScene(props: Props) {
         const fashionInterior = shopInterior && current.current.shopKind === "fashion";
         const cafeInterior = shopInterior && current.current.shopKind === "cafe";
         const salonInterior = shopInterior && current.current.shopKind === "salon";
+        const garageInterior = shopInterior && current.current.shopKind === "garage";
         const theme = shopInterior
           ? SHOWROOM_THEME
           : homeTheme(current.current.player.home);
@@ -664,7 +667,42 @@ export default function IsometricScene(props: Props) {
               ...current.current.layout.map(footprint),
             ])
           contactShadow(ground, angle, rect);
-        if (salonInterior) {
+        if (garageInterior) {
+          // Garage Mamadou: a clean sales floor beside a working service bay.
+          box(objects, 6.7, 0.6, 2.7, 1.8, 34, ["#879397", "#4e5b60", "#68777c"]);
+          box(objects, 6.82, 0.72, 2.46, 1.56, 39, ["#d5c7aa", "#7b6d58", "#a18f72"], 34);
+          person({ x: 8, y: 0.55 }, { ...lookFor("Mamadou"), outfitColor: "#405b65" }, "Mamadou · mécanicien", false);
+          // Tool wall and hydraulic lift.
+          box(objects, 0.45, 0.3, 3, 0.16, 68, ["#4f5c60", "#303a3e", "#414b4f"]);
+          for (let index = 0; index < 6; index++)
+            box(objects, 0.75 + index * 0.4, 0.34, 0.08, 0.2, 48 + index % 3 * 5, [index % 2 ? "#d0a84f" : "#b85f4d", "#58483b", "#80634b"]);
+          box(objects, 0.5, 0.6, 0.25, 2, 16, ["#d0a84f", "#8f6c31", "#b08a3e"]);
+          box(objects, 2.85, 0.6, 0.25, 2, 16, ["#d0a84f", "#8f6c31", "#b08a3e"]);
+          // Three low-cost showroom cars use the same isometric primitives as road traffic.
+          for (const fixture of GARAGE_FIXTURES.filter((item) => item.id.startsWith("car-"))) {
+            const spec = VEHICLES.find((item) => item.id === fixture.id)!;
+            const paint = current.current.player.vehicleColors?.[spec.id] ?? spec.color;
+            const car = new Graphics();
+            objects.addChild(car);
+            car.zIndex = project({ x: fixture.x + fixture.w / 2, y: fixture.y + fixture.d / 2 }, angle).y + 8;
+            for (const [dx, dy] of [[0.2,0.15],[1.8,0.15],[0.2,1.15],[1.8,1.15]] as const)
+              prism(car, fixture.x + dx, fixture.y + dy, 0.28, 0.28, 6, ["#262827", "#161817", "#202221"]);
+            prism(car, fixture.x, fixture.y, fixture.w, fixture.d, 15, [paint, shade(paint, 0.68), shade(paint, 0.84)], 3);
+            prism(car, fixture.x + 0.48, fixture.y + 0.15, fixture.w - 0.96, fixture.d - 0.3, 28, [paint, "#49636d", "#5c7780"], 15);
+          }
+          const runner = new Graphics();
+          objects.addChild(runner);
+          runner.poly([{x:0.45,y:6.6},{x:9.55,y:6.6},{x:9.55,y:7.5},{x:0.45,y:7.5}].flatMap((point) => { const q = project(point, angle); return [q.x, q.y]; }))
+            .fill({ color: "#516368", alpha: 0.5 }).stroke({ color: "#d1ad58", width: 2 });
+          for (const [id, text] of [["mamadou", "Mamadou · Conseils"], ["car-504", "Sunu 504"], ["car-ndar", "Ndar Compact"], ["car-sahel", "Sahel X7"], ["service", "Atelier · Entretien"], ["exit", "Sortie →"]] as const) {
+            const p = venueConfig.stops[id], q = project(p, angle), view = new Container();
+            view.zIndex = 10000;
+            objects.addChild(view);
+            view.addChild(new Graphics().roundRect(q.x - 58, q.y - (id === "exit" ? 8 : 66), 116, 25, 9).fill({ color: "#fff0cf", alpha: 0.97 }));
+            label(view, text, q.x, q.y - (id === "exit" ? -4 : 54), 10);
+            shopViews.push({ id, view });
+          }
+        } else if (salonInterior) {
           // Salon Marième: two styling stations, a wash basin, product wall
           // and reception. Everything is drawn from light Pixi primitives.
           box(objects, 6.4, 0.7, 3, 1.7, 34, ["#c99373", "#74483c", "#a66752"]);
@@ -949,7 +987,7 @@ export default function IsometricScene(props: Props) {
           }
         }
         for (const item of shopInterior
-          ? fashionInterior || cafeInterior || salonInterior ? [] : SHOP_DISPLAYS
+          ? fashionInterior || cafeInterior || salonInterior || garageInterior ? [] : SHOP_DISPLAYS
           : current.current.layout) {
           const r = footprint(item),
             spec = DECOR.find((d) => d.id === item.id)!;

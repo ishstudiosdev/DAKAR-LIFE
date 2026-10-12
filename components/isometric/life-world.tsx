@@ -13,6 +13,7 @@ import { FurnitureShopPanel } from "./furniture-shop-panel";
 import { ClothingShopPanel } from "./clothing-shop-panel";
 import { CafeTerangaPanel } from "./cafe-teranga-panel";
 import { SalonPanel } from "./salon-panel";
+import { GaragePanel } from "./garage-panel";
 import type { CafeNeed } from "@/lib/cafe-teranga";
 import { cafeNeedsAfter } from "@/lib/cafe-teranga";
 import { clothingQuote } from "@/lib/clothing-shop";
@@ -33,8 +34,6 @@ import {
 } from "@/lib/sound";
 import { HOME_OBJECTS, type HomeObject } from "@/lib/home-objects";
 import {
-  CAR_ID,
-  CAR_PRICE,
   buildCity,
   district,
   districtAt,
@@ -66,6 +65,15 @@ import {
 } from "@/lib/venues";
 import { currentHour, dayPhase, PHASE_LABEL } from "@/lib/daytime";
 import type { SalonLook } from "@/lib/salon";
+import {
+  fuelUsed,
+  ownedVehicles,
+  ownsVehicle,
+  refuelPrice,
+  repairPrice,
+  vehicle,
+  vehicleQuote,
+} from "@/lib/garage";
 const Scene = dynamic(() => import("./scene"), {
   ssr: false,
   loading: () => (
@@ -111,7 +119,8 @@ export function LifeWorld() {
   // The district under the player's feet; the city is one connected map.
   const [hood, setHood] = useState<NeighborhoodId>(homeHood);
   const hoodName = district(hood).name;
-  const ownsCar = player.inventory.includes(CAR_ID);
+  const ownsCar = ownsVehicle(player.inventory);
+  const activeCar = ownedVehicles(player.inventory).find((car) => car.id === player.activeVehicle) ?? ownedVehicles(player.inventory)[0];
   const [ride, setRide] = useState<
     (RidePlan & { id: number; place: Place | null }) | null
   >(null);
@@ -436,6 +445,22 @@ export function LifeWorld() {
   const takeRide = (plan: RidePlan, trip: Trip) => {
     if (actionLock.current || draft !== null || rideStage) return;
     if (plan.kind === "car" && !ownsCar) return;
+    if (plan.kind === "car" && activeCar) {
+      const fuel = player.vehicleFuel?.[activeCar.id] ?? 100;
+      const used = fuelUsed(plan.route.length);
+      if (fuel < used) {
+        notify("Pas assez de carburant. Passe au Garage Mamadou.");
+        return;
+      }
+      update((current) => ({
+        activeVehicle: activeCar.id,
+        vehicleFuel: { ...current.vehicleFuel, [activeCar.id]: Math.max(0, fuel - used) },
+        vehicleCondition: {
+          ...current.vehicleCondition,
+          [activeCar.id]: Math.max(1, (current.vehicleCondition?.[activeCar.id] ?? activeCar.condition) - Math.max(1, Math.ceil(plan.route.length / 35))),
+        },
+      }));
+    }
     if (plan.fare && !spend(plan.fare)) return;
     setMenu(false);
     setPlace(null);
@@ -903,6 +928,9 @@ export function LifeWorld() {
                   homeHood={homeHood}
                   here={inside ? homeHood : activeVenuePlace?.hood ?? hood}
                   ownsCar={ownsCar}
+                  activeCar={activeCar}
+                  fuel={activeCar ? player.vehicleFuel?.[activeCar.id] ?? 100 : 0}
+                  condition={activeCar ? player.vehicleCondition?.[activeCar.id] ?? activeCar.condition : 0}
                   balance={player.balance}
                   busy={!!activity || !!rideStage}
                   onWalk={walkTo}
@@ -928,6 +956,50 @@ export function LifeWorld() {
                 <p className="mt-2 text-sm text-white/60">
                   {player.inventory.length} objets possédés
                 </p>
+              </>
+            ) : shop === "garage" && place?.id === "car" ? (
+              <>
+                <GaragePanel
+                  key={`${place.id}:${shopSelection ?? "dealer"}`}
+                  inventory={player.inventory}
+                  balance={player.balance}
+                  activeVehicle={activeCar?.id}
+                  vehicleColors={player.vehicleColors ?? {}}
+                  fuel={player.vehicleFuel ?? {}}
+                  condition={player.vehicleCondition ?? {}}
+                  initialSelection={shopSelection}
+                  busy={!!activity}
+                  onBuy={(id, color) => {
+                    const current = latest.current.player;
+                    const quote = vehicleQuote(id, color, current.inventory, current.balance);
+                    if (!quote.ok) { notify(quote.reason); return; }
+                    if (quote.owned) return;
+                    if (buy(id, quote.cost, {
+                      activeVehicle: id,
+                      vehicleColors: { ...current.vehicleColors, [id]: color },
+                      vehicleFuel: { ...current.vehicleFuel, [id]: 100 },
+                      vehicleCondition: { ...current.vehicleCondition, [id]: quote.item.condition },
+                    })) notify(`${quote.item.name} est maintenant dans ton garage.`);
+                  }}
+                  onSelect={(id, color) => {
+                    update((current) => ({ activeVehicle: id, vehicleColors: { ...current.vehicleColors, [id]: color } }));
+                    notify(`${vehicle(id).name} est prête pour la route.`);
+                  }}
+                  onRefuel={(id) => {
+                    const currentFuel = latest.current.player.vehicleFuel?.[id] ?? 100;
+                    if (!spend(refuelPrice(currentFuel))) return;
+                    update((current) => ({ vehicleFuel: { ...current.vehicleFuel, [id]: 100 } }));
+                    notify("Le plein est fait.");
+                  }}
+                  onRepair={(id) => {
+                    const currentCondition = latest.current.player.vehicleCondition?.[id] ?? vehicle(id).condition;
+                    if (!spend(repairPrice(currentCondition))) return;
+                    update((current) => ({ vehicleCondition: { ...current.vehicleCondition, [id]: 100 } }));
+                    notify("Révision terminée. Le véhicule est comme neuf.");
+                  }}
+                  onLeave={() => setPlace(null)}
+                />
+                <div className="mt-4"><VoiceRoom location="Garage Mamadou" peopleHere={peers.length + 1} /></div>
               </>
             ) : shop === "salon" && place?.id === "salon" ? (
               <>
@@ -1120,21 +1192,13 @@ export function LifeWorld() {
                             Entrer chez Moussa →
                           </button>
                         )}
-                        {place.kind === "car" &&
-                          (ownsCar ? (
-                            <p className="rounded-xl bg-white/5 p-3 text-sm text-white/65">
-                              🚗 Ta Peugeot 504 est à toi. Choisis « Ma voiture »
-                              dans Se déplacer pour conduire partout en ville.
-                            </p>
-                          ) : (
-                            <button
-                              className={button + " !bg-[#d2a653] !text-[#302617]"}
-                              disabled={!!activity}
-                              onClick={() => buy(CAR_ID, CAR_PRICE)}
-                            >
-                              🚗 Peugeot 504 d&apos;occasion · {money(CAR_PRICE)}
-                            </button>
-                          ))}
+                        {place.kind === "car" && <button
+                          className={button + " !bg-[#d2a653] !text-[#302617]"}
+                          disabled={!!activity}
+                          onClick={() => enterShop("garage")}
+                        >
+                          Entrer au Garage Mamadou →
+                        </button>}
                         <button
                           className={button + " !bg-[#d2a653] !text-[#302617]"}
                           disabled={!!activity}

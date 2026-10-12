@@ -2,7 +2,6 @@
 import { useMemo, useState } from "react";
 import { money } from "../game-provider";
 import {
-  CAR_PRICE,
   DISTRICTS,
   RIDE_SPEED,
   WALK_SPEED,
@@ -17,6 +16,7 @@ import {
   type RideKind,
   type RidePlan,
 } from "@/lib/isometric-world";
+import type { Vehicle } from "@/lib/garage";
 
 export type Trip = {
   key: string;
@@ -40,6 +40,9 @@ export function TravelMenu({
   homeHood,
   here,
   ownsCar,
+  activeCar,
+  fuel,
+  condition,
   balance,
   busy,
   onWalk,
@@ -51,6 +54,9 @@ export function TravelMenu({
   homeHood: NeighborhoodId;
   here: NeighborhoodId;
   ownsCar: boolean;
+  activeCar?: Vehicle;
+  fuel: number;
+  condition: number;
   balance: number;
   busy: boolean;
   onWalk: (trip: Trip) => void;
@@ -159,15 +165,15 @@ export function TravelMenu({
                 {rapide && <small className="block text-white/60">~{tripTime(rapide)} s</small>}
               </span>
             </button>
-            {ownsCar ? (
+            {ownsCar && activeCar ? (
               <button
-                disabled={busy || !car}
+                disabled={busy || !car || fuel <= 0 || condition <= 0}
                 onClick={() => car && onRide(car, trip)}
                 className={option}
               >
                 <span>
                   <b className="block">🚗 Ma voiture</b>
-                  <small className="text-white/60">Ta Peugeot 504, garée juste à côté</small>
+                  <small className="text-white/60">{activeCar.name} · carburant {fuel}% · état {condition}%</small>
                 </span>
                 <span className="text-right text-sm">
                   Gratuit
@@ -176,8 +182,7 @@ export function TravelMenu({
               </button>
             ) : (
               <p className="rounded-xl bg-white/5 p-3 text-xs text-white/60">
-                🚗 Pas encore de voiture : Garage Mamadou (Plateau) vend une
-                Peugeot 504 d&apos;occasion pour {money(CAR_PRICE)}.
+                Passe au Garage Mamadou, à Plateau, pour choisir ta première voiture.
               </p>
             )}
           </>
