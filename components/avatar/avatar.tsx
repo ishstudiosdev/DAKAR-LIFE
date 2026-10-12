@@ -1,4 +1,7 @@
 "use client";
+import { characterBody, bodyPath } from "@/lib/character-body";
+import { characterFace } from "@/lib/character-face";
+import { AFRO_CURLS, BRAID_OFFSETS, LOC_OFFSETS, HAIR_RIDGES } from "@/lib/character-hair";
 
 export type AvatarAppearance = {
   skinTone: string;
@@ -10,18 +13,12 @@ export type AvatarAppearance = {
   accessory?: "none" | "glasses" | "chain" | "cap" | "earrings";
 };
 
-const collarAccents: Record<string, string> = {
-  streetwear: "#00000020",
-  boubou: "#ffffff30",
-  business: "#00000045",
-  sport: "#ffffff20",
-};
 
 // Offsets keep a clear gap across the center of the face (where the eyes,
 // nose and mouth are drawn) so braids/dreads hang from the head's sides,
 // not as vertical bars across the forehead/cheeks/mouth.
-const braidOffsets = [-27, -24, -21, 21, 24, 27];
-const dreadOffsets = [-22, -13, 13, 22];
+const braidOffsets = BRAID_OFFSETS;
+const dreadOffsets = LOC_OFFSETS;
 
 export function Avatar({
   appearance,
@@ -39,10 +36,7 @@ export function Avatar({
   const eyeShape = appearance.eyeShape ?? "round";
   const accessory = appearance.accessory ?? "none";
   const outfit = appearance.outfit ?? "streetwear";
-  const collarAccent = collarAccents[outfit] ?? collarAccents.streetwear;
   const animClass = animation === "walk" ? "avatar-walk-tilt" : "avatar-idle-bounce";
-  const eyeRx = eyeShape === "almond" ? 7 : 8;
-  const eyeRy = eyeShape === "almond" ? 5 : 8;
 
   return (
     <svg
@@ -52,47 +46,43 @@ export function Avatar({
       className={animClass}
       style={{ overflow: "visible" }}
     >
-      {hairStyle === "afro" && <circle cx={50} cy={32} r={34} fill={hairColor} />}
+      {hairStyle === "afro" && <g fill={hairColor} stroke="#241d1a" strokeWidth={1}>
+        <ellipse cx={50} cy={30} rx={32} ry={30} />
+        {AFRO_CURLS.map((c, i) => <circle key={i} cx={c.x} cy={c.y} r={c.r} />)}
+        {AFRO_CURLS.map((c, i) => <path key={`shine-${i}`} d={`M${c.x - 3} ${c.y - 2} Q${c.x} ${c.y - 6} ${c.x + 3} ${c.y - 2}`} fill="none" stroke="#fff" opacity={0.16} />)}
+      </g>}
 
-      <rect x={36} y={122} width={11} height={32} rx={5.5} fill={skinTone} />
-      <rect x={53} y={122} width={11} height={32} rx={5.5} fill={skinTone} />
-      <ellipse cx={41.5} cy={156} rx={8} ry={4} fill={skinTone} />
-      <ellipse cx={58.5} cy={156} rx={8} ry={4} fill={skinTone} />
-
-      <rect x={16} y={82} width={14} height={34} rx={7} fill={skinTone} transform="rotate(8 23 99)" />
-      <rect x={70} y={82} width={14} height={34} rx={7} fill={skinTone} transform="rotate(-8 77 99)" />
-
-      <rect x={31} y={76} width={38} height={48} rx={16} fill={outfitColor} />
-      <rect x={40} y={76} width={20} height={8} rx={4} fill={collarAccent} />
-
-      <ellipse cx={50} cy={38} rx={28} ry={24} fill={skinTone} />
-
-      {hairStyle === "short" && (
-        <path d="M22 30 Q50 2 78 30 L78 20 Q50 -6 22 20 Z" fill={hairColor} />
+      {characterBody({skin: skinTone, cloth: outfitColor, outfit}).map((shape, i) =>
+        <path key={i} d={bodyPath(shape.commands)} fill={shape.fill} stroke={shape.stroke} strokeWidth={shape.width} opacity={shape.alpha} strokeLinejoin="round" strokeLinecap="round" />
       )}
+
+      <ellipse cx={23} cy={40} rx={4} ry={7} fill={skinTone} stroke="#38251f" strokeWidth={1.2} />
+      <ellipse cx={77} cy={40} rx={4} ry={7} fill={skinTone} stroke="#38251f" strokeWidth={1.2} />
+      <path d="M22 31 Q22 11 50 12 Q78 11 78 31 L75 46 Q68 64 50 66 Q32 64 25 46 Z" fill={skinTone} stroke="#38251f" strokeWidth={1.5} />
+      <path d="M26 43 Q32 60 50 62 Q68 60 74 43 Q71 65 50 66 Q29 65 26 43" fill="#38251f" opacity={0.12} />
+
+      {(hairStyle === "short" || hairStyle === "braids" || hairStyle === "dreads") && <g>
+        <path d="M22 33 Q17 6 43 8 Q66 0 78 20 L78 33 L70 22 Q58 25 50 18 Q37 25 27 22 Z" fill={hairColor} stroke="#241d1a" strokeWidth={1.2} />
+        {HAIR_RIDGES.map((dx) => <path key={dx} d={`M${50 + dx} 12 Q${42 + dx} 16 ${46 + dx} 21`} fill="none" stroke="#fff" opacity={0.2} strokeWidth={1.2} strokeLinecap="round" />)}
+      </g>}
       {hairStyle === "braids" &&
         braidOffsets.map((dx) => (
-          <rect key={dx} x={50 + dx - 2.5} y={30} width={5} height={38} rx={2.5} fill={hairColor} />
+          <g key={dx}>
+            <rect x={50 + dx - 2.5} y={23} width={5} height={45} rx={2.5} fill={hairColor} stroke="#241d1a" strokeWidth={0.8} />
+            {Array.from({length: 8}, (_, i) => <path key={i} d={`M${48 + dx} ${27 + i * 5} l4 2 l-4 2`} stroke="#fff" opacity={0.22} strokeWidth={0.8} fill="none" />)}
+          </g>
         ))}
       {hairStyle === "dreads" &&
         dreadOffsets.map((dx) => (
-          <rect key={dx} x={50 + dx - 4} y={28} width={8} height={40} rx={4} fill={hairColor} />
+          <g key={dx}>
+            <rect x={50 + dx - 4} y={23} width={8} height={44 + Math.abs(dx) / 5} rx={4} fill={hairColor} stroke="#241d1a" strokeWidth={1} />
+            <path d={`M${49 + dx} 27 Q${46 + dx} 45 ${49 + dx} 63`} stroke="#fff" opacity={0.18} strokeWidth={1.5} fill="none" />
+          </g>
         ))}
 
-      <circle cx={30} cy={46} r={5} fill="#ff9a9a" opacity={0.45} />
-      <circle cx={70} cy={46} r={5} fill="#ff9a9a" opacity={0.45} />
-
-      <ellipse cx={39} cy={36} rx={eyeRx} ry={eyeRy} fill="#fff" />
-      <ellipse cx={61} cy={36} rx={eyeRx} ry={eyeRy} fill="#fff" />
-      <circle cx={39} cy={36} r={3.2} fill="#2a1810" />
-      <circle cx={61} cy={36} r={3.2} fill="#2a1810" />
-
-      <path d="M32 26 Q39 22 46 25" stroke={hairColor} strokeWidth={2.4} fill="none" strokeLinecap="round" />
-      <path d="M54 25 Q61 22 68 26" stroke={hairColor} strokeWidth={2.4} fill="none" strokeLinecap="round" />
-
-      <circle cx={50} cy={44} r={1.6} fill="#00000022" />
-
-      <path d="M43 50 Q50 55 57 50" stroke="#2a1810" strokeWidth={2.2} fill="none" strokeLinecap="round" />
+      {characterFace({hair: hairColor, eyeShape}).map((shape, i) =>
+        <path key={`face-${i}`} d={bodyPath(shape.commands)} fill={shape.fill} stroke={shape.stroke} strokeWidth={shape.width} opacity={shape.alpha} strokeLinecap="round" strokeLinejoin="round" />
+      )}
 
       {accessory === "glasses" && (
         <g stroke="#2a1810" strokeWidth={2} fill="none">
@@ -108,7 +98,7 @@ export function Avatar({
         </>
       )}
       {accessory === "chain" && (
-        <path d="M38 96 Q50 104 62 96" stroke="#ffd34d" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+        <path d="M40 79 Q50 94 60 79" stroke="#e4c889" strokeWidth={1.6} fill="none" strokeLinecap="round" />
       )}
       {accessory === "cap" && (
         <path d="M18 24 Q50 -2 82 24 L82 16 Q50 -10 18 16 Z" fill="#2a1810" />

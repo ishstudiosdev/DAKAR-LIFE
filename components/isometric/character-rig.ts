@@ -1,6 +1,9 @@
 import { Container, Graphics, Text } from "pixi.js";
+import { characterBody } from "@/lib/character-body";
+import { characterFace } from "@/lib/character-face";
 import type { Player } from "../game-provider";
 import { project, type Point } from "@/lib/isometric-world";
+import { AFRO_CURLS, BRAID_OFFSETS, LOC_OFFSETS, HAIR_RIDGES } from "@/lib/character-hair";
 
 export type CharacterPose =
   "idle" | "walk" | "sleep" | "eat" | "wash" | "sit" | "dine";
@@ -11,14 +14,8 @@ export type CharacterPose =
 const S = 0.59;
 const ax = (x: number) => (x - 50) * S;
 const ay = (y: number) => (y - 158) * S;
-const COLLAR: Record<string, [string, number]> = {
-  streetwear: ["#000000", 0.13],
-  boubou: ["#ffffff", 0.19],
-  business: ["#000000", 0.27],
-  sport: ["#ffffff", 0.13],
-};
-const BRAIDS = [-27, -24, -21, 21, 24, 27];
-const DREADS = [-22, -13, 13, 22];
+const BRAIDS = BRAID_OFFSETS;
+const DREADS = LOC_OFFSETS;
 
 // A retained rig: geometry is redrawn without recreating containers or text every frame.
 export class CharacterRig extends Container {
@@ -27,6 +24,8 @@ export class CharacterRig extends Container {
   private shadow = new Graphics();
   private lastTime = 0;
   private seatedBlend = 0;
+  private walkingBlend = 0;
+  private gaitPhase = 0;
   private caption = new Text({
     text: "",
     style: {
@@ -56,6 +55,9 @@ export class CharacterRig extends Container {
       ? Math.min(0.1, Math.max(0, time - this.lastTime))
       : 0.05;
     this.lastTime = time;
+    // Ease into/out of locomotion; one phase drives feet, arms and body bob.
+    this.walkingBlend += ((pose === "walk" ? 1 : 0) - this.walkingBlend) * Math.min(1, dt * 10);
+    this.gaitPhase += dt * 10 * this.walkingBlend;
     const seated = pose === "sit" || pose === "dine",
       eating = pose === "eat" || pose === "dine";
     this.seatedBlend +=
@@ -83,15 +85,14 @@ export class CharacterRig extends Container {
       accessory = appearance.accessory || "none";
     const style = appearance.hairStyle || "short",
       walk = pose === "walk",
-      stride = walk ? Math.sin(time * 10) * 6 : 0;
-    const bob = walk
-      ? -Math.abs(Math.sin(time * 11)) * 2
-      : Math.sin(time * 2) * 0.7;
+      stride = Math.sin(this.gaitPhase) * 6 * this.walkingBlend;
+    const bob = -Math.abs(Math.sin(this.gaitPhase)) * 1.4 * this.walkingBlend
+      + Math.sin(time * 2) * 0.45 * (1 - this.walkingBlend);
     const g = this.ink;
     g.clear();
     this.body.position.set(0, bob);
     this.body.rotation = walk
-      ? Math.sin(time * 10) * 0.025
+      ? Math.sin(this.gaitPhase) * 0.018 * this.walkingBlend
       : seated
         ? -0.035 * sign
         : 0;
@@ -130,141 +131,94 @@ export class CharacterRig extends Container {
     // Avatar landmarks in rig space.
     const headY = ay(38),
       headRx = 28 * S,
-      headRy = 24 * S,
-      bodyW = 19 * S * build,
-      bodyTop = ay(76),
-      bodyBottom = ay(124),
-      hipY = ay(122),
-      shoulderY = ay(84),
-      armX = bodyW + 2.5;
+      headRy = 24 * S;
 
-    if (style === "afro") g.circle(0, ay(32), 34 * S).fill(hair);
-
-    // Legs (skin, as on the avatar) with feet.
-    const seat = this.seatedBlend;
-    if (seat > 0.01) {
-      this.body.position.y += 14 * seat;
-      for (const x of [ax(41.5), ax(58.5)]) {
-        const knee = x + sign * 18 * seat,
-          kneeY = hipY + 7 - 7 * seat;
-        line(x, hipY, knee, kneeY, skin, 6.5);
-        line(knee, kneeY, knee + sign * 2 * seat, -3, skin, 6);
-        g.ellipse(knee + sign * 2, -1, 4.7, 2.4).fill(skin);
+    if (style === "afro") {
+      g.ellipse(0, ay(30), 32 * S, 30 * S).fill(hair);
+      for (const c of AFRO_CURLS) {
+        g.circle(ax(c.x), ay(c.y), c.r * S).fill(hair).stroke({color: "#241d1a", width: S});
+        g.moveTo(ax(c.x - 3), ay(c.y - 2)).quadraticCurveTo(ax(c.x), ay(c.y - 6), ax(c.x + 3), ay(c.y - 2)).stroke({color: "#ffffff", alpha: 0.16, width: S});
       }
-    } else
-      for (const [x, s] of [
-        [ax(41.5), 1],
-        [ax(58.5), -1],
-      ]) {
-        const fx = x + s * stride * 0.3,
-          fy = -3 + s * stride * 0.5;
-        line(x, hipY, fx, fy, skin, 6.5);
-        g.ellipse(fx, fy + 2, 4.7, 2.4).fill(skin);
-      }
-
-    // Arms sit behind the torso, as in the avatar; the eating arm comes forward.
-    const sip = (Math.sin(time * 3.5) + 1) / 2,
-      handX = eating ? 6 + sign * 4 : seated ? armX + sign * 8 : armX + 2,
-      handY = eating ? -35 - sip * 22 : ay(116) + stride;
-    line(
-      -armX,
-      shoulderY,
-      seated ? -armX + sign * 10 : -armX - 2,
-      ay(116) - stride,
-      skin,
-      8,
-    );
-    if (!eating) line(armX, shoulderY, handX, handY, skin, 8);
-
-    // Torso, outfit details and neck.
-    g.roundRect(-3.5, headY + headRy - 4, 7, bodyTop - headY - headRy + 8, 3).fill(
-      skin,
-    );
-    if (outfit === "boubou")
-      g.poly([
-        -bodyW,
-        bodyTop + 10,
-        bodyW,
-        bodyTop + 10,
-        bodyW + 5,
-        -9,
-        -bodyW - 5,
-        -9,
-      ]).fill(shirt);
-    g.roundRect(-bodyW, bodyTop, bodyW * 2, bodyBottom - bodyTop, 16 * S).fill(
-      shirt,
-    );
-    const [collar, collarAlpha] = COLLAR[outfit] ?? COLLAR.streetwear;
-    if (!back)
-      g.roundRect(ax(40), bodyTop, 20 * S, 8 * S, 4 * S).fill({
-        color: collar,
-        alpha: collarAlpha,
-      });
-    if (outfit === "business" && !back) {
-      g.poly([-5, bodyTop, 0, bodyTop + 9, 5, bodyTop]).fill("#fff5df");
-      line(0, bodyTop + 5, 0, bodyTop + 19, "#2a1810", 3);
     }
-    if (outfit === "sport")
-      for (const x of [-bodyW + 2.5, bodyW - 2.5])
-        line(x, bodyTop + 4, x, bodyBottom - 4, "#ffffff", 1.6, 0.55);
+
+    const seat = this.seatedBlend;
+    this.body.position.y += 14 * seat;
+    const sip = (Math.sin(time * 3.5) + 1) / 2;
+    const handX = ax(60 + sign * 7), handY = ay(100 - sip * 25);
+    for (const shape of characterBody({skin, cloth: shirt, outfit, back, stride: stride / S, seat, facing: sign, eating, sip, build})) {
+      for (const c of shape.commands) {
+        if (c[0] === "M") g.moveTo(ax(c[1]), ay(c[2]));
+        else if (c[0] === "L") g.lineTo(ax(c[1]), ay(c[2]));
+        else if (c[0] === "Q") g.quadraticCurveTo(ax(c[1]), ay(c[2]), ax(c[3]), ay(c[4]));
+        else g.closePath();
+      }
+      if (shape.fill !== "none") g.fill({color: shape.fill, alpha: shape.alpha});
+      if (shape.stroke !== "none") g.stroke({color: shape.stroke, width: shape.width * S, alpha: shape.alpha, cap: "round", join: "round"});
+    }
     if (accessory === "chain" && !back)
-      g.moveTo(ax(38), ay(96))
-        .quadraticCurveTo(0, ay(104), ax(62), ay(96))
-        .stroke({ color: "#ffd34d", width: 1.6, cap: "round" });
-    if (eating) line(armX, shoulderY, handX, handY, skin, 8);
+      g.moveTo(ax(40), ay(79)).quadraticCurveTo(0, ay(94), ax(60), ay(79))
+        .stroke({color: "#e4c889", width: 1.6 * S});
 
     // Head.
-    g.ellipse(0, headY, headRx, headRy).fill(skin);
-    const shortHair = () =>
-      g
-        .moveTo(ax(22), ay(30))
-        .quadraticCurveTo(0, ay(2), ax(78), ay(30))
-        .lineTo(ax(78), ay(20))
-        .quadraticCurveTo(0, ay(-6), ax(22), ay(20))
-        .closePath()
-        .fill(hair);
+    for (const x of [-headRx, headRx])
+      g.ellipse(x, ay(40), 2.4, 4.1).fill(skin).stroke({ color: "#38251f", width: 0.7 });
+    g.moveTo(ax(22), ay(31))
+      .quadraticCurveTo(ax(22), ay(11), 0, ay(12))
+      .quadraticCurveTo(ax(78), ay(11), ax(78), ay(31))
+      .lineTo(ax(75), ay(46))
+      .quadraticCurveTo(ax(68), ay(64), 0, ay(66))
+      .quadraticCurveTo(ax(32), ay(64), ax(25), ay(46))
+      .closePath().fill(skin).stroke({ color: "#38251f", width: 0.9 });
+    const shortHair = () => {
+      g.moveTo(ax(22), ay(33)).quadraticCurveTo(ax(17), ay(6), ax(43), ay(8))
+        .quadraticCurveTo(ax(66), ay(0), ax(78), ay(20)).lineTo(ax(78), ay(33))
+        .lineTo(ax(70), ay(22)).quadraticCurveTo(ax(58), ay(25), ax(50), ay(18))
+        .quadraticCurveTo(ax(37), ay(25), ax(27), ay(22)).closePath().fill(hair)
+        .stroke({color: "#241d1a", width: 1.2 * S});
+      for (const dx of HAIR_RIDGES)
+        g.moveTo(ax(50 + dx), ay(12)).quadraticCurveTo(ax(42 + dx), ay(16), ax(46 + dx), ay(21))
+          .stroke({color: "#ffffff", alpha: 0.2, width: 1.2 * S, cap: "round"});
+    };
     const strands = () => {
       const list = style === "braids" ? BRAIDS : style === "dreads" ? DREADS : [];
       const w = style === "dreads" ? 8 * S : 5 * S;
-      for (const dx of list)
+      for (const dx of list) {
         g.roundRect(
           ax(50 + dx) - w / 2,
-          ay(style === "dreads" ? 28 : 30),
+          ay(23),
           w,
-          38 * S + Math.sin(time * 2 + dx) * 0.8,
+          (style === "dreads" ? 44 + Math.abs(dx) / 5 : 45) * S + Math.sin(time * 2 + dx) * 0.8,
           w / 2,
-        ).fill(hair);
+        ).fill(hair).stroke({color: "#241d1a", width: 0.8 * S});
+        if (style === "braids") {
+          for (let i = 0; i < 8; i++)
+            g.moveTo(ax(48 + dx), ay(27 + i * 5)).lineTo(ax(52 + dx), ay(29 + i * 5)).lineTo(ax(48 + dx), ay(31 + i * 5))
+              .stroke({color: "#ffffff", alpha: 0.22, width: 0.8 * S});
+        } else {
+          g.moveTo(ax(49 + dx), ay(27)).quadraticCurveTo(ax(46 + dx), ay(45), ax(49 + dx), ay(63))
+            .stroke({color: "#ffffff", alpha: 0.18, width: 1.5 * S});
+        }
+      }
     };
     if (back) {
       if (style !== "bald")
         g.ellipse(0, headY - 2, headRx, headRy * 0.85).fill(hair);
       strands();
     } else {
-      if (style === "short") shortHair();
+      if (style === "short" || style === "braids" || style === "dreads") shortHair();
       strands();
       // Side views slide the face toward the facing direction.
-      const shift = side ? sign * 5 : 0;
-      const eyes = side ? [sign * 6.5 + shift * 0.4] : [ax(39), ax(61)];
-      for (const x of side ? [ax(70) * sign + shift * 0.2] : [ax(30), ax(70)])
-        g.circle(x, ay(46), 5 * S).fill({ color: "#ff9a9a", alpha: 0.45 });
-      const blink = pose === "sleep" || Math.sin(time * 0.7) > 0.995;
-      const eyeRx = (appearance.eyeShape === "almond" ? 7 : 8) * S,
-        eyeRy = (appearance.eyeShape === "almond" ? 5 : 8) * S;
-      for (const x of eyes) {
-        g.ellipse(x, ay(36), eyeRx, blink ? 0.8 : eyeRy).fill("#ffffff");
-        if (!blink)
-          g.circle(x + (side ? sign * 1.2 : 0), ay(36), 3.2 * S).fill("#2a1810");
-        g.moveTo(x - 4, ay(25))
-          .quadraticCurveTo(x, ay(22), x + 4, ay(25))
-          .stroke({ color: hair, width: 2.4 * S * 1.4, cap: "round" });
+      const eyes = side ? [ax(50 + sign * 14)] : [ax(39), ax(61)];
+      for (const shape of characterFace({hair, eyeShape: appearance.eyeShape, side, facing: sign, blink: pose === "sleep" || Math.sin(time * 0.7) > 0.995})) {
+        for (const c of shape.commands) {
+          if (c[0] === "M") g.moveTo(ax(c[1]), ay(c[2]));
+          else if (c[0] === "L") g.lineTo(ax(c[1]), ay(c[2]));
+          else if (c[0] === "Q") g.quadraticCurveTo(ax(c[1]), ay(c[2]), ax(c[3]), ay(c[4]));
+          else g.closePath();
+        }
+        if (shape.fill !== "none") g.fill({color: shape.fill, alpha: shape.alpha});
+        if (shape.stroke !== "none") g.stroke({color: shape.stroke, width: shape.width * S, alpha: shape.alpha, cap: "round", join: "round"});
       }
-      g.circle(shift * 1.4, ay(44), 1.6 * S).fill({
-        color: "#000000",
-        alpha: 0.13,
-      });
-      g.moveTo(ax(43) + shift, ay(50))
-        .quadraticCurveTo(shift, ay(55), ax(57) + shift, ay(50))
-        .stroke({ color: "#2a1810", width: 2.2 * S * 1.3, cap: "round" });
       if (accessory === "glasses") {
         for (const x of eyes)
           g.circle(x, ay(36), 9 * S).stroke({ color: "#2a1810", width: 1.3 });
@@ -281,7 +235,7 @@ export class CharacterRig extends Container {
         .quadraticCurveTo(0, ay(-10), ax(18), ay(16))
         .closePath()
         .fill("#2a1810");
-      if (side) g.roundRect(sign > 0 ? 6 : -20, ay(22), 14, 3, 1.5).fill("#2a1810");
+      if (side && !back) g.roundRect(sign > 0 ? 6 : -20, ay(22), 14, 3, 1.5).fill("#2a1810");
     }
     if (eating) {
       g.roundRect(handX - 4, handY - 7, 10, 11, 2).fill("#e8bd6a");
