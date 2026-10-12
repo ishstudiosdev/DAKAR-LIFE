@@ -16,6 +16,7 @@ import { SalonPanel } from "./salon-panel";
 import { GaragePanel } from "./garage-panel";
 import { PlayerSocialPanel } from "./player-social-panel";
 import { WorkplacePanel } from "./workplace-panel";
+import { SandagaWorkPanel } from "./sandaga-work-panel";
 import { GamePhone } from "./game-phone";
 import { DeviceMobile } from "@phosphor-icons/react";
 import type { CafeNeed } from "@/lib/cafe-teranga";
@@ -87,6 +88,7 @@ import {
   roleFor,
   shiftResult,
 } from "@/lib/careers";
+import { sandagaNextStation, type SandagaStationId } from "@/lib/sandaga-workplace";
 const Scene = dynamic(() => import("./scene"), {
   ssr: false,
   loading: () => (
@@ -163,6 +165,7 @@ export function LifeWorld() {
     [profile, setProfile] = useState(false),
     [phone, setPhone] = useState(false),
     [workUniform, setWorkUniform] = useState(false),
+    [marketShift, setMarketShift] = useState<{ step: number; correct: number } | null>(null),
     [activity, setActivity] = useState<Activity | null>(null),
     [now, setNow] = useState(Date.now()),
     [celebrate, setCelebrate] = useState(false);
@@ -425,6 +428,8 @@ export function LifeWorld() {
     setShopSelection(null);
     setDestination(null);
     setFocus((v) => v + 1);
+    setMarketShift(null);
+    setWorkUniform(false);
   };
   const browseShop = (id: string) => {
     if (actionLock.current) return;
@@ -520,6 +525,26 @@ export function LifeWorld() {
       notify(`✓ ${completed.title}${reward}${badge}`);
       setCelebrate(true);
     }
+  };
+  const finishCareerShift = (selected: NonNullable<ReturnType<typeof careerAt>>, correct: number) => {
+    const current = latest.current.player;
+    const result = shiftResult(selected, current.careerXp ?? 0, current.careerPerformance ?? 50, correct);
+    const skills = current.careerSkills ?? {};
+    update({
+      careerXp: result.careerXp,
+      careerPerformance: result.performance,
+      careerSkills: { ...skills, [selected.skill]: Math.min(5, (skills[selected.skill] ?? 0) + 1) },
+      job: roleFor(selected, result.careerXp),
+      xp: current.xp + result.xpEarned,
+      energy: Math.max(0, current.energy - 14),
+      hunger: Math.max(0, current.hunger - 10),
+      nextShiftAt: nextShiftDate(selected, new Date(), true).toISOString(),
+      lastShiftDate: new Date().toISOString(),
+    });
+    earn(result.salary);
+    emit({ type: "worked", placeId: selected.workplaceId });
+    notify(`Shift terminé · ${result.score}% · +${money(result.salary)}.`);
+    setCelebrate(true);
   };
   // Every VCFA earned during the first day counts toward its total.
   const lastBalance = useRef(player.balance);
@@ -1130,6 +1155,55 @@ export function LifeWorld() {
                   buy(id, quote.product.price, { homeLayout: layout });
                 }}
               />
+            ) : shop === "market" && place?.id === "sandaga-market" ? (
+              <SandagaWorkPanel
+                key={`${marketShift?.step ?? "manager"}:${shopSelection ?? "fatou"}`}
+                career={careerAt(place.id)!}
+                employed={(player.careerId ?? careerForJob(player.job)?.id) === "commerce"}
+                playerLevel={levelFor(player.xp)}
+                careerXp={player.careerXp ?? 0}
+                performance={player.careerPerformance ?? 50}
+                skills={player.careerSkills ?? {}}
+                nextShiftAt={player.nextShiftAt}
+                selection={shopSelection}
+                shift={marketShift}
+                onHire={() => {
+                  const selected = careerAt(place.id)!;
+                  const requirement = requirementFor(selected, levelFor(latest.current.player.xp), latest.current.player.careerSkills ?? {});
+                  if (!requirement.ok) { notify(requirement.reason); return; }
+                  update({ careerId: selected.id, careerXp: 0, careerPerformance: 50, job: selected.entryRole, nextShiftAt: null });
+                  notify("Fatou t’embauche dans son équipe. Bienvenue à Sandaga.");
+                  setCelebrate(true);
+                }}
+                onStart={() => {
+                  setWorkUniform(true);
+                  setMarketShift({ step: 0, correct: 0 });
+                  setPlace(null);
+                  const station = sandagaNextStation(0)!;
+                  requestAnimationFrame(() => browseShop(station));
+                  notify("Tablier enfilé. Rejoins ta première cliente.");
+                }}
+                onTravel={(station: SandagaStationId) => {
+                  setPlace(null);
+                  requestAnimationFrame(() => browseShop(station));
+                }}
+                onAnswer={(correct) => {
+                  if (!marketShift) return;
+                  const score = marketShift.correct + (correct ? 1 : 0);
+                  if (marketShift.step >= 2) {
+                    finishCareerShift(careerAt(place.id)!, score);
+                    setMarketShift(null);
+                    setWorkUniform(false);
+                    setShopSelection(null);
+                    return;
+                  }
+                  const next = { step: marketShift.step + 1, correct: score };
+                  setMarketShift(next);
+                  setPlace(null);
+                  setShopSelection(null);
+                  requestAnimationFrame(() => browseShop(sandagaNextStation(next.step)!));
+                }}
+              />
             ) : place && careerAt(place.id) ? (
               <WorkplacePanel
                 key={place.id}
@@ -1156,27 +1230,7 @@ export function LifeWorld() {
                   setCelebrate(true);
                 }}
                 onStart={() => notify(`Shift commencé. ${careerAt(place.id)!.manager} te regarde travailler.`)}
-                onFinish={(correct) => {
-                  const selected = careerAt(place.id)!;
-                  const current = latest.current.player;
-                  const result = shiftResult(selected, current.careerXp ?? 0, current.careerPerformance ?? 50, correct);
-                  const skills = current.careerSkills ?? {};
-                  update({
-                    careerXp: result.careerXp,
-                    careerPerformance: result.performance,
-                    careerSkills: { ...skills, [selected.skill]: Math.min(5, (skills[selected.skill] ?? 0) + 1) },
-                    job: roleFor(selected, result.careerXp),
-                    xp: current.xp + result.xpEarned,
-                    energy: Math.max(0, current.energy - 14),
-                    hunger: Math.max(0, current.hunger - 10),
-                    nextShiftAt: nextShiftDate(selected, new Date(), true).toISOString(),
-                    lastShiftDate: new Date().toISOString(),
-                  });
-                  earn(result.salary);
-                  emit({ type: "worked", placeId: selected.workplaceId });
-                  notify(`Shift terminé · ${result.score}% · +${money(result.salary)}.`);
-                  setCelebrate(true);
-                }}
+                onFinish={(correct) => finishCareerShift(careerAt(place.id)!, correct)}
               />
             ) : (
               place && (

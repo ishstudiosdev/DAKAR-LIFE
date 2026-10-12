@@ -54,6 +54,7 @@ import { FASHION_FIXTURES } from "@/lib/fashion-shop";
 import { CAFE_FIXTURES } from "@/lib/cafe-teranga";
 import { SALON_FIXTURES } from "@/lib/salon";
 import { GARAGE_FIXTURES, VEHICLES, vehicle } from "@/lib/garage";
+import { SANDAGA_FIXTURES } from "@/lib/sandaga-workplace";
 import { venue, type VenueKind } from "@/lib/venues";
 import {
   roomFloorArt,
@@ -629,6 +630,7 @@ export default function IsometricScene(props: Props) {
         const cafeInterior = shopInterior && current.current.shopKind === "cafe";
         const salonInterior = shopInterior && current.current.shopKind === "salon";
         const garageInterior = shopInterior && current.current.shopKind === "garage";
+        const marketInterior = shopInterior && current.current.shopKind === "market";
         const theme = shopInterior
           ? SHOWROOM_THEME
           : homeTheme(current.current.player.home);
@@ -671,7 +673,63 @@ export default function IsometricScene(props: Props) {
               ...current.current.layout.map(footprint),
             ])
           contactShadow(ground, angle, rect);
-        if (garageInterior) {
+        if (marketInterior) {
+          // Sandaga is a dense, warm market room: fabric awnings, produce,
+          // stock crates, a checkout station and customers crossing the aisle.
+          box(objects, 6.65, 0.55, 2.75, 1.65, 34, ["#d49a55", "#805238", "#a96b43"]);
+          box(objects, 6.78, 0.68, 2.5, 1.4, 39, ["#efc77e", "#aa6941", "#c17d4a"], 34);
+          person({ x: 7.95, y: 0.48 }, { ...lookFor("Fatou"), outfit: "boubou", outfitColor: "#b6533d" }, "Fatou · cheffe des étals", false);
+
+          // Fabric stock wall with alternating wax-print colours.
+          box(objects, 0.48, 0.28, 2.9, 0.16, 67, ["#704936", "#432f28", "#593a30"]);
+          ["#c45f3f", "#d8a23c", "#427c72", "#835b86", "#d47f48"].forEach((color, index) => {
+            box(objects, 0.68 + index * 0.5, 0.36, 0.38, 0.34, 48 + (index % 2) * 7, [color, shade(color, .64), shade(color, .82)]);
+          });
+
+          // Produce stall and striped canopy.
+          box(objects, 0.7, 4.1, 2.8, 2, 24, ["#b77942", "#6d4832", "#8f5d3a"]);
+          for (let index = 0; index < 6; index++)
+            box(objects, 0.72 + index * .46, 4.05, .43, 2.1, 8, [index % 2 ? "#e6bd58" : "#bb5941", "#785135", "#996743"], 58);
+          const produce = new Graphics(); objects.addChild(produce);
+          for (let index = 0; index < 18; index++) {
+            const point = project({ x: .95 + (index % 6) * .39, y: 4.48 + Math.floor(index / 6) * .48 }, angle);
+            produce.circle(point.x, point.y - 30, 5.5).fill(index % 3 === 0 ? "#6c984e" : index % 3 === 1 ? "#dc9f36" : "#bc513a");
+          }
+          produce.zIndex = project({ x: 2.1, y: 6.1 }, angle).y + 30;
+
+          // Checkout counter, cash drawer and brass scale.
+          box(objects, 6.55, 4.25, 2.7, 1.65, 31, ["#6f8a68", "#3f5947", "#55705a"]);
+          box(objects, 7.0, 4.62, .78, .62, 39, ["#343b36", "#202722", "#29312c"], 31);
+          box(objects, 8.25, 4.65, .32, .32, 48, ["#d5aa45", "#8d682d", "#ae8438"], 31);
+          const scale = new Graphics(), scaleAt = project({ x: 8.4, y: 4.82 }, angle);
+          scale.zIndex = scaleAt.y + 54; objects.addChild(scale);
+          scale.moveTo(scaleAt.x, scaleAt.y - 54).lineTo(scaleAt.x, scaleAt.y - 29).stroke({ color: "#c9993f", width: 3 });
+          scale.ellipse(scaleAt.x, scaleAt.y - 56, 13, 5).stroke({ color: "#e1bd67", width: 2 });
+
+          // Two shoppers continuously cross the open aisle. Their small loop
+          // makes the workplace feel occupied without adding expensive AI.
+          [
+            { name: "Aminata", from: { x: 4.15, y: 6.75 }, to: { x: 5.55, y: 6.1 }, offset: 0, color: "#3f7f74" },
+            { name: "Ibrahima", from: { x: 5.75, y: 7.2 }, to: { x: 4.45, y: 6.35 }, offset: Math.PI, color: "#c27a3e" },
+          ].forEach((customer) => {
+            const rig = new CharacterRig(); rig.tint = worldColor; objects.addChild(rig);
+            animated.push((time) => {
+              const mix = (Math.sin(time * .75 + customer.offset) + 1) / 2;
+              const position = { x: customer.from.x + (customer.to.x - customer.from.x) * mix, y: customer.from.y + (customer.to.y - customer.from.y) * mix };
+              const forward = Math.cos(time * .75 + customer.offset) >= 0;
+              const facing = forward ? { x: customer.to.x - customer.from.x, y: customer.to.y - customer.from.y } : { x: customer.from.x - customer.to.x, y: customer.from.y - customer.to.y };
+              rig.update(position, angle, { ...lookFor(customer.name), outfitColor: customer.color }, customer.name, time, "walk", false, facing);
+            });
+          });
+
+          for (const [id, text] of [["fatou", "Fatou · Manager"], ["customer", "Conseiller la cliente"], ["checkout", "Tenir la caisse"], ["stock", "Ranger le stock"], ["exit", "Sortie →"]] as const) {
+            const p = venueConfig.stops[id], q = project(p, angle), view = new Container(), selected = current.current.shopSelection === id;
+            view.zIndex = 10000; objects.addChild(view);
+            view.addChild(new Graphics().roundRect(q.x - 64, q.y - (id === "exit" ? 8 : 66), 128, 25, 9).fill({ color: selected ? "#e7bd5c" : "#fff0cf", alpha: .98 }).stroke({ color: selected ? "#6d4b20" : "#d4b77c", width: selected ? 2 : 1 }));
+            label(view, text, q.x, q.y - (id === "exit" ? -4 : 54), 10);
+            shopViews.push({ id, view });
+          }
+        } else if (garageInterior) {
           // Garage Mamadou: a clean sales floor beside a working service bay.
           box(objects, 6.7, 0.6, 2.7, 1.8, 34, ["#879397", "#4e5b60", "#68777c"]);
           box(objects, 6.82, 0.72, 2.46, 1.56, 39, ["#d5c7aa", "#7b6d58", "#a18f72"], 34);
