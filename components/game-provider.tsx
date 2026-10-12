@@ -44,6 +44,10 @@ export type Player = {
   job: string;
   xp: number;
   inventory: string[];
+  activeVehicle?: string;
+  vehicleColors?: Record<string, string>;
+  vehicleFuel?: Record<string, number>;
+  vehicleCondition?: Record<string, number>;
   joined: boolean;
   days: number;
   achievements: string[];
@@ -84,6 +88,10 @@ const initial: Player = {
   job: "Vendeur ambulant",
   xp: 0,
   inventory: [],
+  activeVehicle: undefined,
+  vehicleColors: {},
+  vehicleFuel: {},
+  vehicleCondition: {},
   joined: false,
   days: 1,
   achievements: ["Premier pas"],
