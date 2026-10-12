@@ -4,9 +4,10 @@ import { SHOP_EXIT, SHOP_OBSTACLES, SHOP_SPAWN, SHOP_STOPS } from "./furniture-s
 import { SALON_EXIT, SALON_OBSTACLES, SALON_SPAWN, SALON_STOPS } from "./salon";
 import { GARAGE_EXIT, GARAGE_OBSTACLES, GARAGE_SPAWN, GARAGE_STOPS } from "./garage";
 import { SANDAGA_EXIT, SANDAGA_OBSTACLES, SANDAGA_SPAWN, SANDAGA_STOPS } from "./sandaga-workplace";
+import { YOFF_EXIT, YOFF_OBSTACLES, YOFF_SPAWN, YOFF_STOPS } from "./yoff-workplace";
 import type { Footprint, Point } from "./isometric-world";
 
-export type VenueKind = "furniture" | "fashion" | "cafe" | "salon" | "garage" | "market";
+export type VenueKind = "furniture" | "fashion" | "cafe" | "salon" | "garage" | "market" | "fishery";
 
 export type VenueConfig = {
   kind: VenueKind;
@@ -94,6 +95,18 @@ export const VENUES = {
     exit: SANDAGA_EXIT,
     stops: SANDAGA_STOPS,
     obstacles: SANDAGA_OBSTACLES,
+  },
+  fishery: {
+    kind: "fishery",
+    placeId: "fish-market",
+    area: "Quai de Yoff · Équipage de Mbaye",
+    space: "work:yoff-fishery-v1",
+    sellerTarget: "mbaye",
+    sellerName: "Mbaye",
+    spawn: YOFF_SPAWN,
+    exit: YOFF_EXIT,
+    stops: YOFF_STOPS,
+    obstacles: YOFF_OBSTACLES,
   },
 } satisfies Record<VenueKind, VenueConfig>;
 

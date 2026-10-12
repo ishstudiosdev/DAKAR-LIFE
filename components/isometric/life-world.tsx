@@ -17,6 +17,7 @@ import { GaragePanel } from "./garage-panel";
 import { PlayerSocialPanel } from "./player-social-panel";
 import { WorkplacePanel } from "./workplace-panel";
 import { SandagaWorkPanel } from "./sandaga-work-panel";
+import { YoffWorkPanel } from "./yoff-work-panel";
 import { GamePhone } from "./game-phone";
 import { DeviceMobile } from "@phosphor-icons/react";
 import type { CafeNeed } from "@/lib/cafe-teranga";
@@ -86,9 +87,11 @@ import {
   nextShiftDate,
   requirementFor,
   roleFor,
+  shiftReady,
   shiftResult,
 } from "@/lib/careers";
 import { sandagaNextStation, type SandagaStationId } from "@/lib/sandaga-workplace";
+import { seaCondition, yoffNextStation, yoffShiftOutcome, type YoffStationId } from "@/lib/yoff-workplace";
 const Scene = dynamic(() => import("./scene"), {
   ssr: false,
   loading: () => (
@@ -166,6 +169,7 @@ export function LifeWorld() {
     [phone, setPhone] = useState(false),
     [workUniform, setWorkUniform] = useState(false),
     [marketShift, setMarketShift] = useState<{ step: number; correct: number } | null>(null),
+    [fishShift, setFishShift] = useState<{ step: number; correct: number } | null>(null),
     [activity, setActivity] = useState<Activity | null>(null),
     [now, setNow] = useState(Date.now()),
     [celebrate, setCelebrate] = useState(false);
@@ -429,6 +433,7 @@ export function LifeWorld() {
     setDestination(null);
     setFocus((v) => v + 1);
     setMarketShift(null);
+    setFishShift(null);
     setWorkUniform(false);
   };
   const browseShop = (id: string) => {
@@ -526,7 +531,11 @@ export function LifeWorld() {
       setCelebrate(true);
     }
   };
-  const finishCareerShift = (selected: NonNullable<ReturnType<typeof careerAt>>, correct: number) => {
+  const finishCareerShift = (
+    selected: NonNullable<ReturnType<typeof careerAt>>,
+    correct: number,
+    options: { salaryMultiplier?: number; energyCost?: number; extra?: Partial<typeof player>; note?: string } = {},
+  ) => {
     const current = latest.current.player;
     const result = shiftResult(selected, current.careerXp ?? 0, current.careerPerformance ?? 50, correct);
     const skills = current.careerSkills ?? {};
@@ -536,14 +545,16 @@ export function LifeWorld() {
       careerSkills: { ...skills, [selected.skill]: Math.min(5, (skills[selected.skill] ?? 0) + 1) },
       job: roleFor(selected, result.careerXp),
       xp: current.xp + result.xpEarned,
-      energy: Math.max(0, current.energy - 14),
+      energy: Math.max(0, current.energy - (options.energyCost ?? 14)),
       hunger: Math.max(0, current.hunger - 10),
       nextShiftAt: nextShiftDate(selected, new Date(), true).toISOString(),
       lastShiftDate: new Date().toISOString(),
+      ...options.extra,
     });
-    earn(result.salary);
+    const salary = Math.round((result.salary * (options.salaryMultiplier ?? 1)) / 50) * 50;
+    earn(salary);
     emit({ type: "worked", placeId: selected.workplaceId });
-    notify(`Shift terminé · ${result.score}% · +${money(result.salary)}.`);
+    notify(options.note ?? `Shift terminé · ${result.score}% · +${money(salary)}.`);
     setCelebrate(true);
   };
   // Every VCFA earned during the first day counts toward its total.
@@ -638,6 +649,7 @@ export function LifeWorld() {
     eyeShape: player.eyeShape,
   } as AvatarAppearance;
   const activeCareer = careerForJob(player.job);
+  const fishingWeather = useMemo(() => seaCondition(new Date()), []);
   const scenePlayer = workUniform && activeCareer
     ? { ...player, outfit: activeCareer.uniform.outfit, outfitColor: activeCareer.uniform.outfitColor }
     : player;
@@ -1202,6 +1214,70 @@ export function LifeWorld() {
                   setPlace(null);
                   setShopSelection(null);
                   requestAnimationFrame(() => browseShop(sandagaNextStation(next.step)!));
+                }}
+              />
+            ) : shop === "fishery" && place?.id === "fish-market" ? (
+              <YoffWorkPanel
+                key={`${fishShift?.step ?? "manager"}:${shopSelection ?? "mbaye"}`}
+                career={careerAt(place.id)!}
+                employed={(player.careerId ?? careerForJob(player.job)?.id) === "peche"}
+                playerLevel={levelFor(player.xp)}
+                careerXp={player.careerXp ?? 0}
+                performance={player.careerPerformance ?? 50}
+                skills={player.careerSkills ?? {}}
+                energy={player.energy}
+                nextShiftAt={player.nextShiftAt}
+                selection={shopSelection}
+                shift={fishShift}
+                condition={fishingWeather}
+                ready={shiftReady(player.nextShiftAt)}
+                onHire={() => {
+                  const selected = careerAt(place.id)!;
+                  const requirement = requirementFor(selected, levelFor(latest.current.player.xp), latest.current.player.careerSkills ?? {});
+                  if (!requirement.ok) { notify(requirement.reason); return; }
+                  update({ careerId: selected.id, careerXp: 0, careerPerformance: 50, job: selected.entryRole, nextShiftAt: null });
+                  notify("Mbaye t’accepte dans son équipage. Départ à l’aube.");
+                  setCelebrate(true);
+                }}
+                onStart={() => {
+                  setWorkUniform(true);
+                  setFishShift({ step: 0, correct: 0 });
+                  setPlace(null);
+                  requestAnimationFrame(() => browseShop(yoffNextStation(0)!));
+                  notify(`Tenue enfilée. Conditions : ${fishingWeather.label}.`);
+                }}
+                onTravel={(station: YoffStationId) => {
+                  setPlace(null);
+                  requestAnimationFrame(() => browseShop(station));
+                }}
+                onAnswer={(correct) => {
+                  if (!fishShift) return;
+                  const score = fishShift.correct + (correct ? 1 : 0);
+                  if (fishShift.step >= 2) {
+                    const selected = careerAt(place.id)!;
+                    const outcome = yoffShiftOutcome(score, latest.current.player.energy, fishingWeather);
+                    const base = shiftResult(selected, latest.current.player.careerXp ?? 0, latest.current.player.careerPerformance ?? 50, score).salary;
+                    const paid = Math.round((base * outcome.payMultiplier) / 50) * 50;
+                    finishCareerShift(selected, score, {
+                      salaryMultiplier: outcome.payMultiplier,
+                      energyCost: outcome.energyCost,
+                      extra: {
+                        lastCatchKg: outcome.caughtKg,
+                        bestCatchKg: Math.max(latest.current.player.bestCatchKg ?? 0, outcome.caughtKg),
+                        fishingQuality: outcome.quality,
+                      },
+                      note: `Prise débarquée · ${outcome.caughtKg} kg · qualité ${outcome.quality}% · +${money(paid)}.`,
+                    });
+                    setFishShift(null);
+                    setWorkUniform(false);
+                    setShopSelection(null);
+                    return;
+                  }
+                  const next = { step: fishShift.step + 1, correct: score };
+                  setFishShift(next);
+                  setPlace(null);
+                  setShopSelection(null);
+                  requestAnimationFrame(() => browseShop(yoffNextStation(next.step)!));
                 }}
               />
             ) : place && careerAt(place.id) ? (

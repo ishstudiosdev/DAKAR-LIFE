@@ -23,7 +23,7 @@ const { VENUES, venue, venueForPlace, venueSelection } = load("venues");
 const { blocked, findPath } = load("isometric-world");
 const configs = Object.values(VENUES);
 
-assert.equal(configs.length, 6);
+assert.equal(configs.length, 7);
 assert.equal(new Set(configs.map((config) => config.placeId)).size, configs.length);
 assert.equal(new Set(configs.map((config) => config.space)).size, configs.length);
 
@@ -49,5 +49,6 @@ assert.equal(venueSelection("furniture", "moussa"), null);
 assert.equal(venueSelection("salon", "chair"), "chair");
 assert.equal(venueSelection("garage", "car-ndar"), "car-ndar");
 assert.equal(venueSelection("market", "customer"), "customer");
+assert.equal(venueSelection("fishery", "nets"), "nets");
 
 console.log("Venue registry: unique rooms, walkable stops, routing, sellers, and selections passed.");

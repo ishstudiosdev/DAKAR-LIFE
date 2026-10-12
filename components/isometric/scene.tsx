@@ -55,6 +55,7 @@ import { CAFE_FIXTURES } from "@/lib/cafe-teranga";
 import { SALON_FIXTURES } from "@/lib/salon";
 import { GARAGE_FIXTURES, VEHICLES, vehicle } from "@/lib/garage";
 import { SANDAGA_FIXTURES } from "@/lib/sandaga-workplace";
+import { YOFF_FIXTURES } from "@/lib/yoff-workplace";
 import { venue, type VenueKind } from "@/lib/venues";
 import {
   roomFloorArt,
@@ -631,6 +632,7 @@ export default function IsometricScene(props: Props) {
         const salonInterior = shopInterior && current.current.shopKind === "salon";
         const garageInterior = shopInterior && current.current.shopKind === "garage";
         const marketInterior = shopInterior && current.current.shopKind === "market";
+        const fisheryInterior = shopInterior && current.current.shopKind === "fishery";
         const theme = shopInterior
           ? SHOWROOM_THEME
           : homeTheme(current.current.player.home);
@@ -673,7 +675,56 @@ export default function IsometricScene(props: Props) {
               ...current.current.layout.map(footprint),
             ])
           contactShadow(ground, angle, rect);
-        if (marketInterior) {
+        if (fisheryInterior) {
+          // Yoff's work yard opens onto the sea: cool water, sand, a painted
+          // pirogue and practical stations for safety, nets and fresh catch.
+          const water = new Graphics(); ground.addChild(water);
+          const waterPoints = [{ x: .2, y: .2 }, { x: 9.8, y: .2 }, { x: 9.8, y: 2.9 }, { x: .2, y: 2.9 }].flatMap((point) => { const q = project(point, angle); return [q.x, q.y]; });
+          water.poly(waterPoints).fill({ color: "#4b9eaa", alpha: .86 }).stroke({ color: "#9ad4cf", width: 2 });
+          for (let row = 0; row < 5; row++) {
+            const wave = new Graphics(); ground.addChild(wave); animated.push((time) => {
+              wave.clear(); const y = .55 + row * .45;
+              for (let x = .6; x < 9.3; x += 1.3) { const a = project({ x: x + Math.sin(time * 1.2 + row) * .12, y }, angle), b = project({ x: x + .65, y }, angle); wave.moveTo(a.x, a.y).quadraticCurveTo((a.x + b.x) / 2, a.y - 3, b.x, b.y).stroke({ color: "#d6f0e9", width: 1.4, alpha: .48 }); }
+            });
+          }
+          box(objects, 6.7, .55, 2.7, 1.65, 33, ["#8a7658", "#514738", "#6d5c47"]);
+          box(objects, 6.82, .67, 2.46, 1.4, 38, ["#d2bd8d", "#826b4b", "#aa8b60"], 33);
+          person({ x: 7.95, y: .48 }, { ...lookFor("Mbaye"), outfit: "workwear", outfitColor: "#2e7278" }, "Mbaye · patron de pirogue", false);
+
+          // Safety bench with fuel can, vests and a simple weather board.
+          box(objects, .55, .75, 2.7, 1.75, 24, ["#9b764d", "#5f4933", "#7d5e40"]);
+          ["#d59e32", "#d2753d", "#d59e32"].forEach((color, index) => box(objects, .78 + index * .72, .98, .52, .62, 39, [color, shade(color, .62), shade(color, .8)], 24));
+          box(objects, .45, .3, 2.9, .16, 66, ["#365d64", "#243e42", "#2d4e53"]);
+          const boardAt = project({ x: 1.9, y: .38 }, angle), board = new Graphics(); board.zIndex = boardAt.y + 70; objects.addChild(board);
+          board.circle(boardAt.x - 18, boardAt.y - 48, 7).stroke({ color: "#e5d28e", width: 2 });
+          board.moveTo(boardAt.x - 2, boardAt.y - 52).quadraticCurveTo(boardAt.x + 9, boardAt.y - 60, boardAt.x + 19, boardAt.y - 51).stroke({ color: "#d7eee8", width: 2 });
+
+          // Coiled nets and cork floats.
+          box(objects, .7, 4.2, 2.8, 1.8, 12, ["#b58a56", "#6d5137", "#916d48"]);
+          const nets = new Graphics(), netAt = project({ x: 2.05, y: 5.08 }, angle); nets.zIndex = netAt.y + 30; objects.addChild(nets);
+          for (let radius = 12; radius <= 35; radius += 8) nets.ellipse(netAt.x, netAt.y - 23, radius, radius * .42).stroke({ color: "#d8c59a", width: 2, alpha: .9 });
+          for (let index = 0; index < 7; index++) nets.circle(netAt.x - 29 + index * 10, netAt.y - 34 + (index % 2) * 4, 3.5).fill("#d7a33a");
+
+          // Sorting table with ice boxes and a stylised silver-blue catch.
+          box(objects, 6.5, 4.15, 2.8, 1.9, 30, ["#d5d3c7", "#777b75", "#aaaca4"]);
+          for (let index = 0; index < 3; index++) box(objects, 6.72 + index * .82, 4.43, .68, .65, 38, ["#d9eef0", "#718f94", "#9bb9bc"], 30);
+          const catchView = new Graphics(); catchView.zIndex = project({ x: 7.9, y: 5.3 }, angle).y + 44; objects.addChild(catchView);
+          for (let index = 0; index < 6; index++) { const p = project({ x: 6.95 + (index % 3) * .72, y: 4.65 + Math.floor(index / 3) * .52 }, angle); catchView.ellipse(p.x, p.y - 42, 11, 4.5).fill(index % 2 ? "#6e9da4" : "#9bb9b8").stroke({ color: "#365d64", width: 1 }); }
+
+          // Painted pirogue rocking beyond the work stations.
+          const boat = new Graphics(); objects.addChild(boat); const boatPoint = project({ x: 4.9, y: 1.5 }, angle); boat.zIndex = boatPoint.y + 20;
+          boat.moveTo(boatPoint.x - 70, boatPoint.y - 20).quadraticCurveTo(boatPoint.x, boatPoint.y + 5, boatPoint.x + 72, boatPoint.y - 20).lineTo(boatPoint.x + 58, boatPoint.y - 7).quadraticCurveTo(boatPoint.x, boatPoint.y + 17, boatPoint.x - 58, boatPoint.y - 7).closePath().fill("#d69d36").stroke({ color: "#6b4931", width: 2 });
+          boat.moveTo(boatPoint.x - 52, boatPoint.y - 14).lineTo(boatPoint.x + 55, boatPoint.y - 14).stroke({ color: "#397f81", width: 5 });
+          animated.push((time) => { boat.y = Math.sin(time * 1.5) * 3; boat.rotation = Math.sin(time * 1.1) * .012; });
+
+          // One crew member crosses between nets and the sorting table.
+          const crew = new CharacterRig(); crew.tint = worldColor; objects.addChild(crew); animated.push((time) => { const mix = (Math.sin(time * .62) + 1) / 2, from = { x: 3.9, y: 6.6 }, to = { x: 5.9, y: 6.2 }, p = { x: from.x + (to.x - from.x) * mix, y: from.y + (to.y - from.y) * mix }, forward = Math.cos(time * .62) >= 0; crew.update(p, angle, { ...lookFor("Babacar"), outfit: "workwear", outfitColor: "#397d82" }, "Babacar · équipage", time, "walk", false, forward ? { x: 2, y: -.4 } : { x: -2, y: .4 }); });
+
+          for (const [id, text] of [["mbaye", "Mbaye · Capitaine"], ["safety", "Sécurité & météo"], ["nets", "Réparer les filets"], ["sorting", "Trier la prise"], ["exit", "Sortie →"]] as const) {
+            const p = venueConfig.stops[id], q = project(p, angle), view = new Container(), selected = current.current.shopSelection === id;
+            view.zIndex = 10000; objects.addChild(view); view.addChild(new Graphics().roundRect(q.x - 64, q.y - (id === "exit" ? 8 : 66), 128, 25, 9).fill({ color: selected ? "#8cc6c2" : "#eef4df", alpha: .98 }).stroke({ color: selected ? "#28595c" : "#b5c5aa", width: selected ? 2 : 1 })); label(view, text, q.x, q.y - (id === "exit" ? -4 : 54), 10); shopViews.push({ id, view });
+          }
+        } else if (marketInterior) {
           // Sandaga is a dense, warm market room: fabric awnings, produce,
           // stock crates, a checkout station and customers crossing the aisle.
           box(objects, 6.65, 0.55, 2.75, 1.65, 34, ["#d49a55", "#805238", "#a96b43"]);
