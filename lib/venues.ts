@@ -3,9 +3,10 @@ import { FASHION_SELECTION, FASHION_SHOP_EXIT, FASHION_SHOP_OBSTACLES, FASHION_S
 import { SHOP_EXIT, SHOP_OBSTACLES, SHOP_SPAWN, SHOP_STOPS } from "./furniture-shop";
 import { SALON_EXIT, SALON_OBSTACLES, SALON_SPAWN, SALON_STOPS } from "./salon";
 import { GARAGE_EXIT, GARAGE_OBSTACLES, GARAGE_SPAWN, GARAGE_STOPS } from "./garage";
+import { SANDAGA_EXIT, SANDAGA_OBSTACLES, SANDAGA_SPAWN, SANDAGA_STOPS } from "./sandaga-workplace";
 import type { Footprint, Point } from "./isometric-world";
 
-export type VenueKind = "furniture" | "fashion" | "cafe" | "salon" | "garage";
+export type VenueKind = "furniture" | "fashion" | "cafe" | "salon" | "garage" | "market";
 
 export type VenueConfig = {
   kind: VenueKind;
@@ -81,6 +82,18 @@ export const VENUES = {
     exit: GARAGE_EXIT,
     stops: GARAGE_STOPS,
     obstacles: GARAGE_OBSTACLES,
+  },
+  market: {
+    kind: "market",
+    placeId: "sandaga-market",
+    area: "Marché Sandaga · Espace de travail",
+    space: "work:sandaga-market-v1",
+    sellerTarget: "fatou",
+    sellerName: "Fatou",
+    spawn: SANDAGA_SPAWN,
+    exit: SANDAGA_EXIT,
+    stops: SANDAGA_STOPS,
+    obstacles: SANDAGA_OBSTACLES,
   },
 } satisfies Record<VenueKind, VenueConfig>;
 
