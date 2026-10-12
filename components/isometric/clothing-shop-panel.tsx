@@ -4,17 +4,20 @@ import { Avatar, type AvatarAppearance } from "../avatar/avatar";
 import { money } from "../game-provider";
 import { CLOTHING, clothingQuote } from "@/lib/clothing-shop";
 
-export function ClothingShopPanel({ appearance, inventory, balance, seller, onEquip, onLeave }: {
+export function ClothingShopPanel({ appearance, inventory, balance, seller, onEquip, onLeave, onRestore, startingOutfit, initialSelection, openPreview = false }: {
+  startingOutfit?: { outfit: string; outfitColor: string }; onRestore: () => void;
+  initialSelection?: string | null; openPreview?: boolean;
   appearance: AvatarAppearance; inventory: string[]; balance: number; seller: string;
   onEquip: (id: string) => void; onLeave: () => void;
 }) {
-  const [entered, setEntered] = useState(false);
-  const [selection, setSelection] = useState<string>(CLOTHING[0].id);
+  const [entered, setEntered] = useState(openPreview);
+  const [selection, setSelection] = useState<string>(initialSelection || CLOTHING[0].id);
   const item = CLOTHING.find((p) => p.id === selection)!;
   const quote = clothingQuote(item.id, inventory, balance);
   const equipped = appearance.outfit === item.outfit && appearance.outfitColor === item.outfitColor;
   const button = "min-h-11 rounded-xl px-4 py-3 text-sm font-semibold transition active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f3ce7d] disabled:opacity-50";
-  return <div>
+  return <div className="flex min-h-0 max-h-[52dvh] flex-col">
+    <div className="min-h-0 overflow-y-auto overscroll-contain pr-1">
     <p className="pr-10 text-xs tracking-widest text-[#dac88e]">L’ATELIER DU QUARTIER</p>
     <h2 className="mt-2 text-2xl font-bold">Chez {seller}</h2>
     <p className="mt-2 text-sm text-white/75">« Dalal ak jàmm. Essaie tranquillement, tu choisis ensuite. »</p>
@@ -34,13 +37,19 @@ export function ClothingShopPanel({ appearance, inventory, balance, seller, onEq
         </button>)}
       </div>
       <p className="mt-3 text-sm text-white/75">{item.description}</p>
-      <p className="mt-2 text-xs text-[#e4c784]">Solde : {money(balance)}</p>
+      <p className="mt-2 text-xs text-white/55">Tes achats restent dans ta garde-robe. Les essayer ne change pas ta tenue actuelle.</p>
+    </>}
+    {startingOutfit && <button className={button + " mt-3 w-full bg-white/10"}
+      disabled={appearance.outfit === startingOutfit.outfit && appearance.outfitColor === startingOutfit.outfitColor}
+      onClick={onRestore}>Remettre ma tenue de départ · gratuit</button>}
+    <button className={button + " mt-2 w-full bg-white/10 hover:bg-white/15"} onClick={onLeave}>Retour à la rue →</button>
+    </div>
+    {entered && <div className="shrink-0 border-t border-white/15 bg-[#303e33] pt-2" aria-live="polite">
+      <p className="text-xs text-[#e4c784]">{item.name} · Solde : {money(balance)}</p>
       <button disabled={!quote.ok || equipped && inventory.includes(item.id)} className={button + " mt-3 w-full bg-[#e4bd6b] text-[#342b1e]"} onClick={() => onEquip(item.id)}>
         {equipped && inventory.includes(item.id) ? "Tenue portée" : inventory.includes(item.id) ? "Porter cette tenue · gratuit" : `Acheter et porter · ${money(item.price)}`}
       </button>
       {!quote.ok && <p role="status" className="mt-2 text-sm text-[#ffc5ae]">{quote.reason}</p>}
-      <p className="mt-2 text-xs text-white/55">Tes achats restent dans ta garde-robe. Les essayer ne change pas ta tenue actuelle.</p>
-    </>}
-    <button className={button + " mt-2 w-full bg-white/10 hover:bg-white/15"} onClick={onLeave}>Retour à la rue →</button>
+    </div>}
   </div>;
 }

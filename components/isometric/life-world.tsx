@@ -11,6 +11,10 @@ import {
 import { HomeEditor } from "./home-editor";
 import { FurnitureShopPanel } from "./furniture-shop-panel";
 import { ClothingShopPanel } from "./clothing-shop-panel";
+import { CafeTerangaPanel } from "./cafe-teranga-panel";
+import { SalonPanel } from "./salon-panel";
+import type { CafeNeed } from "@/lib/cafe-teranga";
+import { cafeNeedsAfter } from "@/lib/cafe-teranga";
 import { clothingQuote } from "@/lib/clothing-shop";
 import { furnitureQuote } from "@/lib/furniture-shop";
 import { AnimatePresence, motion } from "motion/react";
@@ -44,7 +48,24 @@ import {
   type RidePlan,
 } from "@/lib/isometric-world";
 import { TravelMenu, type Trip } from "./travel-menu";
+import { QuestIntro, QuestSummary, QuestTracker } from "./quest-tracker";
+import type { QuestTarget } from "./scene";
+import {
+  FIRST_DAY_STEPS,
+  newFirstDay,
+  questActive,
+  questComplete,
+  questProgress,
+  type QuestEvent,
+} from "@/lib/first-day";
+import {
+  venue,
+  venueForPlace,
+  venueSelection,
+  type VenueKind,
+} from "@/lib/venues";
 import { currentHour, dayPhase, PHASE_LABEL } from "@/lib/daytime";
+import type { SalonLook } from "@/lib/salon";
 const Scene = dynamic(() => import("./scene"), {
   ssr: false,
   loading: () => (
@@ -64,8 +85,12 @@ type Activity = {
   label: string;
   end: number;
   duration: number;
-  effect: "work" | "eat" | "sleep" | "wash" | "relax";
+  effect: "work" | "eat" | "sleep" | "wash" | "relax" | "style";
   furniture?: string;
+  /** Where a work shift happens, for the first-day quest. */
+  placeId?: string;
+  gains?: Partial<Record<CafeNeed, number>>;
+  appearance?: SalonLook;
 };
 const meters = [
   ["🍖", "hunger", "Faim", "#df9560"],
@@ -81,7 +106,7 @@ export function LifeWorld() {
   const homeHood = resolveNeighborhood(player.neighborhood, player.location);
   const home = homePlace(homeHood);
   const homeName = district(homeHood).name;
-  const shopPlace = findPlace("furniture")!;
+  const shopPlace = findPlace(venue("furniture").placeId)!;
   const city = useMemo(() => buildCity(homeHood), [homeHood]);
   // The district under the player's feet; the city is one connected map.
   const [hood, setHood] = useState<NeighborhoodId>(homeHood);
@@ -100,12 +125,15 @@ export function LifeWorld() {
     [zoom, setZoom] = useState(0.95),
     [focus, setFocus] = useState(0),
     [destination, setDestination] = useState<string | null>(null);
-  const [shop, setShop] = useState(false);
+  const [shop, setShop] = useState<false | VenueKind>(false);
+  const activeVenue = shop ? venue(shop) : null;
+  const activeVenuePlace = activeVenue ? findPlace(activeVenue.placeId)! : null;
   const [shopSelection, setShopSelection] = useState<string | null>(null);
   const [outsideSpawn, setOutsideSpawn] = useState<Point>(() =>
     entrance(home),
   );
   const purchased = useRef(new Set<string>());
+  const salonBooking = useRef<{ look: SalonLook; cost: number } | null>(null);
   const [place, setPlace] = useState<Place | null>(null),
     [area, setArea] = useState(`Chez toi · ${homeName}`),
     [menu, setMenu] = useState(false),
@@ -157,8 +185,8 @@ export function LifeWorld() {
       const here = districtAt(p).id;
       setHood((h) => (h === here ? h : here));
     }
-    const next = shop
-      ? "Maison & Teranga · Chez Moussa"
+    const next = activeVenue
+      ? activeVenue.area
       : inside
         ? `Chez toi · ${homeName}`
         : hoodName;
@@ -192,7 +220,7 @@ export function LifeWorld() {
     return () => clearInterval(id);
   }, []);
   useEffect(() => {
-    if (activity && activity.effect !== "work") {
+    if (activity && activity.effect !== "work" && activity.effect !== "style" && !activity.gains) {
       const effect = activity.effect,
         key =
           effect === "eat"
@@ -229,6 +257,14 @@ export function LifeWorld() {
       return;
     completed.current = activity;
     const g = latest.current;
+    if (activity.gains) {
+      g.update(cafeNeedsAfter({
+        hunger: g.player.hunger,
+        energy: g.player.energy,
+        fun: g.player.fun,
+        social: g.player.social,
+      }, activity.gains));
+    }
     if (activity.effect === "work") {
       const salary = getJobSalary(g.player.job);
       g.earn(salary);
@@ -238,7 +274,13 @@ export function LifeWorld() {
         hunger: Math.max(0, g.player.hunger - 8),
       });
       g.notify(`Jërejëf ! +${money(salary)} pour ton travail.`);
+      if (activity.placeId) emit({ type: "worked", placeId: activity.placeId });
     }
+    if (activity.effect === "style" && activity.appearance) {
+      g.update(activity.appearance);
+      g.notify("Jërejëf ! Ton nouveau look est prêt.");
+    }
+    if (activity.effect === "eat") emit({ type: "ate", atHome: inside });
     setActivity(null);
     actionLock.current = false;
     setCelebrate(true);
@@ -254,10 +296,10 @@ export function LifeWorld() {
       const p = position.current;
       heartbeat(
         supabaseId,
-        shop ? district(shopPlace.hood).name : inside ? homeName : hoodName,
+        activeVenuePlace ? district(activeVenuePlace.hood).name : inside ? homeName : hoodName,
         [p.x, p.y],
-        shop
-          ? "shop:maison-teranga-v1"
+        activeVenue
+          ? activeVenue.space
           : inside
             ? `home:${supabaseId}`
             : "dakar-city-v1",
@@ -270,6 +312,7 @@ export function LifeWorld() {
     label: string,
     cost = 0,
     furniture?: string,
+    gains?: Partial<Record<CafeNeed, number>>,
   ) => {
     if (actionLock.current) return;
     if (cost && !spend(cost)) return;
@@ -282,25 +325,46 @@ export function LifeWorld() {
       duration,
       end: Date.now() + duration,
       furniture,
+      gains,
+      placeId: place?.id,
     });
+  };
+  const startSalon = (look: SalonLook, cost: number) => {
+    if (actionLock.current || !spend(cost)) return;
+    actionLock.current = true;
+    setActivity({
+      effect: "style",
+      label: "Marième soigne les derniers détails",
+      duration: 5000,
+      end: Date.now() + 5000,
+      furniture: "salon-chair",
+      appearance: look,
+      placeId: "salon",
+    });
+  };
+  const bookSalon = (look: SalonLook, cost: number) => {
+    salonBooking.current = { look, cost };
+    setPlace(null);
+    browseShop("chair");
   };
   const buy = (
     id: string,
     cost: number,
     extra: Partial<typeof player> = {},
-  ) => {
+  ): boolean => {
     if (
       purchased.current.has(id) ||
       latest.current.player.inventory.includes(id)
     ) {
       notify("Tu possèdes déjà cet objet.");
-      return;
+      return false;
     }
-    if (!spend(cost)) return;
+    if (!spend(cost)) return false;
     purchased.current.add(id);
     update({ inventory: [...latest.current.player.inventory, id], ...extra });
     notify("Jërejëf ! Ton achat est enregistré.");
     setCelebrate(true);
+    return true;
   };
   const changeSpace = (value: boolean) => {
     if (actionLock.current || draft !== null) return;
@@ -312,21 +376,24 @@ export function LifeWorld() {
     setDestination(null);
     setFocus((v) => v + 1);
     update({ homeVisited: true, location: homeName });
+    if (!value && inside) emit({ type: "went-outside" });
   };
-  const enterShop = () => {
+  const enterShop = (kind: VenueKind = "furniture") => {
     if (actionLock.current) return;
     setInside(false);
-    setShop(true);
+    setShop(kind);
     setPlace(null);
     setMenu(false);
     setShopSelection(null);
     setDestination(null);
     setFocus((v) => v + 1);
-    update({ location: district(shopPlace.hood).name });
+    const destinationShop = findPlace(venue(kind).placeId)!;
+    update({ location: district(destinationShop.hood).name });
   };
   const leaveShop = () => {
     if (actionLock.current) return;
-    setOutsideSpawn(entrance(shopPlace.place));
+    const destinationShop = activeVenuePlace ?? shopPlace;
+    setOutsideSpawn(entrance(destinationShop.place));
     setShop(false);
     setInside(false);
     setPlace(null);
@@ -352,7 +419,7 @@ export function LifeWorld() {
     inside
       ? entrance(home)
       : shop
-        ? entrance(shopPlace.place)
+        ? entrance((activeVenuePlace ?? shopPlace).place)
         : { x: Math.round(position.current.x), y: Math.round(position.current.y) };
   const walkTo = (trip: Trip) => {
     if (actionLock.current || draft !== null || rideStage) return;
@@ -384,11 +451,115 @@ export function LifeWorld() {
   // Real device time drives the day/night cycle (see lib/daytime).
   const hour = currentHour(new Date(now));
   const clockLabel = `${PHASE_LABEL[dayPhase(hour)]} ${String(Math.floor(hour)).padStart(2, "0")}:${String(Math.floor((hour % 1) * 60)).padStart(2, "0")}`;
+  // ─── "Ta première journée à Dakar" ───
+  const day = player.firstDay;
+  const questOn = questActive(day);
+  /** Reports something that happened; pays the reward if a step completes. */
+  const emit = (event: QuestEvent) => {
+    const current = latest.current.player.firstDay;
+    if (!questActive(current) || !current.introSeen) return;
+    const { day: next, completed } = questProgress(current, event);
+    if (next === current) return;
+    update((x) => {
+      if (!x.firstDay) return {};
+      const patch: Partial<typeof x> = {
+        firstDay: { ...next, earned: x.firstDay.earned },
+      };
+      if (completed) {
+        patch.xp = x.xp + completed.reward.xp;
+        patch.achievements = [...new Set([...x.achievements, ...next.achievements])];
+        if (completed.id === "reveil") patch.hunger = 100;
+      }
+      return patch;
+    });
+    if (completed) {
+      if (completed.reward.vcfa) earn(completed.reward.vcfa);
+      const reward = completed.reward.vcfa ? ` · +${money(completed.reward.vcfa)}` : "";
+      const badge = completed.reward.achievement ? ` · 🏅 ${completed.reward.achievement}` : "";
+      notify(`✓ ${completed.title}${reward}${badge}`);
+      setCelebrate(true);
+    }
+  };
+  // Every VCFA earned during the first day counts toward its total.
+  const lastBalance = useRef(player.balance);
+  useEffect(() => {
+    const gained = player.balance - lastBalance.current;
+    lastBalance.current = player.balance;
+    if (gained > 0 && questOn && day.introSeen && !questComplete(day))
+      update((x) =>
+        x.firstDay ? { firstDay: { ...x.firstDay, earned: x.firstDay.earned + gained } } : {},
+      );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player.balance]);
+  // ?premierjour=1 replays the first day (for testing).
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("premierjour") !== "1") return;
+    update((x) => ({ firstDay: newFirstDay(x.xp) }));
+    url.searchParams.delete("premierjour");
+    window.history.replaceState(null, "", url.toString());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const ownsDecor = DECOR.some((d) => player.inventory.includes(d.id));
+  // Where the guide arrow points for the current step.
+  const toCity = (point: Point): QuestTarget =>
+    inside
+      ? { space: "home", point: { x: 5, y: 9.6 } }
+      : shop
+        ? { space: "shop", point: activeVenue!.exit }
+        : { space: "city", point };
+  let questTarget: QuestTarget | null = null;
+  let questHint: string | undefined;
+  let questAction: { label: string; onClick: () => void } | undefined;
+  const stepId = questOn ? FIRST_DAY_STEPS[day.step]?.id : undefined;
+  if (questOn && day.introSeen && !draft)
+    switch (stepId) {
+      case "reveil":
+        questTarget = inside ? { space: "home", point: { x: 8.2, y: 1.4 } } : toCity(entrance(home));
+        questHint = "Touche le réfrigérateur pour préparer un encas.";
+        break;
+      case "sortie":
+        questTarget = inside ? { space: "home", point: { x: 5, y: 9.6 } } : null;
+        questHint = "Touche la porte « Sortie » de ta maison.";
+        break;
+      case "travail":
+        questTarget = toCity(entrance(findPlace("sandaga-market")!.place));
+        questHint = "Une fois chez Fatou, touche « Travailler ».";
+        break;
+      case "achat":
+        questTarget = toCity(entrance(findPlace("fashion")!.place));
+        questHint = "Entre dans la cabine et choisis une tenue.";
+        break;
+      case "explore":
+        questTarget = hood === "almadies" && !inside && !shop ? null : toCity(district("almadies").spawn);
+        questHint = "Ouvre 🚕 Se déplacer et choisis un lieu à Almadies.";
+        questAction = { label: "🚕 Se déplacer", onClick: () => setMenu(true) };
+        break;
+      case "rencontre":
+        questTarget =
+          inside || shop
+            ? toCity({ x: 0, y: 0 })
+            : { space: "city", resident: true, exclude: day.greeted };
+        questHint = "Touche un habitant pour lui dire bonjour.";
+        break;
+      case "decore":
+        if (!ownsDecor) {
+          questTarget = shop === "furniture"
+            ? { space: "shop", point: { x: 5, y: 2 } }
+            : toCity(entrance(shopPlace.place));
+          questHint = "Achète d'abord un meuble chez Moussa (Maison & Teranga, Almadies).";
+        } else if (!inside) {
+          questTarget = toCity(entrance(home));
+          questHint = "Rentre chez toi, puis touche « Aménager ».";
+        } else questHint = "Touche « Aménager », place ton meuble, puis « Enregistrer ».";
+        break;
+    }
+  const pulse = " animate-pulse ring-2 ring-[#f3ce7d]";
   const peers = onlinePlayers.filter(
     (p) =>
       p.id !== supabaseId &&
       p.space_name ===
-        (shop ? "shop:maison-teranga-v1" : "dakar-city-v1"),
+        (activeVenue?.space ?? "dakar-city-v1"),
   );
   const appearance = {
     skinTone: player.skinTone,
@@ -396,6 +567,7 @@ export function LifeWorld() {
     outfitColor: player.outfitColor,
     hairStyle: player.hairStyle,
     hairColor: player.hairColor,
+    facialHair: player.facialHair,
     accessory: player.accessory,
     eyeShape: player.eyeShape,
   } as AvatarAppearance;
@@ -404,15 +576,21 @@ export function LifeWorld() {
   return (
     <main className="relative h-[100dvh] overflow-hidden bg-[#ead8b8] text-[#fff5df]">
       <Scene
-        shop={shop}
+        shop={!!shop}
+        shopKind={shop || "furniture"}
         shopSelection={shopSelection}
         outsideSpawn={outsideSpawn}
         onShopArrive={(id) => {
           setDestination(null);
           if (id === "exit") leaveShop();
-          else {
-            setShopSelection(id === "moussa" ? null : id);
-            setPlace(shopPlace.place);
+          else if (shop && activeVenuePlace) {
+            setShopSelection(venueSelection(shop, id));
+            setPlace(activeVenuePlace.place);
+            if (shop === "salon" && id === "chair" && salonBooking.current) {
+              const booking = salonBooking.current;
+              salonBooking.current = null;
+              startSalon(booking.look, booking.cost);
+            }
           }
         }}
         layout={draft ?? layout}
@@ -425,9 +603,13 @@ export function LifeWorld() {
           )
         }
         pose={
-          activity?.effect === "relax"
+          activity?.furniture === "salon-chair"
             ? "sit"
-            : activity && activity.effect !== "work"
+            : activity?.furniture?.startsWith("cafe-table")
+            ? "dine"
+            : activity?.effect === "relax"
+            ? "sit"
+            : activity && activity.effect !== "work" && activity.effect !== "style"
               ? activity.effect
               : "idle"
         }
@@ -454,6 +636,12 @@ export function LifeWorld() {
           }
         }}
         onExit={() => changeSpace(false)}
+        questTarget={questTarget}
+        onGreet={(name) => {
+          // Greeting a neighbour lifts the Social need.
+          update((x) => ({ social: Math.min(100, x.social + 8) }));
+          emit({ type: "greeted", name });
+        }}
         onBlocked={() => {
           setDestination(null);
           notify(
@@ -484,6 +672,7 @@ export function LifeWorld() {
         ride={ride}
         onRideStage={(stage) => {
           if (stage === "done") {
+            if (ride) emit({ type: "ride-ended", hood: districtAt(ride.dropoff).id });
             setRideStage(null);
             setRide(null);
           } else setRideStage((r) => (r ? { ...r, stage } : r));
@@ -491,9 +680,11 @@ export function LifeWorld() {
         peers={peers}
         onPosition={onPosition}
         onArrive={(p) => {
-          setPlace(p);
           setDestination(null);
           update({ location: hoodName });
+          const venueKind = venueForPlace(p.id);
+          if (venueKind) enterShop(venueKind);
+          else setPlace(p);
         }}
       />
       <motion.div
@@ -530,8 +721,20 @@ export function LifeWorld() {
       <div className="pointer-events-none absolute left-3 right-3 top-24 z-10 truncate rounded-full border border-white/40 bg-[#fff8e7]/90 px-4 py-2 text-xs font-bold text-[#5f573f] shadow-sm sm:right-auto">
         {clockLabel} · {area}
       </div>
-      {/* Always mounted so SENELEC cuts can strike during normal play. */}
-      <div className="absolute left-3 top-36 z-20">
+      <div className="absolute left-3 top-36 z-20 flex flex-col items-start gap-2">
+        {questOn && day.introSeen && !questComplete(day) && (
+          <QuestTracker
+            day={day}
+            hint={questHint}
+            action={questAction}
+            onToggle={() =>
+              update((x) =>
+                x.firstDay ? { firstDay: { ...x.firstDay, minimized: !x.firstDay.minimized } } : {},
+              )
+            }
+          />
+        )}
+        {/* Always mounted so SENELEC cuts can strike during normal play. */}
         <CulturalEventsHud />
       </div>
       <div className="absolute right-3 top-36 z-20 flex gap-1 rounded-2xl border border-white/30 bg-[#3f4538]/90 p-1 shadow-lg sm:top-24">
@@ -564,7 +767,7 @@ export function LifeWorld() {
           onClick={() => {
             if (draft === null) setMenu(!menu);
           }}
-          className={button + " !bg-[#4d5949]"}
+          className={button + " !bg-[#4d5949]" + (stepId === "explore" && !menu ? pulse : "")}
         >
           🚕
         </button>
@@ -603,9 +806,9 @@ export function LifeWorld() {
               <button
                 disabled={!!activity}
                 className={button + " !bg-[#426653]"}
-                onClick={() => browseShop("moussa")}
+                onClick={() => activeVenue && browseShop(activeVenue.sellerTarget)}
               >
-                Parler à Moussa
+                Parler à {activeVenue?.sellerName}
               </button>
               <button
                 disabled={!!activity}
@@ -633,7 +836,7 @@ export function LifeWorld() {
               </button>
               <button
                 disabled={!!activity}
-                className={button + " !bg-[#4d5949]"}
+                className={button + " !bg-[#4d5949]" + (stepId === "decore" && ownsDecor ? pulse : "")}
                 onClick={openEditor}
               >
                 Aménager
@@ -698,7 +901,7 @@ export function LifeWorld() {
                   city={city}
                   origin={tripOrigin()}
                   homeHood={homeHood}
-                  here={inside ? homeHood : shop ? shopPlace.hood : hood}
+                  here={inside ? homeHood : activeVenuePlace?.hood ?? hood}
                   ownsCar={ownsCar}
                   balance={player.balance}
                   busy={!!activity || !!rideStage}
@@ -726,10 +929,44 @@ export function LifeWorld() {
                   {player.inventory.length} objets possédés
                 </p>
               </>
-            ) : place?.kind === "fashion" ? (
+            ) : shop === "salon" && place?.id === "salon" ? (
+              <>
+                <SalonPanel
+                  key={`${place.id}:${shopSelection ?? "seller"}`}
+                  appearance={appearance}
+                  balance={player.balance}
+                  busy={!!activity}
+                  initialStation={shopSelection}
+                  onBook={bookSalon}
+                  onLeave={() => setPlace(null)}
+                />
+                <div className="mt-4"><VoiceRoom location="Salon Marième" peopleHere={peers.length + 1} /></div>
+              </>
+            ) : shop === "cafe" && place?.id === "cafe" ? (
+              <>
+                <CafeTerangaPanel
+                  balance={player.balance}
+                  table={shopSelection?.startsWith("table-") ? shopSelection : null}
+                  busy={!!activity}
+                  onOrder={(item) => start("eat", `${item.name} chez Awa`, item.price, `cafe-${shopSelection?.startsWith("table-") ? shopSelection : "table-1"}`, item.gains)}
+                  onWork={() => start("work", "Donner un coup de main à Awa", 0, "cafe-counter")}
+                  onLeave={() => setPlace(null)}
+                />
+                <div className="mt-4"><VoiceRoom location="Café Teranga" peopleHere={peers.length + 1} /></div>
+              </>
+            ) : shop === "fashion" && place?.kind === "fashion" ? (
               <>
               <ClothingShopPanel
-                key={place.id}
+                startingOutfit={player.startingOutfit}
+                onRestore={() => {
+                  if (latest.current.player.startingOutfit) {
+                    update(latest.current.player.startingOutfit!);
+                    notify("Ta tenue de départ est remise. Aucun débit.");
+                  }
+                }}
+                key={`${place.id}:${shopSelection ?? "seller"}`}
+                initialSelection={shopSelection}
+                openPreview={shopSelection !== null}
                 appearance={appearance}
                 inventory={player.inventory}
                 balance={player.balance}
@@ -743,7 +980,8 @@ export function LifeWorld() {
                   if (quote.owned) {
                     update(look);
                     notify(`Tu portes la tenue ${quote.item.name}.`);
-                  } else buy(id, quote.cost, look);
+                  } else if (buy(id, quote.cost, look))
+                    emit({ type: "bought-outfit" });
                 }}
               />
               <button className={button + " mt-3 w-full"} disabled={!!activity}
@@ -752,7 +990,7 @@ export function LifeWorld() {
               </button>
               <div className="mt-4"><VoiceRoom location={hoodName} peopleHere={peers.length + 1} /></div>
               </>
-            ) : shop && place?.kind === "furniture" ? (
+            ) : shop === "furniture" && place?.kind === "furniture" ? (
               <FurnitureShopPanel
                 selection={shopSelection}
                 inventory={player.inventory}
@@ -877,7 +1115,7 @@ export function LifeWorld() {
                               button + " !bg-[#d2a653] !text-[#302617]"
                             }
                             disabled={!!activity}
-                            onClick={enterShop}
+                            onClick={() => enterShop("furniture")}
                           >
                             Entrer chez Moussa →
                           </button>
@@ -1016,6 +1254,7 @@ export function LifeWorld() {
             setCandidate(null);
           }}
           onSave={() => {
+            emit({ type: "placed-furniture", count: draft.length });
             update({ homeLayout: draft });
             setDraft(null);
             setCandidate(null);
@@ -1028,6 +1267,23 @@ export function LifeWorld() {
         />
       )}
       <DailyBonus />
+      {questOn && !day.introSeen && (
+        <QuestIntro
+          name={player.username}
+          onStart={() =>
+            update((x) => (x.firstDay ? { firstDay: { ...x.firstDay, introSeen: true } } : {}))
+          }
+        />
+      )}
+      {questOn && (
+        <QuestSummary
+          day={day}
+          xpGained={player.xp - day.startXp}
+          onContinue={() =>
+            update((x) => (x.firstDay ? { firstDay: { ...x.firstDay, finished: true } } : {}))
+          }
+        />
+      )}
     </main>
   );
 }

@@ -13,6 +13,7 @@ import {
   UsersThree,
 } from "./icons";
 import { DEFAULT_NEIGHBORHOOD, NEIGHBORHOODS } from "@/lib/isometric-world";
+import { newFirstDay } from "@/lib/first-day";
 
 const tones = ["#49271a", "#70402b", "#9b5e3c", "#c98761", "#e7ae84"];
 const hairStyles = [
@@ -92,6 +93,8 @@ export function CharacterCreationV2() {
       balance: backgrounds.find((x) => x.name === background)?.balance ?? 100000,
       sympathyBonus: background === "Talibé",
       joined: true,
+      // New characters start the guided first day.
+      firstDay: newFirstDay(0),
       introSeen: false,
       homeVisited: false,
     });

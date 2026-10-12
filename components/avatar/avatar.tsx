@@ -9,6 +9,7 @@ export type AvatarAppearance = {
   outfit?: "streetwear" | "boubou" | "business" | "sport";
   hairStyle?: "afro" | "braids" | "short" | "dreads" | "bald";
   hairColor?: string;
+  facialHair?: "none" | "moustache" | "goatee" | "beard";
   eyeShape?: "round" | "almond";
   accessory?: "none" | "glasses" | "chain" | "cap" | "earrings";
 };
@@ -33,6 +34,7 @@ export function Avatar({
   const outfitColor = appearance.outfitColor || "#2d6a4f";
   const hairColor = appearance.hairColor || "#140c08";
   const hairStyle = appearance.hairStyle ?? "short";
+  const facialHair = appearance.facialHair ?? "none";
   const eyeShape = appearance.eyeShape ?? "round";
   const accessory = appearance.accessory ?? "none";
   const outfit = appearance.outfit ?? "streetwear";
@@ -83,6 +85,12 @@ export function Avatar({
       {characterFace({hair: hairColor, eyeShape}).map((shape, i) =>
         <path key={`face-${i}`} d={bodyPath(shape.commands)} fill={shape.fill} stroke={shape.stroke} strokeWidth={shape.width} opacity={shape.alpha} strokeLinecap="round" strokeLinejoin="round" />
       )}
+
+      {facialHair !== "none" && <g fill={hairColor} stroke="#241d1a" strokeWidth={0.8} strokeLinecap="round">
+        {(facialHair === "moustache" || facialHair === "beard") && <path d="M38 52 Q44 47 50 52 Q56 47 62 52 Q57 58 50 55 Q43 58 38 52Z" />}
+        {facialHair === "goatee" && <path d="M44 55 Q50 59 56 55 L54 65 Q50 70 46 65Z" />}
+        {facialHair === "beard" && <path d="M28 46 Q31 62 50 69 Q69 62 72 46 Q70 67 50 75 Q30 67 28 46Z" fill={hairColor} opacity={0.92} />}
+      </g>}
 
       {accessory === "glasses" && (
         <g stroke="#2a1810" strokeWidth={2} fill="none">

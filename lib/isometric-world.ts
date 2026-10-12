@@ -102,6 +102,18 @@ export const NEIGHBORHOODS: Neighborhood[] = [
         color: "#4fa9d8",
         kind: "landmark",
       },
+      {
+        id: "salon",
+        name: "Salon Marième",
+        seller: "Marième",
+        role: "Coiffure, barbe et détails qui changent tout",
+        x: 25,
+        y: 26,
+        w: 5,
+        d: 4,
+        color: "#a76755",
+        kind: "fashion",
+      },
     ],
     home: { x: 5, y: 5, w: 5, d: 5 },
     props: [

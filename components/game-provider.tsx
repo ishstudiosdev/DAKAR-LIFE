@@ -11,14 +11,19 @@ import {
 import { decayNeeds, needsThatCrossedWarning } from "@/lib/needs-decay";
 import { settleRent } from "@/lib/rent";
 import { coin } from "@/lib/sound";
+import { playerKeepsakes } from "@/lib/player-keepsakes";
 export type Player = {
+  startingOutfit?: { outfit: string; outfitColor: string };
   homeLights?: Record<string,boolean>;
+  /** "Ta première journée à Dakar" progress; absent for players who never get it. */
+  firstDay?: import("@/lib/first-day").FirstDay;
   homeLayout?: import('@/lib/home-layout').FurniturePlacement[];
   username: string;
   gender: string;
   skinTone: string;
   hairStyle: string;
   hairColor: string;
+  facialHair: "none" | "moustache" | "goatee" | "beard";
   eyeShape: string;
   faceShape: string;
   bodyBuild: string;
@@ -59,6 +64,7 @@ const initial: Player = {
   skinTone: "#9b5e3c",
   hairStyle: "short",
   hairColor: "#1b0f08",
+  facialHair: "none",
   eyeShape: "round",
   faceShape: "oval",
   bodyBuild: "normal",
@@ -94,7 +100,8 @@ const initial: Player = {
 type Ctx = {
   player: Player;
   hydrated: boolean;
-  update: (p: Partial<Player>) => void;
+  /** Merge a patch, or a function of the latest state returning one (pure). */
+  update: (p: Partial<Player> | ((x: Player) => Partial<Player>)) => void;
   toast: string;
   notify: (s: string) => void;
   spend: (n: number) => boolean;
@@ -123,6 +130,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           ...initial,
           ...JSON.parse(character),
           ...saved,
+          ...playerKeepsakes(saved, JSON.parse(character)),
           joined: true,
         });
       else
@@ -234,9 +242,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     heartbeat(supabaseId, player.location);
   }, [player.location, supabaseId]);
 
-  const update = (patch: Partial<Player>) =>
+  const update = (change: Partial<Player> | ((x: Player) => Partial<Player>)) =>
     setPlayer((x) => {
+      const patch = typeof change === "function" ? change(x) : change;
       const next = { ...x, ...patch };
+      if (patch.joined === true && !x.joined)
+        next.startingOutfit = { outfit: next.outfit, outfitColor: next.outfitColor };
       if (patch.joined === true)
         localStorage.setItem(
           "dakarlife-character-v3",
@@ -246,6 +257,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             skinTone: next.skinTone,
             hairStyle: next.hairStyle,
             hairColor: next.hairColor,
+            facialHair: next.facialHair,
             eyeShape: next.eyeShape,
             faceShape: next.faceShape,
             bodyBuild: next.bodyBuild,

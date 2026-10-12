@@ -99,6 +99,7 @@ export class CharacterRig extends Container {
       shirt = appearance.outfitColor || "#2d6a4f",
       outfit = appearance.outfit || "streetwear",
       accessory = appearance.accessory || "none";
+    const facialHair = appearance.facialHair || "none";
     const style = appearance.hairStyle || "short",
       walk = pose === "walk",
       stride = Math.sin(this.gaitPhase) * 6 * this.walkingBlend;
@@ -250,6 +251,15 @@ export class CharacterRig extends Container {
         }
         if (shape.fill !== "none") g.fill({color: shape.fill, alpha: shape.alpha});
         if (shape.stroke !== "none") g.stroke({color: shape.stroke, width: shape.width * S, alpha: shape.alpha, cap: "round", join: "round"});
+      }
+      if (facialHair !== "none") {
+        const faceX = side ? ax(50 + sign * 11) : 0;
+        if ((facialHair === "moustache" || facialHair === "beard") && !back)
+          g.moveTo(faceX - 7 * S, ay(52)).quadraticCurveTo(faceX, ay(47), faceX + 7 * S, ay(52)).quadraticCurveTo(faceX, ay(57), faceX - 7 * S, ay(52)).fill(hair);
+        if (facialHair === "goatee" && !back)
+          g.moveTo(faceX - 4 * S, ay(57)).lineTo(faceX + 4 * S, ay(57)).lineTo(faceX + 2 * S, ay(68)).quadraticCurveTo(faceX, ay(71), faceX - 2 * S, ay(68)).closePath().fill(hair);
+        if (facialHair === "beard" && !back)
+          g.moveTo(faceX - 20 * S, ay(47)).quadraticCurveTo(faceX - 15 * S, ay(65), faceX, ay(72)).quadraticCurveTo(faceX + 15 * S, ay(65), faceX + 20 * S, ay(47)).quadraticCurveTo(faceX + 16 * S, ay(70), faceX, ay(76)).quadraticCurveTo(faceX - 16 * S, ay(70), faceX - 20 * S, ay(47)).fill({ color: hair, alpha: 0.92 });
       }
       if (accessory === "glasses") {
         for (const x of eyes)
