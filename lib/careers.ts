@@ -46,11 +46,11 @@ export const CAREERS: Career[] = [
     managerTitle: "Patron de pirogue", skill: "peche", baseSalary: 7200,
     shiftHour: 6, shiftLabel: "06:00 – 11:00", requirement: { playerLevel: 1 },
     uniform: { outfit: "workwear", outfitColor: "#287b83", label: "Tenue de criée" },
-    roles: ["Aide-pêcheur", "Pêcheur", "Chef de pirogue", "Armateur"],
+    roles: ["Pêcheur", "Pêcheur confirmé", "Chef de pirogue", "Armateur"],
     tasks: [
       { prompt: "La mer se lève avant le départ.", choices: ["Vérifier la météo", "Partir plus vite", "Charger davantage"], answer: 0, note: "La sécurité passe avant la prise." },
-      { prompt: "La prise arrive à la criée.", choices: ["La laisser au soleil", "Trier et glacer", "Tout mélanger"], answer: 1, note: "La fraîcheur fixe le bon prix." },
       { prompt: "Un filet est abîmé.", choices: ["Le réparer", "Le cacher", "Le jeter en mer"], answer: 0, note: "Prendre soin du matériel protège le prochain départ." },
+      { prompt: "La prise arrive à la criée.", choices: ["La laisser au soleil", "Trier et glacer", "Tout mélanger"], answer: 1, note: "La fraîcheur fixe le bon prix." },
     ],
   },
   {

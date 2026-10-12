@@ -50,6 +50,9 @@ export type Player = {
   careerSkills?: Record<string, number>;
   nextShiftAt?: string | null;
   lastShiftDate?: string | null;
+  lastCatchKg?: number;
+  bestCatchKg?: number;
+  fishingQuality?: number;
   xp: number;
   inventory: string[];
   activeVehicle?: string;
