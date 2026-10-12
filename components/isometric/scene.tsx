@@ -11,6 +11,7 @@ import {
   CITY_W,
   CITY_H,
   DISTRICTS,
+  district,
   BOULEVARDS,
   project,
   unproject,
@@ -53,7 +54,10 @@ import {
   bedLinen,
   sofaTextiles,
   tableFinish,
+  doorArt,
 } from "./home-art";
+import { homeTheme, SHOWROOM_THEME, type WindowView } from "@/lib/home-theme";
+import { currentHour, dayPhase, lighting, worldTint } from "@/lib/daytime";
 
 /** Darkens a #rrggbb colour for the shaded side of a box. */
 function shade(hex: string, f: number) {
@@ -92,6 +96,8 @@ type Props = {
   onDecorPick: (item: FurniturePlacement) => void;
   onDecorArrive: (item: FurniturePlacement) => void;
   onBlocked: () => void;
+  /** The player reached the front door of their home. */
+  onExit: () => void;
   activeFurniture: string | null;
   pose: CharacterPose;
 };
@@ -180,6 +186,19 @@ export default function IsometricScene(props: Props) {
     const preview = new Graphics();
     preview.eventMode = "none";
     world.addChild(preview);
+    // Time of day: every piece of the world is multiplied by the current light
+    // colour, except night lights (lamps, lit windows), which fade in instead.
+    // Those stay ordinary depth-sorted objects, so buildings and people in
+    // front of them still hide them.
+    const nightLights = new Set<Container>();
+    let worldColor = "#ffffff",
+      lightLevel = 0,
+      lightClock = 1;
+    const glowing = (view: Container) => {
+      nightLights.add(view);
+      view.alpha = lightLevel;
+      return view;
+    };
     const obstacles = () => current.current.layout.map(footprint);
     const places = () => cityPlaces(current.current.homeHood);
     let pendingHome: HomeObject | null = null;
@@ -187,12 +206,16 @@ export default function IsometricScene(props: Props) {
     const decorViews: { item: FurniturePlacement; view: Container }[] = [];
     const furniture: { object: HomeObject; view: Container }[] = [];
     const shopViews: { id: string; view: Container }[] = [];
+    // The home's front door and its "Sortie" tag.
+    const exitViews: Container[] = [];
+    let pendingExit = false;
     let pendingShop: string | null = null;
     const camera = { x: 0, y: 0 },
       pan = { x: 0, y: 0 };
     const skin = () => current.current.player.skinTone;
     const poly = (g: Graphics, pts: Point[], color: string, alpha = 1) =>
       g.poly(pts.flatMap((p) => [p.x, p.y])).fill({ color, alpha });
+    const furnitureLabels: { view: Container; x: number; y: number }[] = [];
     const label = (
       parent: Container,
       text: string,
@@ -406,6 +429,11 @@ export default function IsometricScene(props: Props) {
         h + 4,
       );
       const storeys = Math.max(1, Math.floor((h - 18) / 42));
+      // About two thirds of the windows light up after dark; the panes sit
+      // just in front of their building in the depth order.
+      const lit = new Graphics();
+      lit.zIndex = c.zIndex + 0.5;
+      objects.addChild(glowing(lit));
       for (let s = 0; s < storeys; s++) {
         const bottom = 23 + s * 42,
           top = Math.min(bottom + 35, h - 6);
@@ -426,6 +454,17 @@ export default function IsometricScene(props: Props) {
             ],
             i === 2 && s === 0 ? "#4c635a" : "#466f78",
           );
+          if ((i + s * 2 + r.x) % 3 !== 0)
+            poly(
+              lit,
+              [
+                { x: a.x, y: a.y - bottom },
+                { x: b.x, y: b.y - bottom },
+                { x: b.x, y: b.y - top },
+                { x: a.x, y: a.y - top },
+              ],
+              "#ffd98a",
+            );
         }
       }
     }
@@ -437,6 +476,7 @@ export default function IsometricScene(props: Props) {
       selected = false,
     ) {
       const rig = new CharacterRig();
+      rig.tint = worldColor;
       objects.addChild(rig);
       rig.update(p, angle, look, name, phase, moving ? "walk" : "idle", selected);
       return rig;
@@ -448,9 +488,14 @@ export default function IsometricScene(props: Props) {
       for (const r of residents) r.rig = null;
       if (ride) ride.g = null;
       shopViews.length = 0;
+      exitViews.length = 0;
       furniture.length = 0;
+      furnitureLabels.length = 0;
       decorViews.length = 0;
       buildings.length = 0;
+      nightLights.clear();
+      // Re-light the new pieces on the very next frame (no untinted flash).
+      lightClock = 1;
       for (const layer of [ground, objects, actors])
         for (const child of layer.removeChildren())
           child.destroy({ children: true });
@@ -465,17 +510,20 @@ export default function IsometricScene(props: Props) {
             .ellipse(p.x + 8, p.y + 18, 290 + i * 5, 125 + i * 4)
             .fill({ color: "#725936", alpha: 0.024 });
         }
-        for (let x = 0; x < 10; x++)
-          for (let y = 0; y < 10; y++)
-            floor(
-              g,
-              x,
-              y,
-              1,
-              1,
-              ["#d8bb90", "#dfc49b", "#ddbf96", "#d4b48a"][(x * 3 + y * 7) % 4],
-            );
-        roomFloorArt(ground, angle);
+        // Each rental has its own walls and floor; the showroom keeps its own.
+        const theme = shopInterior
+          ? SHOWROOM_THEME
+          : homeTheme(current.current.player.home);
+        const hd = district(current.current.homeHood);
+        const windowView: WindowView = {
+          sky: lighting(currentHour()).sky,
+          stars: dayPhase(currentHour()) === "night",
+          sea: hd.bounds.y === 0 || hd.bounds.x + hd.bounds.w === CITY_W,
+          buildings: [...hd.places.map((p) => p.color), "#e6bc80", "#d9c9a8", "#c98a4b"],
+          ground: hd.ground[0],
+          palms: hd.trees.some(([, , palm]) => palm),
+        };
+        roomFloorArt(ground, angle, theme);
         // Back walls rotate with the camera; the front walls are cut away.
         const walls = [
           { x: 0, y: 0, w: 10, d: 0.15 },
@@ -491,18 +539,15 @@ export default function IsometricScene(props: Props) {
           )
           .slice(0, 2);
         back.forEach((w) => {
-          box(ground, w.x, w.y, w.w, w.d, 100, [
-            "#eee2c5",
-            "#e1d2af",
-            "#c6b696",
-          ]);
-          wallArt(ground, angle, w);
+          box(ground, w.x, w.y, w.w, w.d, 100, theme.wall);
+          wallArt(ground, angle, w, theme, windowView);
         });
         for (const rect of shopInterior
           ? SHOP_OBSTACLES
           : [
               { x: 0.4, y: 0.5, w: 2, d: 3 },
               { x: 7.5, y: 0.5, w: 1.5, d: 1.7 },
+              { x: 7.3, y: 2.45, w: 2.4, d: 0.8 },
               ...current.current.layout.map(footprint),
             ])
           contactShadow(ground, angle, rect);
@@ -557,6 +602,44 @@ export default function IsometricScene(props: Props) {
             shopViews.push({ id, view });
           }
         } else {
+          // Starter furniture lives inside the room's fixed corner zones, so it
+          // never blocks walking or decoration.
+          // Nightstand and lamp beside the bed.
+          box(objects, 2.45, 0.35, 0.5, 0.55, 17, ["#b98a5a", "#8a5f3a", "#a37446"]);
+          box(objects, 2.62, 0.52, 0.16, 0.16, 26, ["#d9c9a8", "#b8a888", "#c9b998"], 17);
+          box(objects, 2.52, 0.42, 0.36, 0.36, 36, ["#f4e1b0", "#e2c98f", "#ead39d"], 26);
+          // Kitchen counter with a gas burner and the attaya tea set.
+          box(objects, 7.3, 2.45, 2.4, 0.8, 30, ["#e2dccf", "#8a6a4a", "#a07a54"]);
+          box(objects, 7.45, 2.58, 0.7, 0.55, 33, ["#3a3a3a", "#262626", "#303030"], 30);
+          box(objects, 7.62, 2.7, 0.3, 0.3, 41, ["#3e7a5c", "#2c5a43", "#356a50"], 33);
+          for (const [i, x] of [8.5, 8.75, 9.0].entries())
+            box(objects, x, 2.75 + (i % 2) * 0.12, 0.12, 0.12, 36, ["#f3e6b0", "#d9c98a", "#e6d59d"], 30);
+          // A potted plant by the shower.
+          box(objects, 2.5, 9.4, 0.4, 0.4, 12, ["#b5653f", "#8a4a2c", "#a05735"]);
+          {
+            const p = project({ x: 2.7, y: 9.6 }, angle),
+              leaves = new Graphics();
+            leaves.zIndex = p.y + 1;
+            objects.addChild(leaves);
+            for (const [dx, dy, r, col] of [
+              [0, -26, 9, "#5f8a4f"],
+              [-7, -20, 7, "#7fa158"],
+              [7, -21, 7, "#4f7b45"],
+            ] as const)
+              leaves.circle(p.x + dx, p.y + dy, r).fill(col);
+          }
+          // The front door: tap it, or its label, to go out.
+          const doorWallVisible = back.some((w) => w.y > 9);
+          exitViews.push(doorArt(objects, angle, theme, !doorWallVisible));
+          {
+            const q = project({ x: 5, y: 9.4 }, angle),
+              tag = new Container();
+            tag.zIndex = 10000;
+            objects.addChild(tag);
+            tag.addChild(new Graphics().roundRect(q.x - 42, q.y - 8, 84, 22, 10).fill("#fff0cf"));
+            label(tag, "Sortie →", q.x, q.y + 3, 11);
+            exitViews.push(tag);
+          }
           box(objects, 0.4, 0.5, 2, 3, 16, ["#638e86", "#416c67", "#507b73"]);
           box(objects, 0.55, 0.65, 1.7, 0.8, 23, [
             "#fcf0d3",
@@ -633,6 +716,7 @@ export default function IsometricScene(props: Props) {
               .fill({ color: "#fff3d9", alpha: 0.95 });
             view.addChild(tag);
             label(view, object.name, p.x, p.y - 104, 10);
+            furnitureLabels.push({view, x: p.x, y: p.y - 104});
             furniture.push({ object, view });
           }
         }
@@ -814,7 +898,9 @@ export default function IsometricScene(props: Props) {
           .sort((a, b) => a.y - b.y)[0];
         label(
           ground,
-          shopInterior ? "MAISON & TERANGA" : "CHEZ TOI",
+          shopInterior
+            ? "MAISON & TERANGA"
+            : `CHEZ TOI · ${current.current.player.home.toUpperCase()}`,
           roomTop.x,
           roomTop.y - 115,
           16,
@@ -1146,6 +1232,43 @@ export default function IsometricScene(props: Props) {
           sg.rect(p.x - 24, p.y - 44, 48, 4).fill("#f2c230");
           label(sign, "CAR RAPIDE", p.x, p.y - 51, 8, "#ffffff");
         }
+        // Street lamps along the curbs; their light lives on the glow layer.
+        for (let x = 2; x < CITY_W - 2; x++)
+          for (let y = 2; y < CITY_H - 2; y++) {
+            if ((x * 7 + y * 13) % 29 !== 0) continue;
+            if (!canWalk(city, x, y) || city.road[y * CITY_W + x] || isBeach(x, y)) continue;
+            const curb = [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+            ].some(([dx, dy]) => city.road[(y + dy) * CITY_W + x + dx]);
+            if (!curb) continue;
+            const p = project({ x: x + 0.5, y: y + 0.5 }, angle),
+              post = new Graphics(),
+              halo = new Graphics();
+            post.zIndex = p.y;
+            objects.addChild(post);
+            post
+              .ellipse(p.x + 3, p.y + 2, 6, 2.5)
+              .fill({ color: "#3a3226", alpha: 0.2 })
+              .moveTo(p.x, p.y)
+              .lineTo(p.x, p.y - 48)
+              .stroke({ width: 2.5, color: "#4a4f4c" })
+              .moveTo(p.x, p.y - 48)
+              .lineTo(p.x + 7, p.y - 50)
+              .stroke({ width: 2, color: "#4a4f4c" });
+            post.roundRect(p.x + 4, p.y - 52, 8, 4, 2).fill("#f2e6b0");
+            // A pool of light on the pavement (under passers-by) and the bulb.
+            const pool = new Graphics();
+            pool.zIndex = p.y - 30;
+            objects.addChild(glowing(pool));
+            pool.ellipse(p.x + 6, p.y + 2, 36, 15).fill({ color: "#ffd27a", alpha: 0.35 });
+            halo.zIndex = p.y + 0.5;
+            objects.addChild(glowing(halo));
+            halo.circle(p.x + 8, p.y - 48, 16).fill({ color: "#ffe2a0", alpha: 0.25 });
+            halo.circle(p.x + 8, p.y - 49, 6).fill({ color: "#fff4c8", alpha: 0.95 });
+          }
         // Draw animated pieces once so their bounds are known, then register
         // every static piece for culling.
         for (const update of animated) update(phase);
@@ -1222,6 +1345,16 @@ export default function IsometricScene(props: Props) {
         facing = route.look;
         current.current.onDecorArrive(item);
       } else pendingDecor = { item, look: route.look };
+    }
+    function goExit() {
+      if (!interior || shopInterior || current.current.disabled) return;
+      pendingHome = null;
+      pendingDecor = null;
+      path = findPath(position.current, { x: 5, y: 9 }, true, obstacles());
+      follow = true;
+      if (path.length) pendingExit = true;
+      else if (Math.hypot(position.current.x - 5, position.current.y - 9) < 0.6)
+        current.current.onExit();
     }
     function goShop(id: string) {
       const stand = SHOP_STOPS[id];
@@ -1316,6 +1449,28 @@ export default function IsometricScene(props: Props) {
             return;
           }
         }
+        if (interior && !shopInterior) {
+          const target = unproject(screen, angle);
+          const onDoor =
+            target.y > 9.2 && target.x > 4.2 && target.x < 6;
+          const onTag = exitViews.some(({ children }) =>
+            children.some((child) => {
+              const b = child.getLocalBounds();
+              return (
+                screen.x >= b.minX &&
+                screen.x <= b.maxX &&
+                screen.y >= b.minY &&
+                screen.y <= b.maxY
+              );
+            }),
+          );
+          if (onDoor || onTag) {
+            goExit();
+            down = null;
+            return;
+          }
+        }
+        pendingExit = false;
         const clicked = interior
           ? furniture.find(({ view }) => {
               const b = view.getLocalBounds();
@@ -1447,6 +1602,8 @@ export default function IsometricScene(props: Props) {
             state.player.inventory.join(",") +
             JSON.stringify(state.layout) +
             JSON.stringify(state.player.homeLights) +
+            state.player.home +
+            dayPhase(currentHour()) +
             state.activeFurniture;
           if (state.editing !== previousEditing) {
             path = [];
@@ -1567,6 +1724,7 @@ export default function IsometricScene(props: Props) {
             if (ride.stage !== "walk") {
               if (!ride.g) {
                 ride.g = new Graphics();
+                ride.g.tint = worldColor;
                 objects.addChild(ride.g);
               }
               const speed = RIDE_SPEED[ride.plan.kind];
@@ -1648,6 +1806,19 @@ export default function IsometricScene(props: Props) {
               if (!r.path.length) r.wait = 1;
             }
           }
+          lightClock += dt;
+          if (lightClock >= 0.5) {
+            lightClock = 0;
+            const light = lighting(currentHour());
+            // Indoors the lights are on: the room only dims a little.
+            worldColor = worldTint(light, interior ? 0.35 : 1);
+            lightLevel = interior ? 0 : light.lights;
+            app.renderer.background.color = worldTint(light, 0.8);
+            for (const layer of [ground, objects])
+              for (const child of layer.children)
+                if (nightLights.has(child)) child.alpha = lightLevel;
+                else child.tint = worldColor;
+          }
           animClock += dt;
           if (animClock >= 1 / 30) {
             for (const update of animated) update(phase);
@@ -1672,6 +1843,10 @@ export default function IsometricScene(props: Props) {
             if (d <= step) {
               position.current = { ...t };
               path.shift();
+              if (!path.length && pendingExit) {
+                pendingExit = false;
+                state.onExit();
+              }
               if (!path.length && pendingShop) {
                 const id = pendingShop;
                 pendingShop = null;
@@ -1806,6 +1981,7 @@ export default function IsometricScene(props: Props) {
             report = 0;
             if (!playerActor) {
               playerActor = new CharacterRig();
+              playerActor.tint = worldColor;
               objects.addChild(playerActor);
             }
             const seat =
@@ -1845,6 +2021,16 @@ export default function IsometricScene(props: Props) {
               playerActor.zIndex += 40;
               playerActor.y -= 28;
             }
+            // Shift only the label group; furniture geometry and navigation stay put.
+            // Use the actual posed actor position so sitting/washing remain clear too.
+            for (const tag of furnitureLabels) {
+              const overlaps = Math.abs(tag.x - playerActor.x) < 78
+                && tag.y > playerActor.y - 120 && tag.y < playerActor.y + 22;
+              const target = overlaps
+                ? (tag.x < playerActor.x ? -1 : 1) * (82 - Math.abs(tag.x - playerActor.x))
+                : 0;
+              tag.view.x += (target - tag.view.x) * 0.45;
+            }
             state.onPosition(position.current);
             playerActor.visible = !(ride && ride.stage === "aboard");
             for (const r of residents) {
@@ -1858,6 +2044,7 @@ export default function IsometricScene(props: Props) {
               }
               if (!r.rig) {
                 r.rig = new CharacterRig();
+                r.rig.tint = worldColor;
                 objects.addChild(r.rig);
               }
               r.rig.visible = true;

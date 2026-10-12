@@ -10,6 +10,8 @@ import {
 } from "@/lib/home-layout";
 import { HomeEditor } from "./home-editor";
 import { FurnitureShopPanel } from "./furniture-shop-panel";
+import { ClothingShopPanel } from "./clothing-shop-panel";
+import { clothingQuote } from "@/lib/clothing-shop";
 import { furnitureQuote } from "@/lib/furniture-shop";
 import { AnimatePresence, motion } from "motion/react";
 import { levelFor, money, useGame } from "../game-provider";
@@ -42,6 +44,7 @@ import {
   type RidePlan,
 } from "@/lib/isometric-world";
 import { TravelMenu, type Trip } from "./travel-menu";
+import { currentHour, dayPhase, PHASE_LABEL } from "@/lib/daytime";
 const Scene = dynamic(() => import("./scene"), {
   ssr: false,
   loading: () => (
@@ -378,6 +381,9 @@ export function LifeWorld() {
   };
   const navigate = (p: Place) =>
     walkTo({ key: p.id, label: p.name, sub: p.role, target: entrance(p), place: p });
+  // Real device time drives the day/night cycle (see lib/daytime).
+  const hour = currentHour(new Date(now));
+  const clockLabel = `${PHASE_LABEL[dayPhase(hour)]} ${String(Math.floor(hour)).padStart(2, "0")}:${String(Math.floor((hour % 1) * 60)).padStart(2, "0")}`;
   const peers = onlinePlayers.filter(
     (p) =>
       p.id !== supabaseId &&
@@ -386,6 +392,7 @@ export function LifeWorld() {
   );
   const appearance = {
     skinTone: player.skinTone,
+    outfit: player.outfit,
     outfitColor: player.outfitColor,
     hairStyle: player.hairStyle,
     hairColor: player.hairColor,
@@ -446,6 +453,7 @@ export function LifeWorld() {
             );
           }
         }}
+        onExit={() => changeSpace(false)}
         onBlocked={() => {
           setDestination(null);
           notify(
@@ -519,14 +527,14 @@ export function LifeWorld() {
           ◉ {money(player.balance)}
         </Link>
       </header>
-      <div className="pointer-events-none absolute left-3 top-24 z-10 rounded-full border border-white/40 bg-[#fff8e7]/90 px-4 py-2 text-xs font-bold text-[#5f573f] shadow-sm">
-        ☀ {area}
+      <div className="pointer-events-none absolute left-3 right-3 top-24 z-10 truncate rounded-full border border-white/40 bg-[#fff8e7]/90 px-4 py-2 text-xs font-bold text-[#5f573f] shadow-sm sm:right-auto">
+        {clockLabel} · {area}
       </div>
       {/* Always mounted so SENELEC cuts can strike during normal play. */}
       <div className="absolute left-3 top-36 z-20">
         <CulturalEventsHud />
       </div>
-      <div className="absolute right-3 top-24 z-20 flex gap-1 rounded-2xl border border-white/30 bg-[#3f4538]/90 p-1 shadow-lg">
+      <div className="absolute right-3 top-36 z-20 flex gap-1 rounded-2xl border border-white/30 bg-[#3f4538]/90 p-1 shadow-lg sm:top-24">
         <button
           aria-label="Tourner la caméra à gauche"
           className="h-10 w-10 text-xl"
@@ -718,6 +726,32 @@ export function LifeWorld() {
                   {player.inventory.length} objets possédés
                 </p>
               </>
+            ) : place?.kind === "fashion" ? (
+              <>
+              <ClothingShopPanel
+                key={place.id}
+                appearance={appearance}
+                inventory={player.inventory}
+                balance={player.balance}
+                seller={place.seller || "Awa"}
+                onLeave={() => setPlace(null)}
+                onEquip={(id) => {
+                  const current = latest.current.player;
+                  const quote = clothingQuote(id, current.inventory, current.balance);
+                  if (!quote.ok) { notify(quote.reason); return; }
+                  const look = { outfit: quote.item.outfit, outfitColor: quote.item.outfitColor };
+                  if (quote.owned) {
+                    update(look);
+                    notify(`Tu portes la tenue ${quote.item.name}.`);
+                  } else buy(id, quote.cost, look);
+                }}
+              />
+              <button className={button + " mt-3 w-full"} disabled={!!activity}
+                onClick={() => start("work", `Donner un coup de main à ${place.seller}`)}>
+                Travailler · +{money(getJobSalary(player.job))} · 8 s
+              </button>
+              <div className="mt-4"><VoiceRoom location={hoodName} peopleHere={peers.length + 1} /></div>
+              </>
             ) : shop && place?.kind === "furniture" ? (
               <FurnitureShopPanel
                 selection={shopSelection}
@@ -837,24 +871,6 @@ export function LifeWorld() {
                             {place.offer ?? "☕ Café Touba & fataya"} · 1 500 VCFA · 5 s
                           </button>
                         )}
-                        {place.kind === "fashion" &&
-                          ["#ca744a", "#4b8f82", "#cfad56"].map((color, i) => (
-                            <button
-                              key={color}
-                              className={button}
-                              onClick={() =>
-                                buy(`iso-outfit-${i}`, 5000, {
-                                  outfitColor: color,
-                                })
-                              }
-                            >
-                              <span style={{ color }}>●</span> Tenue{" "}
-                              {["terracotta", "teranga", "soleil"][i]} ·{" "}
-                              {player.inventory.includes(`iso-outfit-${i}`)
-                                ? "Possédée"
-                                : "5 000 VCFA"}
-                            </button>
-                          ))}
                         {place.kind === "furniture" && (
                           <button
                             className={
