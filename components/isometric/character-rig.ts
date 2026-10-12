@@ -7,6 +7,8 @@ import { AFRO_CURLS, BRAID_OFFSETS, LOC_OFFSETS, HAIR_RIDGES } from "@/lib/chara
 
 export type CharacterPose =
   "idle" | "walk" | "sleep" | "eat" | "wash" | "sit" | "dine";
+/** Social gestures layered on top of any pose. */
+export type CharacterGesture = "none" | "wave" | "phone";
 
 // Geometry mirrors components/avatar/avatar.tsx (viewBox 100×170) scaled by
 // S and anchored at the feet, so the in-world figure is a mini version of the
@@ -20,12 +22,18 @@ const DREADS = LOC_OFFSETS;
 // A retained rig: geometry is redrawn without recreating containers or text every frame.
 export class CharacterRig extends Container {
   private body = new Container();
+  // Back hair, body and head are separate so the head can tilt on its own.
+  private hairBack = new Graphics();
   private ink = new Graphics();
+  private headInk = new Graphics();
   private shadow = new Graphics();
   private lastTime = 0;
   private seatedBlend = 0;
   private walkingBlend = 0;
   private gaitPhase = 0;
+  private waveBlend = 0;
+  private phoneBlend = 0;
+  private wavePhase = 0;
   private caption = new Text({
     text: "",
     style: {
@@ -38,7 +46,7 @@ export class CharacterRig extends Container {
   constructor() {
     super();
     this.addChild(this.shadow, this.body, this.caption);
-    this.body.addChild(this.ink);
+    this.body.addChild(this.hairBack, this.ink, this.headInk);
     this.caption.anchor.set(0.5);
   }
   update(
@@ -50,6 +58,7 @@ export class CharacterRig extends Container {
     pose: CharacterPose,
     selected = false,
     facing: Point = { x: 0, y: 1 },
+    gesture: CharacterGesture = "none",
   ) {
     const dt = this.lastTime
       ? Math.min(0.1, Math.max(0, time - this.lastTime))
@@ -62,6 +71,13 @@ export class CharacterRig extends Container {
       eating = pose === "eat" || pose === "dine";
     this.seatedBlend +=
       ((seated ? 1 : 0) - this.seatedBlend) * Math.min(1, dt * 12);
+    // Gestures ease in and out; a quick wave, a slower reach for the phone.
+    const sleeping = pose === "sleep";
+    this.waveBlend += ((gesture === "wave" && !sleeping ? 1 : 0) - this.waveBlend) * Math.min(1, dt * 14);
+    this.phoneBlend += ((gesture === "phone" && !sleeping ? 1 : 0) - this.phoneBlend) * Math.min(1, dt * 6);
+    this.wavePhase += dt * 16 * this.waveBlend;
+    const waving = this.waveBlend >= this.phoneBlend;
+    const gestureAmount = waving ? this.waveBlend : this.phoneBlend;
     const q = project(p, angle);
     this.position.set(q.x, q.y);
     this.zIndex = q.y + 1;
@@ -88,8 +104,17 @@ export class CharacterRig extends Container {
       stride = Math.sin(this.gaitPhase) * 6 * this.walkingBlend;
     const bob = -Math.abs(Math.sin(this.gaitPhase)) * 1.4 * this.walkingBlend
       + Math.sin(time * 2) * 0.45 * (1 - this.walkingBlend);
-    const g = this.ink;
+    let g = this.ink;
     g.clear();
+    this.hairBack.clear();
+    this.headInk.clear();
+    // Looking down at the phone: the head dips and tips forward at the neck.
+    const neckY = ay(64);
+    for (const layer of [this.hairBack, this.headInk]) {
+      layer.pivot.set(0, neckY);
+      layer.position.set(0, neckY + this.phoneBlend * 2.4);
+      layer.rotation = this.phoneBlend * 0.1 * (side ? sign : 1);
+    }
     this.body.position.set(0, bob);
     this.body.rotation = walk
       ? Math.sin(this.gaitPhase) * 0.018 * this.walkingBlend
@@ -134,10 +159,11 @@ export class CharacterRig extends Container {
       headRy = 24 * S;
 
     if (style === "afro") {
-      g.ellipse(0, ay(30), 32 * S, 30 * S).fill(hair);
+      const h = this.hairBack;
+      h.ellipse(0, ay(30), 32 * S, 30 * S).fill(hair);
       for (const c of AFRO_CURLS) {
-        g.circle(ax(c.x), ay(c.y), c.r * S).fill(hair).stroke({color: "#241d1a", width: S});
-        g.moveTo(ax(c.x - 3), ay(c.y - 2)).quadraticCurveTo(ax(c.x), ay(c.y - 6), ax(c.x + 3), ay(c.y - 2)).stroke({color: "#ffffff", alpha: 0.16, width: S});
+        h.circle(ax(c.x), ay(c.y), c.r * S).fill(hair).stroke({color: "#241d1a", width: S});
+        h.moveTo(ax(c.x - 3), ay(c.y - 2)).quadraticCurveTo(ax(c.x), ay(c.y - 6), ax(c.x + 3), ay(c.y - 2)).stroke({color: "#ffffff", alpha: 0.16, width: S});
       }
     }
 
@@ -145,7 +171,7 @@ export class CharacterRig extends Container {
     this.body.position.y += 14 * seat;
     const sip = (Math.sin(time * 3.5) + 1) / 2;
     const handX = ax(60 + sign * 7), handY = ay(100 - sip * 25);
-    for (const shape of characterBody({skin, cloth: shirt, outfit, back, stride: stride / S, seat, facing: sign, eating, sip, build})) {
+    for (const shape of characterBody({skin, cloth: shirt, outfit, back, stride: stride / S, seat, facing: sign, eating, sip, build, gesture: gestureAmount > 0.01 ? (waving ? "wave" : "phone") : "none", gestureAmount, wavePhase: this.wavePhase})) {
       for (const c of shape.commands) {
         if (c[0] === "M") g.moveTo(ax(c[1]), ay(c[2]));
         else if (c[0] === "L") g.lineTo(ax(c[1]), ay(c[2]));
@@ -158,8 +184,14 @@ export class CharacterRig extends Container {
     if (accessory === "chain" && !back)
       g.moveTo(ax(40), ay(79)).quadraticCurveTo(0, ay(94), ax(60), ay(79))
         .stroke({color: "#e4c889", width: 1.6 * S});
+    if (this.phoneBlend > 0.5 && !back) {
+      // A small phone between the hands, its screen glowing.
+      g.roundRect(ax(46.5), ay(87), 7 * S * 1.7, 11 * S * 1.7, 1.6).fill("#1f2326").stroke({ color: "#0d0f10", width: 0.6 });
+      g.roundRect(ax(47.6), ay(85.6), 5 * S * 1.7, 8 * S * 1.7, 1).fill({ color: "#8fd8ec", alpha: 0.9 });
+    }
 
     // Head.
+    g = this.headInk;
     for (const x of [-headRx, headRx])
       g.ellipse(x, ay(40), 2.4, 4.1).fill(skin).stroke({ color: "#38251f", width: 0.7 });
     g.moveTo(ax(22), ay(31))

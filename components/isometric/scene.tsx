@@ -40,6 +40,13 @@ import type { OnlinePlayer } from "@/lib/multiplayer";
 import { CharacterRig, type CharacterPose } from "./character-rig";
 import { lookFor, spawnResidents, type Resident } from "@/lib/residents";
 import { engine, footstep, honk } from "@/lib/sound";
+import {
+  coinCount,
+  idleGesture,
+  pickGreeting,
+  WAVE_REPLY_DELAY,
+  WAVE_SECONDS,
+} from "@/lib/social";
 import { HOME_OBJECTS, homeObject, type HomeObject } from "@/lib/home-objects";
 import {
   SHOP_DISPLAYS,
@@ -182,10 +189,27 @@ export default function IsometricScene(props: Props) {
       fade: number;
     } | null = null;
     let rideId = -1;
+    // Social life: waves between neighbours, the idle phone, money bursts.
+    let idleTime = 0,
+      playerWaveUntil = -1,
+      lastBalance: number | null = null;
+    const lastGreeted = new Map<string, number>();
+    const npcWaves = new Map<string, { start: number; end: number }>();
+    // Shopkeepers are redrawn every tick so they can wave back.
+    const sellers: { id: string; rig: CharacterRig; p: Point; look: Partial<Player>; name: string }[] = [];
+    // Floating coins and "+N VCFA" labels, above everything else.
+    const fx = new Container();
+    fx.eventMode = "none";
+    const bursts: {
+      view: Container;
+      age: number;
+      coins: { g: Graphics; vx: number; vy: number }[];
+    }[] = [];
     let previousEditing = false;
     const preview = new Graphics();
     preview.eventMode = "none";
     world.addChild(preview);
+    world.addChild(fx);
     // Time of day: every piece of the world is multiplied by the current light
     // colour, except night lights (lamps, lit windows), which fade in instead.
     // Those stay ordinary depth-sorted objects, so buildings and people in
@@ -468,6 +492,37 @@ export default function IsometricScene(props: Props) {
         }
       }
     }
+    /** Gold coins and the amount, rising and fading from `at`. */
+    function burst(amount: number, at: Point) {
+      const view = new Container();
+      view.position.set(at.x, at.y - 100);
+      fx.addChild(view);
+      const text = new Text({
+        text: `+${amount.toLocaleString("fr-FR")} VCFA`,
+        style: {
+          fontFamily: "Arial",
+          fontSize: 15,
+          fontWeight: "800",
+          fill: "#ffd34d",
+          stroke: { color: "#5a3b12", width: 3 },
+        },
+      });
+      text.anchor.set(0.5);
+      view.addChild(text);
+      const coins = [];
+      for (let i = 0; i < coinCount(amount); i++) {
+        const g = new Graphics()
+          .circle(0, 0, 5.5)
+          .fill("#f2c230")
+          .stroke({ color: "#a8770e", width: 1.2 })
+          .ellipse(-1.5, -1.8, 2, 1.3)
+          .fill({ color: "#fff6c8", alpha: 0.85 });
+        g.position.set((Math.random() - 0.5) * 16, 30);
+        view.addChild(g);
+        coins.push({ g, vx: (Math.random() - 0.5) * 60, vy: -90 - Math.random() * 60 });
+      }
+      bursts.push({ view, age: 0, coins });
+    }
     function person(
       p: Point,
       look: Partial<Player>,
@@ -483,6 +538,7 @@ export default function IsometricScene(props: Props) {
     }
     function rebuild() {
       animated.length = 0;
+      sellers.length = 0;
       cullables.length = 0;
       pinned.clear();
       for (const r of residents) r.rig = null;
@@ -1197,13 +1253,22 @@ export default function IsometricScene(props: Props) {
           c.on("pointertap", () => goTo(place));
           if (place.seller) {
             const e = entrance(place);
+            const sellerLook = { ...lookFor(place.seller), outfitColor: place.color },
+              sellerSpot = { x: e.x + 1, y: e.y };
             const npc = person(
-              { x: e.x + 1, y: e.y },
+              sellerSpot,
               // Shopkeepers wear their shop colour; the rest of the look is stable per name.
-              { ...lookFor(place.seller), outfitColor: place.color },
+              sellerLook,
               place.seller + " · vendeur",
               false,
             );
+            sellers.push({
+              id: "s:" + place.id,
+              rig: npc,
+              p: sellerSpot,
+              look: sellerLook,
+              name: place.seller + " · vendeur",
+            });
             npc.eventMode = "static";
             npc.cursor = "pointer";
             npc.on("pointertap", () => goTo(place));
@@ -1825,6 +1890,54 @@ export default function IsometricScene(props: Props) {
             animClock = 0;
           }
           const walking = path.length && (!state.disabled || !!ride);
+          // Standing still long enough brings out the phone.
+          if (walking || ride || state.pose !== "idle") idleTime = 0;
+          else idleTime += dt;
+          // Passing a neighbour: wave, and they wave back a beat later.
+          if (walking && !interior && !ride) {
+            const greet = pickGreeting(
+              position.current,
+              [
+                ...residents.map((r) => ({ id: "r:" + r.name, position: r.position })),
+                ...sellers.map((sl) => ({ id: sl.id, position: sl.p })),
+              ],
+              lastGreeted,
+              phase,
+            );
+            if (greet) {
+              lastGreeted.set(greet, phase);
+              playerWaveUntil = phase + WAVE_SECONDS;
+              npcWaves.set(greet, {
+                start: phase + WAVE_REPLY_DELAY,
+                end: phase + WAVE_REPLY_DELAY + WAVE_SECONDS,
+              });
+            }
+          }
+          // Money earned: coins and the amount float up from the character.
+          const balance = state.player.balance;
+          if (lastBalance !== null && balance > lastBalance) {
+            const at = playerActor
+              ? { x: playerActor.x, y: playerActor.y }
+              : project(position.current, angle);
+            burst(balance - lastBalance, at);
+          }
+          lastBalance = balance;
+          for (let i = bursts.length - 1; i >= 0; i--) {
+            const b = bursts[i];
+            b.age += dt;
+            const life = b.age / 1.6;
+            b.view.alpha = Math.max(0, 1 - life * life);
+            b.view.children[0].y -= dt * 34;
+            for (const c of b.coins) {
+              c.g.x += c.vx * dt;
+              c.g.y += c.vy * dt;
+              c.vy += 40 * dt;
+            }
+            if (b.age >= 1.6) {
+              b.view.destroy({ children: true });
+              bursts.splice(i, 1);
+            }
+          }
           if (walking) {
             stepClock += dt;
             if (stepClock >= 0.3) {
@@ -2016,6 +2129,7 @@ export default function IsometricScene(props: Props) {
                     { x: -1, y: 0 },
                   ][seat.rotation]
                 : facing,
+              phase < playerWaveUntil ? "wave" : idleGesture(idleTime),
             );
             if (seat && state.pose === "sit") {
               playerActor.zIndex += 40;
@@ -2048,6 +2162,8 @@ export default function IsometricScene(props: Props) {
                 objects.addChild(r.rig);
               }
               r.rig.visible = true;
+              const wave = npcWaves.get("r:" + r.name);
+              const waving = !!wave && phase >= wave.start && phase < wave.end;
               r.rig.update(
                 r.position,
                 angle,
@@ -2056,7 +2172,28 @@ export default function IsometricScene(props: Props) {
                 phase,
                 r.path.length ? "walk" : "idle",
                 false,
-                r.facing,
+                waving
+                  ? { x: position.current.x - r.position.x, y: position.current.y - r.position.y }
+                  : r.facing,
+                waving ? "wave" : "none",
+              );
+            }
+            for (const sl of sellers) {
+              if (!sl.rig.visible) continue;
+              const wave = npcWaves.get(sl.id);
+              const waving = !!wave && phase >= wave.start && phase < wave.end;
+              sl.rig.update(
+                sl.p,
+                angle,
+                sl.look,
+                sl.name,
+                phase,
+                "idle",
+                false,
+                waving
+                  ? { x: position.current.x - sl.p.x, y: position.current.y - sl.p.y }
+                  : { x: 0, y: 1 },
+                waving ? "wave" : "none",
               );
             }
             peerActors.splice(0).forEach((p) => p.destroy({ children: true }));

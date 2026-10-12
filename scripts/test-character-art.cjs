@@ -3,7 +3,7 @@ const ts = require('typescript');
 const assert = require('node:assert/strict');
 const vector = () => ({set(...args) { assert.ok(args.every(Number.isFinite)); }});
 class Container {
-  position = vector(); scale = vector(); children = [];
+  position = vector(); scale = vector(); pivot = vector(); children = [];
   addChild(...children) { this.children.push(...children); }
 }
 class Text extends Container { anchor = vector(); }

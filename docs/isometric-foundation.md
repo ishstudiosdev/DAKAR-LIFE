@@ -15,6 +15,11 @@ The `/game` route runs a PixiJS isometric world after character creation. Outdoo
 | `lib/sound.ts` | Synthesized Web Audio: footsteps, coins, ambience, horn, engine |
 | `lib/home-layout.ts`, `lib/home-objects.ts`, `components/isometric/home-art.ts`, `home-editor.tsx` | Home interior, furniture placement and decoration |
 | `lib/furniture-shop.ts`, `components/isometric/furniture-shop-panel.tsx` | Moussa's showroom |
+| `lib/home-theme.ts` | Interior looks per rental, and the window view |
+| `lib/daytime.ts` | Day/night lighting from the device clock |
+| `lib/clothing-shop.ts`, `components/isometric/clothing-shop-panel.tsx` | Ndeye's outfits and fitting room |
+| `lib/character-body.ts`, `lib/character-face.ts`, `lib/character-hair.ts` | Shared character drawing for the avatar and the in-world rig |
+| `lib/social.ts` | Wave, phone and money-burst timing rules |
 
 ## The connected city
 
@@ -81,21 +86,91 @@ Speeds come from `WALK_SPEED` and `RIDE_SPEED` (tiles per second). Fares are cha
 ## Life in the city
 
 - **Residents:** 3–5 per district (about 25 citywide), each with a unique Senegalese name and a random look from the character-creation palettes. They stroll to nearby open tiles and keep living while the player is indoors. They are local NPCs, not network players, and are never counted as "online".
-- **Shopkeepers:** stand at their shop's door, wear the shop's colour, and keep a stable look derived from their name (`lookFor`).
-- **Character rig:** a scaled copy of the SVG avatar in `components/avatar/avatar.tsx`, covering skin tone, hair style and colour, eyes, outfit type and colour, accessories, build and height. Poses: idle, walk, sit, sleep, eat, wash, with front, side and back views.
+- **Shopkeepers:** stand at their shop's door, wear the shop's colour, and keep a stable look derived from their name (`lookFor`). They are redrawn every tick so they can respond to the player.
+- **Character art:** one shared vector drawing (`lib/character-body.ts`, `character-face.ts`, `character-hair.ts`) is used by both the creation avatar (`components/avatar/avatar.tsx`, SVG) and the in-world rig (`character-rig.ts`, Pixi), so the two always match. It covers skin tone, hair style and colour, eyes, outfit type and colour, accessories, build and height. Poses: idle, walk, sit, sleep, eat, wash, with front, side and back views; the rig blends smoothly between them.
 - **Sound** (all synthesized, no files): footsteps while walking, a coin chime on every VCFA gain, and per-district ambience (Sandaga crowd and vendor calls, Almadies surf, Yoff birds and waves, Plateau traffic, Grand Théâtre sabar drums, Centre Ville fountain and birds). It switches as you walk between districts and is silent indoors. Audio unlocks on the first tap, and the 🔊 button mutes.
+
+### Social animations
+
+Gestures are layered on top of any pose. `characterBody({ gesture, gestureAmount, wavePhase })` moves the arms, and the rig eases each gesture in and out. The timing rules are pure functions in `lib/social.ts`.
+
+- **Wave:** while the player walks, the nearest resident or shopkeeper within 3 tiles (`GREET_RADIUS`) who hasn't been greeted in the last 25 s gets a 1-second wave. They turn toward the player and wave back a quarter-second later.
+- **Phone:** after 10 s standing still (`PHONE_AFTER`), the player takes out a phone, holds it at the chest and dips their head to look at it. After 30 s more (`PHONE_FOR`) it goes away, and the cycle repeats. Walking or any activity resets the timer. Sleeping characters never gesture.
+- **Money:** whenever the balance rises, gold coins burst up from the character with the amount (`+7 200 VCFA`) floating above, fading over 1.6 s. Because it watches the balance, every income source triggers it. It is drawn above the day/night tint, so it reads clearly at night.
 
 ## Interiors
 
-**Home.** The 10 × 10 room has a fixed bed, fridge and shower, each with an approach point and a timed activity: rest, snack (500 VCFA), shower. Moussa's decor (sofa, table, potted palm, woven lamp) is placed, moved, rotated and stored through Aménager. The validation and save rules are in `lib/home-layout.ts`, and the lamp state is in `player.homeLights`. Decorative artwork lives in `home-art.ts` and follows the two visible walls at every camera angle.
+### The player's home
 
-**Moussa's showroom** (Maison & Teranga, Almadies). This is a separate interior: the character walks to a display to see its details, and purchases go to the inventory. Leaving returns you to the storefront in the city.
+The 10 × 10 room has a fixed bed, fridge and shower, each with an approach point and a timed activity: rest, snack (500 VCFA), shower. Moussa's decor (sofa, table, potted palm, woven lamp) is placed, moved, rotated and stored through Aménager. The validation and save rules are in `lib/home-layout.ts`, and the lamp state is in `player.homeLights`.
+
+**Themes by rental** (`lib/home-theme.ts`, keyed by `player.home`):
+
+| Home | Walls | Floor | Extras |
+|---|---|---|---|
+| Chambre de bonne | Plain white | Cement with cracks and trowel marks | Woven straw *natte*, wall prints |
+| Chambre en colocation | Pale blue | Grey-white tiles | *Natte* |
+| Studio | Warm beige | Terracotta tiles | Patterned rug |
+| Appartement | Sage | Wooden planks | Rug, wall TV |
+| Villa | Cream with a gold wainscot rail | Marble slabs with veining | Rug, wall TV |
+
+The room rebuilds when the rental changes, and the title reads *CHEZ TOI · <home type>*.
+
+**Starter furniture** sits inside the room's fixed corner zones, so it never blocks walking or decoration:
+- a nightstand with a lamp beside the bed;
+- a kitchen counter with a gas burner and an attaya tea set;
+- a potted plant by the shower;
+- on the walls, a bookshelf with a radio, a wall clock, a calendar and coat hooks.
+
+**Window:** looks out on the player's own district: its building colours, palms, and the sea for coastal districts. The sky follows the time of day, with stars at night.
+
+**Front door:** on the y = 10 wall, faded when the camera cuts that wall away. Tap the door or its *Sortie →* tag, and the character walks to it and steps out into the city.
+
+All interior art lives in `components/isometric/home-art.ts`. It is retained geometry rebuilt only with the room or camera, and follows the two visible walls at every angle.
+
+### Moussa's showroom
+
+Maison & Teranga, in Almadies, is a separate interior. The character walks to a display to see its details, and purchases go to the inventory. Leaving returns you to the storefront in the city. It keeps its own warm stone theme (`SHOWROOM_THEME`).
+
+## Clothing shop
+
+Ndeye's Atelier, in Sandaga (`lib/clothing-shop.ts`, `components/isometric/clothing-shop-panel.tsx`), sells four outfits from 5 000 to 8 500 VCFA: *Terracotta* (streetwear), *Teranga* (boubou), *Soleil* (sport) and *Plateau* (business).
+
+- *Entrer dans la cabine* opens a fitting room with a mirror preview of the player's own avatar in the selected outfit. Previewing never charges.
+- Buying adds the outfit to the wardrobe (inventory) and puts it on. An outfit already owned can be worn again for free, and outfits bought before the shop existed still count as owned.
+- `clothingQuote()` checks affordability and ownership; `test-clothing-shop.cjs` covers it.
+
+## Day and night
+
+`lib/daytime.ts` turns the device's real local time into lighting. Keyframes are blended, so the light shifts gradually around each change.
+
+| Phase | Hours | Look |
+|---|---|---|
+| Morning | 6:00–12:00 | Warm yellow sunlight |
+| Afternoon | 12:00–18:00 | Bright, almost untinted |
+| Evening | 18:00–21:00 | Golden-hour orange; lamps and windows start to light |
+| Night | 21:00–6:00 | Deep blue; street lamps and about two-thirds of building windows glow |
+
+- **How it's drawn:** every world piece is colour-multiplied by `worldTint()`. Night lights (lamp bulbs, pools of lamplight, lit window panes) are ordinary depth-sorted objects that are not darkened but fade in with the light level, so buildings and people in front of them still hide them correctly.
+- **Interiors** dim only a little, because the indoor lights are on.
+- **Street lamps** stand along the curbs across the city.
+- **HUD:** the location pill shows the phase and time, for example *🌙 Nuit 22:00 · Sandaga*.
+- **Preview any hour** with `?heure=21` in the URL, for example `/game?heure=19.5`.
 
 ## Saves and multiplayer
 
-- Inventory, home layout, lights, balance, needs, job and `neighborhood` persist in `localStorage` (`dakarlife-player`, `dakarlife-character-v3`). Position resets to inside the home on load.
+- Inventory, home layout, lights, balance, needs, job, outfit and `neighborhood` persist in `localStorage` (`dakarlife-player`, `dakarlife-character-v3`). Position resets to inside the home on load.
 - When Supabase is configured, outdoor presence uses the single space `dakar-city-v1` with city tile coordinates. The showroom uses `shop:maison-teranga-v1`, and each home is `home:<player id>`. `player.location` follows the district you are standing in, so chat rooms and voice rooms are per district.
 - The economy is still client-side demo behavior. See the deployment notes before enabling real money.
+
+## Build setup
+
+`next.config.ts` exports a function of the Next.js phase:
+
+- `npm run dev` writes to **`.next-dev/`** (`PHASE_DEVELOPMENT_SERVER`).
+- `npm run build` and `npm run start` use **`.next/`**.
+
+So a production build can run while the dev server is up without breaking it. Before this split, both shared `.next`, and a build would leave the running dev server serving missing CSS. Both folders are git-ignored, and `tsconfig.json` includes the generated route types from both.
 
 ## Validation
 
@@ -103,18 +178,22 @@ Speeds come from `WALK_SPEED` and `RIDE_SPEED` (tiles per second). Fares are cha
 node scripts/test-isometric.cjs       # city connectivity, roads, coastline, ride plans, rooms
 node scripts/test-furniture-shop.cjs  # showroom routes, quotes, purchases, route home
 node scripts/test-home-layout.cjs     # furniture placement, rotation, access, save migration
-node scripts/test-home-art.cjs        # home art geometry across camera/furniture rotations
+node scripts/test-home-art.cjs        # every home theme, walls, door, across camera/furniture rotations
 node scripts/test-residents.cjs       # resident counts, names, spawns, looks
 node scripts/test-rent.cjs            # daily rent rules
+node scripts/test-daytime.cjs         # day phases, colours, smooth transitions
+node scripts/test-clothing-shop.cjs   # outfit catalogue, affordability, ownership
+node scripts/test-character-art.cjs   # 560 character combinations, pose transitions
+node scripts/test-gestures.cjs        # wave and phone gestures, easing, none while asleep
+node scripts/test-social.cjs          # greeting radius and cooldown, phone timing, coin counts
 npm run build                         # production compile and type check
 ```
-
-Stop the dev server before `npm run build` (both use `.next`).
 
 ## Known limits and next steps
 
 - **Art:** all art is procedural; an illustrated asset pass is still to come. The rounded coast corner shows tile steps.
 - **Map edges:** the west and south edges simply end at the background.
 - **Vehicles:** they don't collide with each other or with pedestrians, and the car rapide doesn't wait at stops for other passengers.
+- **Gestures:** remote players (network peers) don't show gestures yet.
 - **Mobile performance:** measured on desktop only; test on low-end Android before launch.
 - **Voice:** room-based per district, with no distance attenuation.

@@ -1,8 +1,10 @@
 /** Shared vector anatomy, in portrait coordinates. Both renderers use this rig. */
 export type BodyCommand = ["M" | "L", number, number] | ["Q", number, number, number, number] | ["Z"];
 export type BodyShape = { commands: BodyCommand[]; fill: string; stroke: string; width: number; alpha: number };
-export function characterBody({skin, cloth, outfit = "streetwear", back = false, stride = 0, seat = 0, facing = 1, eating = false, sip = 0, build = 1}: {
+export function characterBody({skin, cloth, outfit = "streetwear", back = false, stride = 0, seat = 0, facing = 1, eating = false, sip = 0, build = 1, gesture = "none", gestureAmount = 0, wavePhase = 0}: {
   skin: string; cloth: string; outfit?: string; back?: boolean; stride?: number; seat?: number; facing?: number; eating?: boolean; sip?: number; build?: number;
+  /** A social gesture layered on any pose: a raised waving hand, or both hands holding a phone at the chest. */
+  gesture?: "none" | "wave" | "phone"; gestureAmount?: number; wavePhase?: number;
 }): BodyShape[] {
   const shapes: BodyShape[] = [];
   const ink = "#342d2a", trousers = outfit === "business" ? "#30343e" : outfit === "sport" ? "#253d39" : "#42546a";
@@ -36,13 +38,29 @@ export function characterBody({skin, cloth, outfit = "streetwear", back = false,
     add([["M",x-3,y-3],["L",x+3,y-3],["L",x+4,y+3],["Q",x+3,y+9,x+1,y+8],["L",x-2,y+7],["Q",x-4,y+6,x-4,y+1],["L",x-6*side,y+3],["Q",x-8*side,y+2,x-4*side,y-2],["Z"]],skin,ink,0.8);
     for (const dx of [-1,1]) line(x+dx,y+3,x+dx,y+6,ink,0.55,0.55);
   };
+  const g = Math.max(0, Math.min(1, gestureAmount));
+  const mixTo = (from: number, to: number) => from + (to - from) * g;
+  const waving = gesture === "wave" && g > 0, phone = gesture === "phone" && g > 0;
   const arm = (side:number) => {
     const shoulder = 50 + side * 16 * build;
     const raised = eating && side === 1;
-    const wristX = raised ? 60 + facing * 7 : 50 + side * 24 * build + facing * seat * 10;
+    let wristX = raised ? 60 + facing * 7 : 50 + side * 24 * build + facing * seat * 10;
     // Arms counter-swing against the same-side foot rather than marching in sync.
-    const wristY = raised ? 98 - sip * 25 : 114 - stride * side * 0.65;
-    const elbowX = 50 + side * 26 * build, elbowY = raised ? 100 : 96 - stride * side * 0.25;
+    let wristY = raised ? 98 - sip * 25 : 114 - stride * side * 0.65;
+    let elbowX = 50 + side * 26 * build, elbowY = raised ? 100 : 96 - stride * side * 0.25;
+    if (waving && side === 1 && !raised) {
+      // Forearm up beside the head, the hand swinging side to side.
+      wristX = mixTo(wristX, 74 + Math.sin(wavePhase) * 6);
+      wristY = mixTo(wristY, 42);
+      elbowX = mixTo(elbowX, 72);
+      elbowY = mixTo(elbowY, 70);
+    }
+    if (phone) {
+      // Both hands meet in front of the chest, holding the phone.
+      wristX = mixTo(wristX, 50 + side * 5);
+      wristY = mixTo(wristY, 94);
+      elbowY = mixTo(elbowY, 98);
+    }
     const longSleeve = outfit === "business" || outfit === "boubou";
     add([["M",shoulder-side*4,76],["Q",elbowX-side*4,84,elbowX-side*4,elbowY],["L",wristX-side*3,wristY],["L",wristX+side*3,wristY],["Q",elbowX+side*5,elbowY+2,elbowX+side*4,elbowY-2],["Q",elbowX+side*5,81,shoulder+side*4,74],["Z"]],longSleeve ? cloth : skin);
     if (!longSleeve) add([["M",shoulder-side*5,75],["L",shoulder+side*4,75],["Q",elbowX+side*3,79,elbowX+side*5,87],["L",elbowX-side*4,89],["L",shoulder-side*5,84],["Z"]],cloth);
@@ -50,7 +68,8 @@ export function characterBody({skin, cloth, outfit = "streetwear", back = false,
     if (longSleeve) line(wristX-3,wristY-3,wristX+3,wristY-3,"#fff5df",1,0.5);
     hand(wristX,wristY+2,side);
   };
-  arm(-1); if (!eating) arm(1);
+  // Hands held in front of the body are drawn after the torso.
+  if (!phone) { arm(-1); if (!eating && !waving) arm(1); }
   path([[44,59],[56,59],[57,73],[63,76],[50,83],[37,76],[43,73]],skin);
   const left=50-18*build, right=50+18*build;
   add([["M",43,71],["L",left,75],["Q",left-2,87,left+3,97],["L",left+2,110],["Q",50,114,right-2,110],["L",right-3,97],["Q",right+2,87,right,75],["L",57,71],["Q",50,79,43,71],["Z"]],cloth);
@@ -73,7 +92,8 @@ export function characterBody({skin, cloth, outfit = "streetwear", back = false,
     for (const x of [left+6,right-6]) line(x,111,x,142,"#ffffff",1,0.2);
   }
   if (outfit === "sport") for (const x of [left+5,right-5]) line(x,80,x,104,"#f4ecdc",2,0.7);
-  if (eating) arm(1);
+  if (eating || (waving && !phone)) arm(1);
+  if (phone) { arm(-1); arm(1); }
   return shapes;
 }
 
