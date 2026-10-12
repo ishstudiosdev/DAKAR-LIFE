@@ -66,6 +66,7 @@ import {
 } from "./home-art";
 import { homeTheme, SHOWROOM_THEME, type WindowView } from "@/lib/home-theme";
 import { currentHour, dayPhase, lighting, worldTint } from "@/lib/daytime";
+import { socialApproachPoints, sociallyClose } from "@/lib/player-social";
 
 /** Darkens a #rrggbb colour for the shaded side of a box. */
 function shade(hex: string, f: number) {
@@ -115,6 +116,8 @@ type Props = {
   questTarget: QuestTarget | null;
   /** The player greeted a resident by tapping them. */
   onGreet: (name: string) => void;
+  /** The player walked close enough to interact with another online player. */
+  onPeerArrive: (peer: OnlinePlayer) => void;
   activeFurniture: string | null;
   pose: CharacterPose;
 };
@@ -260,6 +263,7 @@ export default function IsometricScene(props: Props) {
     const exitViews: Container[] = [];
     let pendingExit = false;
     let pendingShop: string | null = null;
+    let pendingPeer: OnlinePlayer | null = null;
     const camera = { x: 0, y: 0 },
       pan = { x: 0, y: 0 };
     const skin = () => current.current.player.skinTone;
@@ -1568,6 +1572,7 @@ export default function IsometricScene(props: Props) {
       const next = cityPath(city, position.current, entrance(place));
       path = next;
       pending = place;
+      pendingPeer = null;
       if (
         !next.length &&
         Math.hypot(
@@ -1640,6 +1645,7 @@ export default function IsometricScene(props: Props) {
       pendingDecor = null;
       pending = null;
       pendingShop = null;
+      pendingPeer = null;
       path = findPath(position.current, stand, "shop", config.obstacles);
       follow = true;
       if (path.length) pendingShop = id;
@@ -1649,6 +1655,31 @@ export default function IsometricScene(props: Props) {
       )
         current.current.onShopArrive(id);
       else current.current.onBlocked();
+    }
+    function goPeer(peer: OnlinePlayer) {
+      if (current.current.disabled || ride) return;
+      const target = { x: peer.position_x, y: peer.position_z };
+      const routes = socialApproachPoints(position.current, target)
+        .map((stand) => shopInterior
+          ? findPath(position.current, stand, "shop", venue(current.current.shopKind).obstacles)
+          : cityPath(city, position.current, stand))
+        .filter((route) => route.length)
+        .sort((a, b) => a.length - b.length);
+      path = routes[0] ?? [];
+      pending = null;
+      pendingHome = null;
+      pendingDecor = null;
+      pendingShop = null;
+      pendingPeer = peer;
+      follow = true;
+      if (!path.length && sociallyClose(position.current, target)) {
+        playerWaveUntil = phase + WAVE_SECONDS;
+        pendingPeer = null;
+        current.current.onPeerArrive(peer);
+      } else if (!path.length) {
+        pendingPeer = null;
+        current.current.onBlocked();
+      }
     }
     const pointers = new Map<number, Point>();
     let down: Point | null = null,
@@ -1851,6 +1882,7 @@ export default function IsometricScene(props: Props) {
             pending = null;
             pendingHome = null;
             pendingDecor = null;
+            pendingPeer = null;
             pendingShop = null;
             follow = true;
           }
@@ -1905,6 +1937,7 @@ export default function IsometricScene(props: Props) {
             path = [];
             pending = null;
             pendingHome = null;
+            pendingPeer = null;
             previousEditing = state.editing;
             pendingDecor = null;
           }
@@ -1981,6 +2014,7 @@ export default function IsometricScene(props: Props) {
                 path = cityPath(city, position.current, { x, y });
                 pending = pendingHome = pendingShop = null;
                 pendingDecor = null;
+                pendingPeer = null;
                 follow = true;
               }
             }
@@ -1992,6 +2026,7 @@ export default function IsometricScene(props: Props) {
             path = [...plan.walk];
             pending = pendingHome = pendingShop = null;
             pendingDecor = null;
+            pendingPeer = null;
             follow = true;
             ride = {
               id: plan.id,
@@ -2213,6 +2248,13 @@ export default function IsometricScene(props: Props) {
                 const place = pending;
                 pending = null;
                 state.onArrive(place);
+              }
+              if (!path.length && pendingPeer) {
+                const peer = pendingPeer;
+                pendingPeer = null;
+                playerWaveUntil = phase + WAVE_SECONDS;
+                facing = { x: peer.position_x - position.current.x, y: peer.position_z - position.current.y };
+                state.onPeerArrive(peer);
               }
             } else
               position.current = {
@@ -2496,8 +2538,8 @@ export default function IsometricScene(props: Props) {
                   peer.position_z >= 0 &&
                   peer.position_z < CITY_H
                 )
-                  peerActors.push(
-                    person(
+                  {
+                    const actor = person(
                       { x: peer.position_x, y: peer.position_z },
                       {
                         skinTone: peer.skin_tone,
@@ -2510,8 +2552,15 @@ export default function IsometricScene(props: Props) {
                       },
                       peer.username,
                       false,
-                    ),
-                  );
+                    );
+                    actor.eventMode = "static";
+                    actor.cursor = "pointer";
+                    actor.on("pointertap", (event) => {
+                      event.stopPropagation();
+                      goPeer(peer);
+                    });
+                    peerActors.push(actor);
+                  }
               }
           }
         });

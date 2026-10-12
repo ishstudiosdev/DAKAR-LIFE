@@ -154,6 +154,40 @@ export type ChatMessage = {
   created_at: string;
 };
 
+export type FriendshipStatus = "none" | "outgoing" | "incoming" | "friends";
+
+export async function friendshipStatus(me: string, peer: string): Promise<FriendshipStatus> {
+  const supabase = await getSupabase();
+  if (!supabase) return "none";
+  const { data } = await supabase
+    .from("friendships")
+    .select("requester,addressee,status")
+    .or(`and(requester.eq.${me},addressee.eq.${peer}),and(requester.eq.${peer},addressee.eq.${me})`)
+    .maybeSingle();
+  if (!data) return "none";
+  if (data.status === "accepted") return "friends";
+  return data.requester === me ? "outgoing" : "incoming";
+}
+
+export async function requestFriend(me: string, peer: string) {
+  const supabase = await getSupabase();
+  if (!supabase || me === peer) return false;
+  const { error } = await supabase.from("friendships").insert({ requester: me, addressee: peer });
+  return !error;
+}
+
+export async function acceptFriend(me: string, peer: string) {
+  const supabase = await getSupabase();
+  if (!supabase) return false;
+  const { error } = await supabase
+    .from("friendships")
+    .update({ status: "accepted", accepted_at: new Date().toISOString() })
+    .eq("requester", peer)
+    .eq("addressee", me)
+    .eq("status", "pending");
+  return !error;
+}
+
 export async function fetchRecentMessages(location: string) {
   const supabase = await getSupabase();
   if (!supabase) return [] as ChatMessage[];

@@ -14,6 +14,7 @@ import { ClothingShopPanel } from "./clothing-shop-panel";
 import { CafeTerangaPanel } from "./cafe-teranga-panel";
 import { SalonPanel } from "./salon-panel";
 import { GaragePanel } from "./garage-panel";
+import { PlayerSocialPanel } from "./player-social-panel";
 import type { CafeNeed } from "@/lib/cafe-teranga";
 import { cafeNeedsAfter } from "@/lib/cafe-teranga";
 import { clothingQuote } from "@/lib/clothing-shop";
@@ -24,6 +25,7 @@ import { Avatar, type AvatarAppearance } from "../avatar/avatar";
 import { DailyBonus } from "../daily-bonus";
 import { CulturalEventsHud } from "../cultural-events";
 import { heartbeat } from "@/lib/multiplayer";
+import type { OnlinePlayer } from "@/lib/multiplayer";
 import { getJobSalary } from "@/lib/job-salary";
 import {
   isMuted,
@@ -138,6 +140,7 @@ export function LifeWorld() {
   const activeVenue = shop ? venue(shop) : null;
   const activeVenuePlace = activeVenue ? findPlace(activeVenue.placeId)! : null;
   const [shopSelection, setShopSelection] = useState<string | null>(null);
+  const [selectedPeer, setSelectedPeer] = useState<OnlinePlayer | null>(null);
   const [outsideSpawn, setOutsideSpawn] = useState<Point>(() =>
     entrance(home),
   );
@@ -667,6 +670,12 @@ export function LifeWorld() {
           update((x) => ({ social: Math.min(100, x.social + 8) }));
           emit({ type: "greeted", name });
         }}
+        onPeerArrive={(peer) => {
+          setPlace(null);
+          setMenu(false);
+          setProfile(false);
+          setSelectedPeer(peer);
+        }}
         onBlocked={() => {
           setDestination(null);
           notify(
@@ -692,7 +701,7 @@ export function LifeWorld() {
         focus={focus}
         destination={destination}
         disabled={
-          !!activity || !!place || menu || profile || draft !== null || !!rideStage
+          !!activity || !!place || menu || profile || !!selectedPeer || draft !== null || !!rideStage
         }
         ride={ride}
         onRideStage={(stage) => {
@@ -824,7 +833,7 @@ export function LifeWorld() {
           −
         </button>
       </nav>
-      {!place && !menu && !profile && draft === null && (
+      {!place && !menu && !profile && !selectedPeer && draft === null && (
         <div className="absolute bottom-28 left-3 z-20 flex max-w-[calc(100%-90px)] flex-wrap gap-2">
           {shop ? (
             <>
@@ -902,7 +911,7 @@ export function LifeWorld() {
         ))}
       </footer>
       <AnimatePresence>
-        {(place || menu || profile) && (
+        {(place || menu || profile || selectedPeer) && (
           <motion.section
             initial={{ y: 50, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -915,6 +924,7 @@ export function LifeWorld() {
                 setPlace(null);
                 setMenu(false);
                 setProfile(false);
+                setSelectedPeer(null);
               }}
               className="absolute right-4 top-3 h-10 w-10 rounded-full bg-white/10"
             >
@@ -957,6 +967,19 @@ export function LifeWorld() {
                   {player.inventory.length} objets possédés
                 </p>
               </>
+            ) : selectedPeer ? (
+              <PlayerSocialPanel
+                peer={selectedPeer}
+                me={{ username: player.username, skinTone: player.skinTone }}
+                myId={supabaseId}
+                location={activeVenue?.space ?? hoodName}
+                isDemo={isDemo}
+                onGreet={() => {
+                  update((current) => ({ social: Math.min(100, current.social + 8) }));
+                  emit({ type: "greeted", name: selectedPeer.username });
+                  notify(`Tu as salué ${selectedPeer.username}.`);
+                }}
+              />
             ) : shop === "garage" && place?.id === "car" ? (
               <>
                 <GaragePanel

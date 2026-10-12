@@ -72,3 +72,23 @@ drop policy if exists "messages insert own" on public.messages;
 create policy "send own messages v2" on public.messages for insert with check(auth.uid()=player_id);
 
 alter publication supabase_realtime add table public.candidates, public.election_votes;
+
+-- v3: consent-based player friendships
+create table if not exists public.friendships (
+  id uuid default uuid_generate_v4() primary key,
+  requester uuid not null references public.players on delete cascade,
+  addressee uuid not null references public.players on delete cascade,
+  status text not null default 'pending' check(status in ('pending','accepted')),
+  created_at timestamptz not null default now(),
+  accepted_at timestamptz,
+  check(requester <> addressee),
+  unique(requester, addressee)
+);
+alter table public.friendships enable row level security;
+drop policy if exists "friendships visible to participants" on public.friendships;
+create policy "friendships visible to participants" on public.friendships for select using(auth.uid()=requester or auth.uid()=addressee);
+drop policy if exists "send own friend request" on public.friendships;
+create policy "send own friend request" on public.friendships for insert with check(auth.uid()=requester);
+drop policy if exists "accept received friend request" on public.friendships;
+create policy "accept received friend request" on public.friendships for update using(auth.uid()=addressee) with check(auth.uid()=addressee and status='accepted');
+alter publication supabase_realtime add table public.friendships;
