@@ -15,6 +15,9 @@ import { CafeTerangaPanel } from "./cafe-teranga-panel";
 import { SalonPanel } from "./salon-panel";
 import { GaragePanel } from "./garage-panel";
 import { PlayerSocialPanel } from "./player-social-panel";
+import { WorkplacePanel } from "./workplace-panel";
+import { GamePhone } from "./game-phone";
+import { DeviceMobile } from "@phosphor-icons/react";
 import type { CafeNeed } from "@/lib/cafe-teranga";
 import { cafeNeedsAfter } from "@/lib/cafe-teranga";
 import { clothingQuote } from "@/lib/clothing-shop";
@@ -76,6 +79,14 @@ import {
   vehicle,
   vehicleQuote,
 } from "@/lib/garage";
+import {
+  careerAt,
+  careerForJob,
+  nextShiftDate,
+  requirementFor,
+  roleFor,
+  shiftResult,
+} from "@/lib/careers";
 const Scene = dynamic(() => import("./scene"), {
   ssr: false,
   loading: () => (
@@ -150,6 +161,8 @@ export function LifeWorld() {
     [area, setArea] = useState(`Chez toi · ${homeName}`),
     [menu, setMenu] = useState(false),
     [profile, setProfile] = useState(false),
+    [phone, setPhone] = useState(false),
+    [workUniform, setWorkUniform] = useState(false),
     [activity, setActivity] = useState<Activity | null>(null),
     [now, setNow] = useState(Date.now()),
     [celebrate, setCelebrate] = useState(false);
@@ -599,6 +612,10 @@ export function LifeWorld() {
     accessory: player.accessory,
     eyeShape: player.eyeShape,
   } as AvatarAppearance;
+  const activeCareer = careerForJob(player.job);
+  const scenePlayer = workUniform && activeCareer
+    ? { ...player, outfit: activeCareer.uniform.outfit, outfitColor: activeCareer.uniform.outfitColor }
+    : player;
   const button =
     "rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-sm font-semibold transition hover:bg-white/20 disabled:opacity-40";
   return (
@@ -693,7 +710,7 @@ export function LifeWorld() {
           setDestination(null);
           start(object.effect, object.action, object.cost);
         }}
-        player={player}
+        player={scenePlayer}
         inside={inside}
         homeHood={homeHood}
         angle={angle}
@@ -701,7 +718,7 @@ export function LifeWorld() {
         focus={focus}
         destination={destination}
         disabled={
-          !!activity || !!place || menu || profile || !!selectedPeer || draft !== null || !!rideStage
+          !!activity || !!place || menu || profile || phone || !!selectedPeer || draft !== null || !!rideStage
         }
         ride={ride}
         onRideStage={(stage) => {
@@ -797,6 +814,13 @@ export function LifeWorld() {
       </div>
       <nav className="absolute bottom-28 right-3 z-20 flex flex-col gap-2">
         <button
+          aria-label="Ouvrir mon téléphone"
+          onClick={() => draft === null && setPhone(true)}
+          className={button + " !grid !h-12 !w-12 !place-items-center !bg-[#c9893e] !p-0 !text-[#241a10]"}
+        >
+          <DeviceMobile size={24} weight="fill" />
+        </button>
+        <button
           aria-label="Se déplacer en ville"
           onClick={() => {
             if (draft === null) setMenu(!menu);
@@ -833,7 +857,7 @@ export function LifeWorld() {
           −
         </button>
       </nav>
-      {!place && !menu && !profile && !selectedPeer && draft === null && (
+      {!place && !menu && !profile && !phone && !selectedPeer && draft === null && (
         <div className="absolute bottom-28 left-3 z-20 flex max-w-[calc(100%-90px)] flex-wrap gap-2">
           {shop ? (
             <>
@@ -911,7 +935,7 @@ export function LifeWorld() {
         ))}
       </footer>
       <AnimatePresence>
-        {(place || menu || profile || selectedPeer) && (
+        {(place || menu || profile || selectedPeer) && !phone && (
           <motion.section
             initial={{ y: 50, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -1106,6 +1130,54 @@ export function LifeWorld() {
                   buy(id, quote.product.price, { homeLayout: layout });
                 }}
               />
+            ) : place && careerAt(place.id) ? (
+              <WorkplacePanel
+                key={place.id}
+                career={careerAt(place.id)!}
+                playerLevel={levelFor(player.xp)}
+                activeCareerId={player.careerId ?? careerForJob(player.job)?.id}
+                careerXp={player.careerXp ?? 0}
+                performance={player.careerPerformance ?? 50}
+                skills={player.careerSkills ?? {}}
+                nextShiftAt={player.nextShiftAt}
+                onUniform={setWorkUniform}
+                onHire={() => {
+                  const selected = careerAt(place.id)!;
+                  const requirement = requirementFor(selected, levelFor(latest.current.player.xp), latest.current.player.careerSkills ?? {});
+                  if (!requirement.ok) { notify(requirement.reason); return; }
+                  update({
+                    careerId: selected.id,
+                    careerXp: 0,
+                    careerPerformance: 50,
+                    job: selected.entryRole,
+                    nextShiftAt: null,
+                  });
+                  notify(`${selected.manager} t’embauche comme ${selected.entryRole}.`);
+                  setCelebrate(true);
+                }}
+                onStart={() => notify(`Shift commencé. ${careerAt(place.id)!.manager} te regarde travailler.`)}
+                onFinish={(correct) => {
+                  const selected = careerAt(place.id)!;
+                  const current = latest.current.player;
+                  const result = shiftResult(selected, current.careerXp ?? 0, current.careerPerformance ?? 50, correct);
+                  const skills = current.careerSkills ?? {};
+                  update({
+                    careerXp: result.careerXp,
+                    careerPerformance: result.performance,
+                    careerSkills: { ...skills, [selected.skill]: Math.min(5, (skills[selected.skill] ?? 0) + 1) },
+                    job: roleFor(selected, result.careerXp),
+                    xp: current.xp + result.xpEarned,
+                    energy: Math.max(0, current.energy - 14),
+                    hunger: Math.max(0, current.hunger - 10),
+                    nextShiftAt: nextShiftDate(selected, new Date(), true).toISOString(),
+                    lastShiftDate: new Date().toISOString(),
+                  });
+                  earn(result.salary);
+                  emit({ type: "worked", placeId: selected.workplaceId });
+                  notify(`Shift terminé · ${result.score}% · +${money(result.salary)}.`);
+                  setCelebrate(true);
+                }}
+              />
             ) : (
               place && (
                 <>
@@ -1249,6 +1321,13 @@ export function LifeWorld() {
               )
             )}
           </motion.section>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {phone && (
+          <motion.div initial={{ opacity: 0, scale: .96, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .97, y: 16 }} className="absolute inset-0 z-[70]">
+            <GamePhone player={player} onClose={() => setPhone(false)} onFindWork={() => { setPhone(false); window.location.assign("/jobs"); }} />
+          </motion.div>
         )}
       </AnimatePresence>
       {rideStage && (

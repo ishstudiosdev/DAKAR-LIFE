@@ -12,6 +12,7 @@ import { decayNeeds, needsThatCrossedWarning } from "@/lib/needs-decay";
 import { settleRent } from "@/lib/rent";
 import { coin } from "@/lib/sound";
 import { playerKeepsakes } from "@/lib/player-keepsakes";
+import { settleDailyExpenses, type ExpenseLine } from "@/lib/daily-expenses";
 export type Player = {
   startingOutfit?: { outfit: string; outfitColor: string };
   homeLights?: Record<string,boolean>;
@@ -42,6 +43,13 @@ export type Player = {
   neighborhood: string;
   home: string;
   job: string;
+  /** Career progression is independent from global player XP. */
+  careerId?: string;
+  careerXp?: number;
+  careerPerformance?: number;
+  careerSkills?: Record<string, number>;
+  nextShiftAt?: string | null;
+  lastShiftDate?: string | null;
   xp: number;
   inventory: string[];
   activeVehicle?: string;
@@ -60,6 +68,8 @@ export type Player = {
   lastLoginDate: string | null;
   /** Last day (YYYY-MM-DD, UTC = Dakar time) daily rent was settled. */
   lastRentDate: string | null;
+  lastExpenseDate?: string | null;
+  lastDailyExpenses?: ExpenseLine[];
   loginStreak: number;
 };
 const initial: Player = {
@@ -86,6 +96,12 @@ const initial: Player = {
   neighborhood: "",
   home: "Chambre de bonne",
   job: "Vendeur ambulant",
+  careerId: undefined,
+  careerXp: 0,
+  careerPerformance: 50,
+  careerSkills: {},
+  nextShiftAt: null,
+  lastShiftDate: null,
   xp: 0,
   inventory: [],
   activeVehicle: undefined,
@@ -103,6 +119,8 @@ const initial: Player = {
   presidentMonth: null,
   lastLoginDate: null,
   lastRentDate: null,
+  lastExpenseDate: null,
+  lastDailyExpenses: [],
   loginStreak: 0,
 };
 type Ctx = {
@@ -184,6 +202,34 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         rent.paid < rent.due
           ? `Loyer impayé : il manquait ${money(rent.due - rent.paid)} pour ${player.home}.`
           : `Loyer payé : -${money(rent.paid)} pour ${player.home}.`,
+      );
+  }, [hydrated, player.joined]);
+
+  // Food, utilities, phone and transport make every salary meaningful. Like
+  // rent, living costs settle once per real Dakar day and never back-charge.
+  const expensesChecked = useRef(false);
+  useEffect(() => {
+    if (!hydrated || !player.joined || expensesChecked.current) return;
+    expensesChecked.current = true;
+    const today = new Date().toISOString().slice(0, 10);
+    const result = settleDailyExpenses(
+      player.balance,
+      player.lastExpenseDate,
+      today,
+      !!player.activeVehicle,
+    );
+    if (!result) return;
+    setPlayer((current) => ({
+      ...current,
+      balance: Math.max(0, current.balance - Math.min(current.balance, result.due)),
+      lastExpenseDate: result.lastExpenseDate,
+      lastDailyExpenses: result.lines,
+    }));
+    if (result.due)
+      notify(
+        result.paid < result.due
+          ? `Charges du jour partiellement payées : ${money(result.paid)}.`
+          : `Charges du jour réglées : -${money(result.paid)}.`,
       );
   }, [hydrated, player.joined]);
 
