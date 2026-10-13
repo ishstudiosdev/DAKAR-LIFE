@@ -1,6 +1,7 @@
 import type { Footprint, Point } from "./isometric-world";
+import { VEHICLE_EDITIONS, CAR_COLORS, resolveVehicleId, type CarBody } from "./vehicle-catalog";
 
-export type VehicleId = "car-504" | "car-ndar" | "car-sahel";
+export type VehicleId = string;
 export type Vehicle = {
   id: VehicleId;
   name: string;
@@ -9,14 +10,13 @@ export type Vehicle = {
   speed: number;
   condition: number;
   color: string;
+  body?: CarBody;
+  model?: string; modelName?: string; colorName?: string; editionSize?: number;
+  topTier?:boolean; tier?:number; colorKey?:string; fuelRate?:number; effect?:string; effectLevel?:number;
 };
 
-export const VEHICLES: readonly Vehicle[] = [
-  { id: "car-504", name: "Sunu 504", subtitle: "Solide, simple, faite pour Dakar", price: 350000, speed: 12, condition: 78, color: "#e1d2ad" },
-  { id: "car-ndar", name: "Ndar Compact", subtitle: "Agile en ville et sobre à la pompe", price: 625000, speed: 14, condition: 92, color: "#668f83" },
-  { id: "car-sahel", name: "Sahel X7", subtitle: "Spacieuse, rapide et prête pour la corniche", price: 1150000, speed: 16, condition: 100, color: "#a75f4d" },
-] as const;
-export const VEHICLE_COLORS = ["#e1d2ad", "#668f83", "#a75f4d", "#36566f", "#d6a83f"] as const;
+export const VEHICLES: readonly Vehicle[] = VEHICLE_EDITIONS;
+export const VEHICLE_COLORS = CAR_COLORS.map(c=>c.hex);
 
 export const GARAGE_SPAWN: Point = { x: 5, y: 8.7 };
 export const GARAGE_EXIT: Point = { x: 5, y: 9 };
@@ -37,17 +37,20 @@ export const GARAGE_STOPS: Record<string, Point> = {
   exit: GARAGE_EXIT,
 };
 
-export const vehicle = (id?: string | null) => VEHICLES.find((item) => item.id === id) ?? VEHICLES[0];
-export const ownedVehicles = (inventory: string[]) => VEHICLES.filter((item) => inventory.includes(item.id));
+export const vehicle = (id?: string | null) => VEHICLES.find((item) => item.id === resolveVehicleId(id || "")) ?? VEHICLES[0];
+export const ownedVehicles = (inventory: string[]) => VEHICLES.filter((item) => inventory.some(id=>resolveVehicleId(id)===item.id));
 export const ownsVehicle = (inventory: string[]) => ownedVehicles(inventory).length > 0;
-export const fuelUsed = (tiles: number) => Math.max(1, Math.ceil(tiles * 0.55));
+export const fuelUsed = (tiles: number, car?:Vehicle) => Math.max(1, Math.ceil(tiles * (car?.fuelRate ?? .55)));
 export const refuelPrice = (fuel: number) => Math.ceil(Math.max(0, 100 - fuel) * 220 / 100) * 100;
 export const repairPrice = (condition: number) => Math.ceil(Math.max(0, 100 - condition) * 650 / 100) * 100;
 
-export function vehicleQuote(id: string, color: string, inventory: string[], balance: number) {
-  const item = VEHICLES.find((candidate) => candidate.id === id);
+export function vehicleQuote(id: string, color: string, inventory: string[], balance: number, stock?: Record<string, {remaining:number|null}>) {
+  const item = VEHICLES.find((candidate) => candidate.id === resolveVehicleId(id));
   if (!item) return { ok: false as const, reason: "Ce véhicule n’est plus disponible." };
-  if (inventory.includes(id)) return { ok: true as const, owned: true as const, item, color, cost: 0 };
+  if (color !== item.color) return {ok:false as const, reason:"Chaque couleur possède son propre prix et ses propres avantages."};
+  if (inventory.some(owned=>resolveVehicleId(owned)===item.id)) return { ok: true as const, owned: true as const, item, color, cost: 0 };
+  if (ownedVehicles(inventory).some(owned=>owned.model===item.model)) return {ok:false as const,reason:"Tu possèdes déjà ce modèle. Un seul véhicule par modèle, toutes couleurs confondues."};
+  if (item.editionSize && stock?.[id]?.remaining === 0) return {ok:false as const, reason:"Cette édition est épuisée."};
   if (!Number.isFinite(balance) || balance < item.price)
     return { ok: false as const, reason: "Il te manque des VCFA pour ce véhicule." };
   return { ok: true as const, owned: false as const, item, color, cost: item.price };

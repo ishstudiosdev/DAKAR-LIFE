@@ -659,6 +659,7 @@ export function cityPath(m: CityMap, from: Point, to: Point): Point[] {
 }
 /** Driving route along roads only; null when the roads don't connect. */
 export function roadPath(m: CityMap, from: Point, to: Point): Point[] | null {
+  if(!isRoad(m,Math.round(from.x),Math.round(from.y))||!isRoad(m,Math.round(to.x),Math.round(to.y)))return null;
   const tx = Math.round(to.x),
     ty = Math.round(to.y);
   return search(from, (x, y) => x === tx && y === ty, (x, y) => isRoad(m, x, y));
@@ -690,6 +691,7 @@ export const carRapideStops = () =>
 export const taxiFare = (tiles: number) =>
   Math.round((500 + tiles * 20) / 50) * 50;
 export type RidePlan = {
+  vehicleId?: string;
   kind: RideKind;
   /** Walk from the player to the pickup point. */
   walk: Point[];

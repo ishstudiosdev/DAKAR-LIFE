@@ -12,7 +12,16 @@ import { decayNeeds, needsThatCrossedWarning } from "@/lib/needs-decay";
 import { settleRent } from "@/lib/rent";
 import { coin } from "@/lib/sound";
 import { playerKeepsakes } from "@/lib/player-keepsakes";
+import { CLOTHING, clothingQuote } from "@/lib/clothing-shop";
+import { beginClothingPurchase, finishClothingPurchase, refundClothingPurchase } from "@/lib/clothing-purchase";
+import { VEHICLES } from "@/lib/garage";
+import { migrateGarage } from "@/lib/vehicle-migration";
+import { beginVehiclePurchase, finishVehiclePurchase, refundVehiclePurchase } from "@/lib/vehicle-purchase";
 export type Player = {
+  pendingVehicle?: {id:string;cost:number};
+  vehicleSerials?: Record<string,number>;
+  pendingClothing?: {id: string; cost: number};
+  clothingSerials?: Record<string, number>;
   startingOutfit?: { outfit: string; outfitColor: string };
   homeLights?: Record<string,boolean>;
   /** "Ta première journée à Dakar" progress; absent for players who never get it. */
@@ -106,6 +115,9 @@ const initial: Player = {
   loginStreak: 0,
 };
 type Ctx = {
+  purchaseLimitedVehicle: (id:string) => Promise<boolean>;
+  purchaseLimitedClothing: (id: string) => Promise<boolean>;
+  clothingBusy: boolean;
   player: Player;
   hydrated: boolean;
   /** Merge a patch, or a function of the latest state returning one (pure). */
@@ -120,6 +132,8 @@ type Ctx = {
 };
 const GameContext = createContext<Ctx | null>(null);
 export function GameProvider({ children }: { children: React.ReactNode }) {
+  const [clothingBusy, setClothingBusy] = useState(false);
+  const clothingLock = useRef(false);
   const [player, setPlayer] = useState(initial);
   const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState("");
@@ -134,21 +148,21 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       const progress = localStorage.getItem("dakarlife-player");
       const saved = progress ? JSON.parse(progress) : {};
       if (character)
-        setPlayer({
+        setPlayer(migrateGarage({
           ...initial,
           ...JSON.parse(character),
           ...saved,
           ...playerKeepsakes(saved, JSON.parse(character)),
           joined: true,
-        });
+        }));
       else
-        setPlayer({
+        setPlayer(migrateGarage({
           ...initial,
           ...saved,
           username: "",
           joined: false,
           introSeen: false,
-        });
+        }));
     } catch {
       setPlayer(initial);
     } finally {
@@ -287,6 +301,79 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setToast(s);
     setTimeout(() => setToast(""), 3200);
   };
+  const purchaseLimitedClothing = async (id: string): Promise<boolean> => {
+    if (clothingLock.current) return false;
+    clothingLock.current = true;
+    setClothingBusy(true);
+    // Persist the debit and pending receipt together before the network call.
+    // A lost response/reload resumes the same server receipt, not a second sale.
+    const commit = (patch: Partial<Player>) => {
+      const next = {...playerRef.current, ...patch};
+      localStorage.setItem("dakarlife-player", JSON.stringify(next));
+      playerRef.current = next;
+      setPlayer(next);
+    };
+    try {
+      const item = CLOTHING.find(p => p.id === id && p.editionSize);
+      if (!item) return false;
+      const current = playerRef.current;
+      if (current.pendingVehicle) { notify("Termine d’abord l’achat en attente au garage."); return false; }
+      if (current.pendingClothing && current.pendingClothing.id !== id) {
+        notify("Termine d’abord l’achat en attente dans la boutique."); return false;
+      }
+      if (current.inventory.includes(id)) {
+        commit({outfit: item.outfit, outfitColor: item.outfitColor}); return true;
+      }
+      if (!current.pendingClothing) {
+        const quote = clothingQuote(id, current.inventory, current.balance);
+        if (!quote.ok) { notify(quote.reason); return false; }
+        commit(beginClothingPurchase(current, item));
+      }
+      const response = await fetch("/api/clothing", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({itemId: id, balance: item.price}),
+      });
+      const result = await response.json();
+      const latest = playerRef.current;
+      if (result.ok) {
+        commit(finishClothingPurchase(latest, item, result.serial));
+        coin(); notify(`${item.name} · exemplaire n° ${result.serial}/${item.editionSize}.`);
+        return true;
+      }
+      if (!result.retry) {
+        commit(refundClothingPurchase(latest, id));
+      }
+      notify(result.reason || "Achat en attente. Rouvre la boutique pour réessayer.");
+      return false;
+    } catch {
+      notify("Connexion interrompue : ton achat est en attente. Réessaie dans la boutique, sans second débit.");
+      return false;
+    } finally { clothingLock.current = false; setClothingBusy(false); }
+  };
+  const purchaseLimitedVehicle = async (id:string):Promise<boolean> => {
+    if(clothingLock.current)return false;
+    clothingLock.current=true;setClothingBusy(true);
+    const commit=(next:Player)=>{localStorage.setItem("dakarlife-player",JSON.stringify(next));playerRef.current=next;setPlayer(next);};
+    try{
+      const item=VEHICLES.find(p=>p.id===id);
+      if(!item)return false;
+      const current=playerRef.current;
+      if(current.pendingClothing){notify("Termine d’abord l’achat en attente à l’atelier.");return false;}
+      if(current.pendingVehicle&&current.pendingVehicle.id!==id){notify("Termine d’abord l’achat en attente au garage.");return false;}
+      if(current.inventory.includes(id)){commit({...current,activeVehicle:id});return true;}
+      if(VEHICLES.some(car=>car.model===item.model&&current.inventory.includes(car.id))){notify("Tu possèdes déjà ce modèle. Un seul exemplaire par modèle.");return false;}
+      if(!current.pendingVehicle){
+        if(!Number.isFinite(current.balance)||current.balance<item.price){notify("Il te manque des VCFA pour ce véhicule.");return false;}
+        commit(beginVehiclePurchase(current,item));
+      }
+      const response=await fetch("/api/vehicles",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({itemId:id,balance:item.price})});
+      const result=await response.json();
+      if(result.ok){commit(finishVehiclePurchase(playerRef.current,item,result.serial));coin();notify(item.editionSize?`${item.name} · exemplaire n° ${result.serial}/${item.editionSize}.`:`${item.name} est maintenant dans ton garage.`);return true;}
+      if(!result.retry)commit(refundVehiclePurchase(playerRef.current,id));
+      notify(result.reason||"Achat en attente. Réessaie au garage.");return false;
+    }catch{notify("Connexion interrompue : reprends ton achat au garage, sans second débit.");return false;}
+    finally{clothingLock.current=false;setClothingBusy(false);}
+  };
   const value = useMemo(
     () => ({
       player,
@@ -297,6 +384,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       supabaseId,
       onlinePlayers,
       isDemo,
+      purchaseLimitedClothing,
+      purchaseLimitedVehicle,
+      clothingBusy,
       spend: (n: number) => {
         if (player.balance < n) {
           notify("Ton solde est trop bas pour cette action.");
@@ -313,7 +403,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         }));
       },
     }),
-    [player, hydrated, toast, supabaseId, onlinePlayers],
+    [player, hydrated, toast, supabaseId, onlinePlayers, clothingBusy],
   );
   return (
     <GameContext.Provider value={value}>

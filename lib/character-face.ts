@@ -8,9 +8,11 @@ export function characterFace({hair, eyeShape = "round", side = false, facing = 
   const add = (commands: BodyCommand[], fill = "none", stroke = ink, width = 1, alpha = 1) => result.push({commands,fill,stroke,width,alpha});
   const oval = (x:number,y:number,rx:number,ry:number,fill:string,alpha=1) =>
     add([["M",x-rx,y],["Q",x-rx,y-ry*1.4,x,y-ry],["Q",x+rx,y-ry*1.4,x+rx,y],["Q",x+rx,y+ry*1.4,x,y+ry],["Q",x-rx,y+ry*1.4,x-rx,y],["Z"]],fill,"none",0,alpha);
-  const shift = side ? facing * 8.5 : 0;
-  const eyes = side ? [50 + facing * 14] : [39,61];
-  for (const x of side ? [50 + facing * 23] : [30,70]) oval(x,46,4,2,"#b76e59",0.16);
+  // Author the profile looking right, then mirror every feature together.
+  // Keep front/three-quarter faces identical to the character creator.
+  const shift = side ? 17 : 0;
+  const eyes = side ? [64] : [39,61];
+  for (const x of side ? [67] : [30,70]) oval(x,46,4,2,"#b76e59",0.16);
   for (const x of eyes) {
     const wide = eyeShape === "almond" ? 7.5 : 7;
     const lift = eyeShape === "almond" ? 5.5 : 7;
@@ -29,5 +31,14 @@ export function characterFace({hair, eyeShape = "round", side = false, facing = 
   add([["M",42+shift,51],["Q",50+shift,53,58+shift,50.5],["Q",51+shift,58.5,44+shift,53],["Z"]],"#79443b",ink,0.8);
   add([["M",44+shift,51.8],["Q",50+shift,53,56+shift,51.6],["Q",51+shift,55,46+shift,53.7],["Z"]],"#fff5e9","none",0);
   add([["M",47+shift,57],["Q",50+shift,58,54+shift,56.5]],"none","#f4c3a1",0.7,0.35);
+  if (side && facing < 0) {
+    for (const shape of result) {
+      shape.commands = shape.commands.map((c): BodyCommand => {
+        if (c[0] === "M" || c[0] === "L") return [c[0], 100 - c[1], c[2]];
+        if (c[0] === "Q") return ["Q", 100 - c[1], c[2], 100 - c[3], c[4]];
+        return c;
+      });
+    }
+  }
   return result;
 }
