@@ -1,12 +1,13 @@
 "use client";
 import { characterBody, bodyPath } from "@/lib/character-body";
 import { characterFace } from "@/lib/character-face";
+import { boubouHeadwrap } from "@/lib/boubou-body";
 import { AFRO_CURLS, BRAID_OFFSETS, LOC_OFFSETS, HAIR_RIDGES } from "@/lib/character-hair";
 
 export type AvatarAppearance = {
   skinTone: string;
   outfitColor: string;
-  outfit?: "streetwear" | "boubou" | "business" | "sport";
+  outfit?: string;
   hairStyle?: "afro" | "braids" | "short" | "dreads" | "bald";
   hairColor?: string;
   facialHair?: "none" | "moustache" | "goatee" | "beard";
@@ -111,6 +112,7 @@ export function Avatar({
       {accessory === "cap" && (
         <path d="M18 24 Q50 -2 82 24 L82 16 Q50 -10 18 16 Z" fill="#2a1810" />
       )}
+      {boubouHeadwrap(outfit).map((shape, i) => <path key={`wrap-${i}`} d={bodyPath(shape.commands)} fill={shape.fill} stroke={shape.stroke} strokeWidth={shape.width} opacity={shape.alpha} strokeLinejoin="round" />)}
     </svg>
   );
 }

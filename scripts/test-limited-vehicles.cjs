@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
+const load=require('./load-ts.cjs');
+const {limitedClothingStore}=load('lib/limited-clothing-store.ts');
+const {LIMITED_VEHICLES}=load('lib/vehicle-catalog.ts');
+(async()=>{
+  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'dakarlife-car-stock-'));
+  const store=limitedClothingStore(directory,LIMITED_VEHICLES,'vehicles');
+  const car=LIMITED_VEHICLES.find(v=>v.id.endsWith('-white'));
+  assert.equal((await store.buy('poor',car.id,0)).ok,false);
+  const retries=await Promise.all(Array.from({length:8},()=>store.buy('owner',car.id,car.price)));
+  assert.ok(retries.every(r=>r.ok&&r.receipt.serial===1));
+  const sales=await Promise.all(Array.from({length:35},(_,i)=>store.buy('buyer-'+i,car.id,car.price)));
+  assert.equal(sales.filter(r=>r.ok).length,24);
+  assert.equal((await limitedClothingStore(directory,LIMITED_VEHICLES,'vehicles').stock())[car.id].remaining,0);
+  assert.equal((await store.buy('late',car.id,car.price)).ok,false);
+  assert.equal((await store.buy('owner',car.id,0)).receipt.serial,1);
+  const clothes=await limitedClothingStore(directory).stock();
+  assert.ok(Object.values(clothes).every(v=>v.remaining===v.editionSize),'car stock never consumes boubou stock');
+  console.log('Passed: car editions cap under concurrency, replay once, restart persistence and independent clothing ledger.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

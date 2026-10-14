@@ -36,6 +36,8 @@ import {
   type RidePlan,
 } from "@/lib/isometric-world";
 import type { Player } from "../game-provider";
+import { advanceRoadVehicle } from "@/lib/vehicle-motion";
+import { drawVehicleEffects, type CarTrailPoint } from "./vehicle-effects";
 import type { OnlinePlayer } from "@/lib/multiplayer";
 import { CharacterRig, type CharacterPose } from "./character-rig";
 import { lookFor, spawnResidents, type Resident } from "@/lib/residents";
@@ -56,6 +58,7 @@ import { SALON_FIXTURES } from "@/lib/salon";
 import { GARAGE_FIXTURES, VEHICLES, vehicle } from "@/lib/garage";
 import { SANDAGA_FIXTURES } from "@/lib/sandaga-workplace";
 import { YOFF_FIXTURES } from "@/lib/yoff-workplace";
+import { drawCar } from "./vehicle-rig";
 import { venue, type VenueKind } from "@/lib/venues";
 import {
   roomFloorArt,
@@ -200,6 +203,8 @@ export default function IsometricScene(props: Props) {
       heading: Point;
       route: Point[];
       g: Graphics | null;
+      effects: Graphics | null;
+      trail: CarTrailPoint[];
       stopEngine: (() => void) | null;
       fade: number;
     } | null = null;
@@ -370,7 +375,16 @@ export default function IsometricScene(props: Props) {
      * A vehicle centred on tile `p` (offset half a tile so cars keep to a lane
      * of the two-tile road), its long side along `heading`.
      */
-    function drawVehicle(g: Graphics, kind: RidePlan["kind"], p: Point, heading: Point) {
+    function drawVehicle(g: Graphics, kind: RidePlan["kind"], p: Point, heading: Point, vehicleId?:string) {
+      if (kind !== "taxi" && kind !== "car-rapide") {
+        const active=vehicle(vehicleId??current.current.player.activeVehicle);
+        drawCar(g,active,active.color,{x:0,y:0},heading,angle);
+        const screen=project({x:p.x+.5,y:p.y+.5},angle);
+        g.position.set(screen.x,screen.y);
+        g.zIndex=screen.y+4;
+        return;
+      }
+      g.position.set(0,0);
       g.clear();
       const alongX = Math.abs(heading.x) >= Math.abs(heading.y);
       const L = kind === "car-rapide" ? 2.4 : 1.5,
@@ -602,7 +616,7 @@ export default function IsometricScene(props: Props) {
       cullables.length = 0;
       pinned.clear();
       for (const r of residents) r.rig = null;
-      if (ride) ride.g = null;
+      if (ride) {ride.g = null;ride.effects=null;}
       shopViews.length = 0;
       exitViews.length = 0;
       furniture.length = 0;
@@ -793,15 +807,12 @@ export default function IsometricScene(props: Props) {
           box(objects, 2.85, 0.6, 0.25, 2, 16, ["#d0a84f", "#8f6c31", "#b08a3e"]);
           // Three low-cost showroom cars use the same isometric primitives as road traffic.
           for (const fixture of GARAGE_FIXTURES.filter((item) => item.id.startsWith("car-"))) {
-            const spec = VEHICLES.find((item) => item.id === fixture.id)!;
-            const paint = current.current.player.vehicleColors?.[spec.id] ?? spec.color;
+            const spec = vehicle(fixture.id);
+            const paint = spec.color;
             const car = new Graphics();
             objects.addChild(car);
             car.zIndex = project({ x: fixture.x + fixture.w / 2, y: fixture.y + fixture.d / 2 }, angle).y + 8;
-            for (const [dx, dy] of [[0.2,0.15],[1.8,0.15],[0.2,1.15],[1.8,1.15]] as const)
-              prism(car, fixture.x + dx, fixture.y + dy, 0.28, 0.28, 6, ["#262827", "#161817", "#202221"]);
-            prism(car, fixture.x, fixture.y, fixture.w, fixture.d, 15, [paint, shade(paint, 0.68), shade(paint, 0.84)], 3);
-            prism(car, fixture.x + 0.48, fixture.y + 0.15, fixture.w - 0.96, fixture.d - 0.3, 28, [paint, "#49636d", "#5c7780"], 15);
+            drawCar(car,spec,paint,{x:fixture.x+fixture.w/2,y:fixture.y+fixture.d/2},{x:1,y:0},angle);
           }
           const runner = new Graphics();
           objects.addChild(runner);
@@ -2131,6 +2142,8 @@ export default function IsometricScene(props: Props) {
           // ─── Rides: walk to the curb, the vehicle drives in, ride, walk on.
           if (state.ride && state.ride.id !== rideId && !interior) {
             rideId = state.ride.id;
+            // A new trip can begin while the previous car is fading out.
+            ride?.stopEngine?.();ride?.g?.destroy();ride?.effects?.destroy();
             const plan = state.ride;
             path = [...plan.walk];
             pending = pendingHome = pendingShop = null;
@@ -2146,6 +2159,8 @@ export default function IsometricScene(props: Props) {
               heading: { x: 1, y: 0 },
               route: [],
               g: null,
+              effects: null,
+              trail: [],
               stopEngine: null,
               fade: 1,
             };
@@ -2167,22 +2182,18 @@ export default function IsometricScene(props: Props) {
                 ride.g.tint = worldColor;
                 objects.addChild(ride.g);
               }
-              const speed = RIDE_SPEED[ride.plan.kind];
+              const carSpec=vehicle(ride.plan.vehicleId);
+              const speed = ride.plan.kind==='car'?carSpec.speed:RIDE_SPEED[ride.plan.kind];
+              ride.trail=ride.trail.map(p=>({...p,life:p.life-dt})).filter(p=>p.life>0);
               if (ride.route.length) {
-                const t = ride.route[0],
-                  dx = t.x - ride.car.x,
-                  dy = t.y - ride.car.y,
-                  d = Math.hypot(dx, dy),
-                  step = dt * speed;
-                if (d > 0.01) ride.heading = { x: dx, y: dy };
-                if (d <= step) {
-                  ride.car = { ...t };
-                  ride.route.shift();
-                } else
-                  ride.car = {
-                    x: ride.car.x + (dx / d) * step,
-                    y: ride.car.y + (dy / d) * step,
-                  };
+                const step=advanceRoadVehicle(city,ride.car,ride.route,dt,speed);
+                ride.car=step.point;
+                if(step.heading)ride.heading=step.heading;
+                if(step.blocked){ride.route=[];ride.stopEngine?.();ride.stopEngine=null;ride.stage='leave';ride.fade=0;state.onRideStage('done');}
+                if(ride.plan.kind==='car'&&carSpec.topTier){
+                  for(const p of step.traversed)ride.trail.push({...p,life:.25+(carSpec.effectLevel??0)*.1});
+                  if(ride.trail.length>96)ride.trail.splice(0,ride.trail.length-96);
+                }
               } else if (ride.stage === "arrive") {
                 if (ride.plan.kind !== "car") honk();
                 ride.stage = "aboard";
@@ -2210,9 +2221,15 @@ export default function IsometricScene(props: Props) {
                 if (!ride.route.length) ride.fade -= dt * 2;
                 ride.g.alpha = Math.max(0, ride.fade);
               }
-              drawVehicle(ride.g, ride.plan.kind, ride.car, ride.heading);
+              if(ride.plan.kind==='car'&&carSpec.topTier){
+                if(!ride.effects){ride.effects=new Graphics();objects.addChild(ride.effects);}
+                drawVehicleEffects(ride.effects,carSpec,ride.trail,angle,window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                ride.effects.alpha=Math.max(0,ride.fade);
+              }
+              drawVehicle(ride.g, ride.plan.kind, ride.car, ride.heading,ride.plan.vehicleId);
               if (ride.stage === "leave" && ride.fade <= 0) {
                 ride.g.destroy();
+                ride.effects?.destroy();
                 ride = null;
               }
             }
