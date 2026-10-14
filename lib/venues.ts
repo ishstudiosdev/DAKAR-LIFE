@@ -5,9 +5,11 @@ import { SALON_EXIT, SALON_OBSTACLES, SALON_SPAWN, SALON_STOPS } from "./salon";
 import { GARAGE_EXIT, GARAGE_OBSTACLES, GARAGE_SPAWN, GARAGE_STOPS } from "./garage";
 import { SANDAGA_EXIT, SANDAGA_OBSTACLES, SANDAGA_SPAWN, SANDAGA_STOPS } from "./sandaga-workplace";
 import { YOFF_EXIT, YOFF_OBSTACLES, YOFF_SPAWN, YOFF_STOPS } from "./yoff-workplace";
+import { OFFICE_EXIT, OFFICE_OBSTACLES, OFFICE_SPAWN, OFFICE_STOPS } from "./office-workplace";
+import { THEATRE_EXIT, THEATRE_OBSTACLES, THEATRE_SPAWN, THEATRE_STOPS } from "./theatre-workplace";
 import type { Footprint, Point } from "./isometric-world";
 
-export type VenueKind = "furniture" | "fashion" | "cafe" | "salon" | "garage" | "market" | "fishery";
+export type VenueKind = "furniture" | "fashion" | "cafe" | "salon" | "garage" | "market" | "fishery" | "office" | "theatre";
 
 export type VenueConfig = {
   kind: VenueKind;
@@ -107,6 +109,23 @@ export const VENUES = {
     exit: YOFF_EXIT,
     stops: YOFF_STOPS,
     obstacles: YOFF_OBSTACLES,
+  },
+  office: {
+    kind: "office",
+    placeId: "tour-diallo",
+    area: "Tour Diallo · Plateau",
+    space: "work:tour-diallo-v1",
+    sellerTarget: "diallo",
+    sellerName: "M. Diallo",
+    spawn: OFFICE_SPAWN,
+    exit: OFFICE_EXIT,
+    stops: OFFICE_STOPS,
+    obstacles: OFFICE_OBSTACLES,
+  },
+  theatre: {
+    kind: "theatre", placeId: "grand-theatre", area: "Grand Théâtre · Coulisses",
+    space: "work:grand-theatre-v1", sellerTarget: "coumba", sellerName: "Coumba",
+    spawn: THEATRE_SPAWN, exit: THEATRE_EXIT, stops: THEATRE_STOPS, obstacles: THEATRE_OBSTACLES,
   },
 } satisfies Record<VenueKind, VenueConfig>;
 

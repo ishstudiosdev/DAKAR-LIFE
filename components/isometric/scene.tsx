@@ -12,6 +12,7 @@ import {
   CITY_H,
   DISTRICTS,
   district,
+  districtAt,
   BOULEVARDS,
   project,
   unproject,
@@ -55,7 +56,7 @@ import { SHOP_DISPLAYS } from "@/lib/furniture-shop";
 import { FASHION_FIXTURES } from "@/lib/fashion-shop";
 import { CAFE_FIXTURES } from "@/lib/cafe-teranga";
 import { SALON_FIXTURES } from "@/lib/salon";
-import { GARAGE_FIXTURES, VEHICLES, vehicle } from "@/lib/garage";
+import { GARAGE_FIXTURES, VEHICLES, vehicle, type Vehicle } from "@/lib/garage";
 import { SANDAGA_FIXTURES } from "@/lib/sandaga-workplace";
 import { YOFF_FIXTURES } from "@/lib/yoff-workplace";
 import { drawCar } from "./vehicle-rig";
@@ -71,12 +72,14 @@ import {
 } from "./home-art";
 import { homeTheme, SHOWROOM_THEME, type WindowView } from "@/lib/home-theme";
 import { currentHour, dayPhase, lighting, worldTint } from "@/lib/daytime";
+import { renderQuality } from "@/lib/render-quality";
 import { socialApproachPoints, sociallyClose } from "@/lib/player-social";
+import { nearestContext, streetEvent, type StreetContext } from "@/lib/street-life";
 
 /** Darkens a #rrggbb colour for the shaded side of a box. */
 function shade(hex: string, f: number) {
   const n = parseInt(hex.slice(1), 16);
-  const c = [16, 8, 0].map((s) => Math.round(((n >> s) & 255) * f));
+  const c = [16, 8, 0].map((s) => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f))));
   return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
 }
 export type QuestTarget =
@@ -108,8 +111,12 @@ type Props = {
   destination: string | null;
   disabled: boolean;
   peers: OnlinePlayer[];
+  /** Peer currently sharing a focused social interaction with the player. */
+  socialPeerId: string | null;
   onArrive: (p: Place) => void;
   onPosition: (p: Point) => void;
+  /** Nearby venue/action for the compact street interaction prompt. */
+  onContext: (context: StreetContext | null) => void;
   onHomePick: (object: HomeObject) => void;
   onHomeArrive: (object: HomeObject) => void;
   onDecorPick: (item: FurniturePlacement) => void;
@@ -141,7 +148,9 @@ export default function IsometricScene(props: Props) {
     const world = new Container(),
       ground = new Container(),
       objects = new Container(),
-      actors = new Container();
+      actors = new Container(),
+      atmosphere = new Graphics();
+    atmosphere.eventMode = "none";
     objects.sortableChildren = true;
     world.addChild(ground, objects, actors);
     let angle = -1,
@@ -154,7 +163,9 @@ export default function IsometricScene(props: Props) {
       phase = 0,
       report = 0;
     let follow = true,
-      zoom = props.zoom;
+      zoom = props.zoom,
+      targetZoom = props.zoom;
+    let lastContextId = "";
     let facing: Point = { x: 0, y: 1 };
     const buildings: Container[] = [];
     // Per-frame updates for animated props (trees, flags, waves, boats);
@@ -209,12 +220,18 @@ export default function IsometricScene(props: Props) {
       fade: number;
     } | null = null;
     let rideId = -1;
+    const ambientCars: { g: Graphics; model: Vehicle; from: Point; to: Point; progress: number; speed: number }[] = [];
     // Social life: waves between neighbours, the idle phone, money bursts.
     let idleTime = 0,
       playerWaveUntil = -1,
       lastBalance: number | null = null;
     const lastGreeted = new Map<string, number>();
     const npcWaves = new Map<string, { start: number; end: number }>();
+    const ambientSaid = new Map<string, number>();
+    const vendorVisits = new Map<string, { sellerId: string; until: number }>();
+    const lastExchange = new Map<string, number>();
+    const exchanges: { view: Container; from: Point; to: Point; age: number }[] = [];
+    let nextAmbientPair = 2;
     // Shopkeepers are redrawn every tick so they can wave back.
     const sellers: { id: string; rig: CharacterRig; p: Point; look: Partial<Player>; name: string }[] = [];
     // Floating coins and "+N VCFA" labels, above everything else.
@@ -277,6 +294,17 @@ export default function IsometricScene(props: Props) {
     const poly = (g: Graphics, pts: Point[], color: string, alpha = 1) =>
       g.poly(pts.flatMap((p) => [p.x, p.y])).fill({ color, alpha });
     const furnitureLabels: { view: Container; x: number; y: number }[] = [];
+    const worldLabels: Text[] = [];
+    const socialFx = new Container();
+    socialFx.eventMode = "none";
+    const socialBubble = new Text({
+      text: "💬 Naka nga def?",
+      style: { fontFamily: "Arial", fontSize: 12, fontWeight: "700", fill: "#3a2d1e" },
+    });
+    socialBubble.anchor.set(.5);
+    const socialBubbleBg = new Graphics();
+    socialFx.addChild(socialBubbleBg, socialBubble);
+    fx.addChild(socialFx);
     const label = (
       parent: Container,
       text: string,
@@ -387,8 +415,10 @@ export default function IsometricScene(props: Props) {
       g.position.set(0,0);
       g.clear();
       const alongX = Math.abs(heading.x) >= Math.abs(heading.y);
-      const L = kind === "car-rapide" ? 2.4 : 1.5,
-        W = kind === "car-rapide" ? 1 : 0.85;
+      const active = vehicle(current.current.player.activeVehicle);
+      const premiumLength = 1.5;
+      const L = kind === "car-rapide" ? 2.4 : kind === "taxi" ? 1.5 : premiumLength,
+        W = kind === "car-rapide" ? 1 : active.tier ? 0.94 : 0.85;
       const w = alongX ? L : W,
         d = alongX ? W : L,
         x = p.x + 0.5 - w / 2,
@@ -424,12 +454,6 @@ export default function IsometricScene(props: Props) {
         prism(g, c.x, c.y, c.w, c.d, 30, ["#f4efe2", glass[1], glass[2]], 15);
         const r = inset(0.3);
         prism(g, r.x + 0.15, r.y + 0.15, r.w - 0.3, r.d - 0.3, 35, ["#8a5a33", "#6b4426", "#7a4f2c"], 30);
-      } else {
-        const active = vehicle(current.current.player.activeVehicle);
-        const paint = current.current.player.vehicleColors?.[active.id] ?? active.color;
-        prism(g, x, y, w, d, 11, [paint, shade(paint, 0.68), shade(paint, 0.84)], 2);
-        const c = inset(0.28);
-        prism(g, c.x, c.y, c.w, c.d, 20, [paint, glass[1], glass[2]], 11);
       }
       g.zIndex = project({ x: p.x + 0.5, y: p.y + 0.5 }, angle).y + 4;
     }
@@ -443,8 +467,12 @@ export default function IsometricScene(props: Props) {
         g = new Graphics();
       c.addChild(shadow, g);
       shadow.ellipse(18, 7, 28, 9).fill({ color: "#243e28", alpha: 0.15 });
-      g.moveTo(0, 0).lineTo(-3, -57).stroke({ width: 6, color: "#a07945" });
-      if (palm)
+      // Two-tone tapered trunk reads as illustrated bark instead of a flat line.
+      g.moveTo(0, 0).lineTo(-3, -57).stroke({ width: palm ? 8 : 9, color: "#7f5b38" });
+      g.moveTo(-2, -2).lineTo(-5, -57).stroke({ width: 3, color: "#c1965e", alpha: .8 });
+      if (palm) {
+        for (let ring=0;ring<5;ring++)
+          g.moveTo(-7,-8-ring*10).lineTo(2,-12-ring*10).stroke({width:1.4,color:"#5f432d",alpha:.5});
         for (let i = 0; i < 7; i++) {
           const a = (i * Math.PI * 2) / 7;
           g.moveTo(-3, -57)
@@ -456,20 +484,119 @@ export default function IsometricScene(props: Props) {
             )
             .stroke({ width: 7, color: i % 2 ? "#537c46" : "#72944f" });
         }
-      else
-        for (const [dx, dy, r, col] of [
-          [0, -63, 27, "#668b4d"],
-          [-19, -53, 22, "#7fa158"],
-          [18, -52, 22, "#567b45"],
-          [-5, -74, 19, "#90ad62"],
-        ] as const)
-          g.circle(dx, dy, r).fill(col);
+        g.circle(-10,-59,5).fill("#7a5a31").circle(3,-62,5).fill("#8d6635").circle(-2,-54,4).fill("#6c4d2a");
+      } else
+        {
+          // Visible branch structure and an irregular layered crown make the
+          // tree read as illustrated foliage rather than stacked circles.
+          g.moveTo(-3,-47).lineTo(-21,-65)
+            .moveTo(-4,-49).lineTo(16,-69)
+            .moveTo(-5,-58).lineTo(-8,-79)
+            .stroke({width:5,color:"#6e4d31",cap:"round"});
+          for (const [dx, dy, rx, ry, col] of [
+            [-4,-68,28,22,"#527843"],
+            [-24,-57,22,19,"#668b4d"],
+            [21,-57,24,20,"#456b3d"],
+            [-14,-79,22,18,"#789a56"],
+            [12,-80,21,17,"#668d4c"],
+            [1,-91,17,14,"#89a75f"],
+          ] as const)
+            g.ellipse(dx,dy,rx,ry).fill(col);
+          for (const [dx,dy,r] of [[-21,-73,5],[7,-87,5],[23,-66,4],[-3,-57,4]] as const)
+            g.circle(dx,dy,r).fill({color:"#a7bd76",alpha:.68});
+        }
       // Shear from the trunk base so the crown sways and the roots stay put.
       const seed = x * 1.7 + y * 0.9,
         reach = palm ? 0.06 : 0.035;
       animated.push((t) => {
         g.skew.x = Math.sin(t * 1.3 + seed) * reach;
       });
+    }
+    function streetDetail(kind: "produce"|"fish"|"planter"|"bollard"|"utility"|"cafe"|"poster"|"fabric"|"net"|"terrace"|"drum"|"garden"|"guard"|"laundry"|"shade"|"news"|"rope"|"flower", x:number, y:number, color:string="#cf7b3f") {
+      const c=new Container(),p=project({x:x+.5,y:y+.5},angle),g=new Graphics();
+      c.zIndex=p.y+2;objects.addChild(c);c.addChild(g);
+      if(kind==="produce"){
+        box(c,x+.08,y+.12,.82,.68,10,["#af7845","#754724","#925f35"]);
+        for(let i=0;i<9;i++) g.circle(p.x-11+(i%3)*8,p.y-14-Math.floor(i/3)*5,4).fill(i%3===0?"#6e9b43":i%2?"#e8aa27":"#d76b38");
+      }else if(kind==="fish"){
+        box(c,x+.08,y+.12,.82,.68,9,["#89a9ad","#56777d","#719096"]);
+        for(let i=0;i<3;i++){g.ellipse(p.x-9+i*9,p.y-14-i%2*3,8,3).fill("#d7e0d9");g.circle(p.x-4+i*9,p.y-15-i%2*3,1).fill("#25383a");}
+      }else if(kind==="planter"){
+        g.poly([p.x-9,p.y-14,p.x+9,p.y-14,p.x+6,p.y,p.x-6,p.y]).fill("#b87550");
+        for(let i=0;i<5;i++) g.ellipse(p.x+(i-2)*5,p.y-27-Math.abs(i-2)*2,7,13).fill(i%2?"#527c4a":"#73995a");
+      }else if(kind==="bollard"){
+        g.ellipse(p.x,p.y+1,8,3).fill({color:"#302d28",alpha:.18});g.roundRect(p.x-3,p.y-26,6,27,3).fill(color);g.rect(p.x-3,p.y-20,6,4).fill("#efe3c8");
+      }else if(kind==="utility"){
+        box(c,x+.18,y+.18,.64,.64,25,["#7c857d","#4f5953","#68726b"]);g.circle(p.x,p.y-17,4).stroke({color:"#d9c46d",width:1.5});
+      }else if(kind==="cafe"){
+        g.circle(p.x-8,p.y-13,6).fill("#efe2c5").circle(p.x+8,p.y-13,6).fill("#efe2c5");g.moveTo(p.x-8,p.y-7).lineTo(p.x-8,p.y).moveTo(p.x+8,p.y-7).lineTo(p.x+8,p.y).stroke({width:2,color:"#644a35"});
+        g.ellipse(p.x,p.y-20,17,6).fill(color);g.moveTo(p.x,p.y-15).lineTo(p.x,p.y).stroke({width:3,color:"#765437"});
+      }else if(kind==="poster"){
+        g.moveTo(p.x,p.y).lineTo(p.x,p.y-43).stroke({width:3,color:"#4d504c"});g.roundRect(p.x-18,p.y-55,36,18,2).fill(color);g.rect(p.x-14,p.y-51,28,3).fill("#f3deb4");g.rect(p.x-14,p.y-45,20,3).fill("#f3deb4");
+      }else if(kind==="fabric"){
+        // Sandaga cloth wall: layered wax prints hanging from a timber rail.
+        g.moveTo(p.x-25,p.y-48).lineTo(p.x+25,p.y-48).stroke({width:4,color:"#6e4a32"});
+        const cloth=["#d54d3f","#e6ab2f","#27816c","#466fa7"];
+        for(let i=0;i<4;i++){
+          const x0=p.x-24+i*12;
+          g.roundRect(x0,p.y-46,11,34+(i%2)*6,1).fill(cloth[i]);
+          g.circle(x0+5,p.y-34,3).stroke({width:1,color:"#f7df9a",alpha:.8});
+          g.moveTo(x0+2,p.y-23).lineTo(x0+9,p.y-16).stroke({width:1.5,color:"#f7df9a",alpha:.75});
+        }
+      }else if(kind==="net"){
+        // Yoff fishing nets dry between two posts beside shallow fish baskets.
+        g.moveTo(p.x-20,p.y).lineTo(p.x-20,p.y-45).moveTo(p.x+20,p.y).lineTo(p.x+20,p.y-45)
+          .moveTo(p.x-20,p.y-40).lineTo(p.x+20,p.y-32).stroke({width:3,color:"#6e563d"});
+        for(let i=0;i<6;i++) g.moveTo(p.x-18+i*7,p.y-40+i).lineTo(p.x-15+i*7,p.y-13)
+          .stroke({width:1,color:"#5f8b87",alpha:.8});
+        for(let i=0;i<4;i++) g.moveTo(p.x-17,p.y-34+i*6).lineTo(p.x+18,p.y-27+i*4)
+          .stroke({width:1,color:"#5f8b87",alpha:.7});
+      }else if(kind==="terrace"){
+        g.ellipse(p.x,p.y-20,24,8).fill(color);g.moveTo(p.x,p.y-14).lineTo(p.x,p.y).stroke({width:3,color:"#765437"});
+        for(const sx of [-17,17]){g.roundRect(p.x+sx-7,p.y-10,14,8,3).fill("#f0dec0");g.moveTo(p.x+sx,p.y-2).lineTo(p.x+sx,p.y+5).stroke({width:2,color:"#765437"});}
+        g.roundRect(p.x-8,p.y-28,16,6,2).fill("#f8f0db");
+      }else if(kind==="drum"){
+        for(const dx of [-10,10]){
+          g.ellipse(p.x+dx,p.y-25,8,4).fill("#ead3a5").stroke({color:"#5f3b2b",width:1});
+          g.poly([p.x+dx-7,p.y-24,p.x+dx+7,p.y-24,p.x+dx+5,p.y,p.x+dx-5,p.y]).fill(dx<0?"#9b557b":"#bd694f");
+          for(let n=-4;n<=4;n+=4)g.moveTo(p.x+dx+n,p.y-23).lineTo(p.x+dx+n*.7,p.y-2).stroke({width:1,color:"#f0c76e"});
+        }
+      }else if(kind==="garden"){
+        g.roundRect(p.x-24,p.y-8,48,10,2).fill("#b88b5d");
+        for(let i=0;i<7;i++){const dx=-20+i*7;g.ellipse(p.x+dx,p.y-22-Math.abs(3-i),6,15).fill(i%2?"#50784b":"#73965b");g.circle(p.x+dx+2,p.y-28,2).fill(i%3?"#e9b840":"#cf684e");}
+      }else if(kind==="guard"){
+        // Plateau palace and office approaches use a small formal sentry post.
+        g.roundRect(p.x-9,p.y-36,18,36,2).fill("#f0e3c7").stroke({color:"#9e8c6d",width:2});
+        g.poly([p.x-12,p.y-36,p.x,p.y-45,p.x+12,p.y-36]).fill(color);
+        g.circle(p.x,p.y-20,4).fill("#3f5848");g.rect(p.x-4,p.y-15,8,15).fill("#315645");
+      }else if(kind==="laundry"){
+        // A lived-in residential line: wax-print cloth and everyday shirts.
+        g.moveTo(p.x-26,p.y-46).lineTo(p.x+26,p.y-38).stroke({width:2,color:"#6d5a47"});
+        const colors=["#d35a49","#e1ae38","#3b8876","#5a77a9","#f0d9ad"];
+        for(let i=0;i<5;i++){const x0=p.x-23+i*11,y0=p.y-44+i*1.6;g.roundRect(x0,y0,8,15+(i%2)*5,1).fill(colors[i]);g.circle(x0+1,y0,1.5).fill("#6b4b31");}
+      }else if(kind==="shade"){
+        // Lightweight roadside shelter used by cafés and waiting pedestrians.
+        g.moveTo(p.x-22,p.y).lineTo(p.x-22,p.y-38).moveTo(p.x+22,p.y).lineTo(p.x+22,p.y-38).stroke({width:3,color:"#75553b"});
+        g.poly([p.x-27,p.y-40,p.x+17,p.y-48,p.x+27,p.y-36,p.x-18,p.y-29]).fill(color).stroke({width:2,color:shade(color,.68)});
+        g.roundRect(p.x-16,p.y-10,32,7,2).fill("#9b6a43");
+      }else if(kind==="news"){
+        g.roundRect(p.x-13,p.y-31,26,31,2).fill("#365f67").stroke({color:"#e3c87b",width:2});
+        g.rect(p.x-9,p.y-27,18,15).fill("#f4e6c8");g.rect(p.x-6,p.y-24,12,3).fill(color);g.rect(p.x-6,p.y-18,10,2).fill("#746758");
+      }else if(kind==="rope"){
+        // Fishing baskets, coiled rope and floats beside the Yoff waterfront.
+        for(let i=0;i<3;i++)g.ellipse(p.x-10+i*9,p.y-5-i*2,8,4).stroke({width:3,color:i===2?"#487d83":"#9a7243"});
+        for(let i=0;i<4;i++)g.circle(p.x-14+i*9,p.y-17-(i%2)*3,3).fill(i%2?"#e1ad35":"#cf5f49");
+      }else{
+        // Bougainvillea softens compound walls and premium coastal terraces.
+        g.moveTo(p.x,p.y).lineTo(p.x-5,p.y-39).stroke({width:4,color:"#526b43"});
+        for(let i=0;i<9;i++){const a=i*.82,dx=Math.sin(a)*16,dy=-12-i*3.2;g.ellipse(p.x+dx,p.y+dy,7,5).fill(i%3?"#b7597a":"#d8798f");}
+      }
+      // Small wind response gives cloth, nets and signs a material presence
+      // without continuously redrawing their geometry.
+      if(kind==="fabric"||kind==="net"||kind==="poster"||kind==="laundry"||kind==="shade"){
+        const seed=x*1.37+y*.73,reach=kind==="fabric"?.022:kind==="net"?.014:.009;
+        animated.push((t)=>{c.skew.x=Math.sin(t*1.45+seed)*reach;});
+      }
     }
     /** Walls, stepped roof and one band of projected windows per storey. */
     function building(c: Container, r: Footprint, h: number, color: string) {
@@ -538,6 +665,256 @@ export default function IsometricScene(props: Props) {
             );
         }
       }
+      // Deterministic balconies, AC units and rooftop dishes give every mass
+      // a lived-in Dakar silhouette without loading external art assets.
+      const facade = new Graphics();
+      c.addChild(facade);
+      const frontPanel = (
+        x0: number,
+        x1: number,
+        bottom: number,
+        top: number,
+        fill: string,
+      ) => {
+        const a=project({x:x0,y:r.y+r.d+.012},angle),
+          b=project({x:x1,y:r.y+r.d+.012},angle);
+        poly(facade,[
+          {x:a.x,y:a.y-bottom},{x:b.x,y:b.y-bottom},
+          {x:b.x,y:b.y-top},{x:a.x,y:a.y-top},
+        ],fill);
+        return {a,b};
+      };
+
+      // Senegalese street architecture is carried by the small layers: a
+      // tiled plinth, shaded entry, framed windows and a few hand-built
+      // details. These remain original vector primitives and rotate with the
+      // existing four-view projection.
+      const plinthA=project({x:r.x,y:r.y+r.d+.018},angle),
+        plinthB=project({x:r.x+r.w,y:r.y+r.d+.018},angle);
+      facade.moveTo(plinthA.x,plinthA.y-12).lineTo(plinthB.x,plinthB.y-12)
+        .stroke({width:9,color:shade(color,.68),alpha:.9});
+      facade.moveTo(plinthA.x,plinthA.y-17).lineTo(plinthB.x,plinthB.y-17)
+        .stroke({width:2,color:"#ead0a0",alpha:.85});
+
+      const doorX=r.x+.42,
+        doorW=Math.min(.82,Math.max(.58,r.w*.18)),
+        door=frontPanel(doorX,doorX+doorW,3,34,"#594637");
+      facade.moveTo(door.a.x,door.a.y-34).lineTo(door.b.x,door.b.y-34)
+        .stroke({width:3,color:"#e8c68f"});
+      const knob={x:door.a.x+(door.b.x-door.a.x)*.72,y:door.a.y+(door.b.y-door.a.y)*.72-18};
+      facade.circle(knob.x,knob.y,1.8).fill("#d7b45b");
+      const awningA=project({x:doorX-.14,y:r.y+r.d+.12},angle),
+        awningB=project({x:doorX+doorW+.14,y:r.y+r.d+.12},angle);
+      facade.moveTo(awningA.x,awningA.y-39).lineTo(awningB.x,awningB.y-39)
+        .stroke({width:7,color:(r.x+r.y)%2?"#b75d45":"#3f7d70"});
+
+      // A short stoop grounds the facade and creates the same readable
+      // threshold seen in dense life-simulation neighborhoods.
+      box(c,doorX-.12,r.y+r.d+.02,doorW+.24,.34,4,
+        ["#dbc69f","#9f896b","#b9a17d"]);
+      box(c,doorX-.24,r.y+r.d+.28,doorW+.48,.32,2,
+        ["#d2bc93","#927d61","#ad9673"]);
+
+      // Window frames and shutters sit over the existing lit panes so the
+      // facade keeps its depth and remains legible at mobile scale.
+      for(let i=1;i<r.w;i++){
+        if(i===1) continue;
+        for(let s=0;s<storeys;s++){
+          const bottom=23+s*42,top=Math.min(bottom+35,h-6);
+          if(top-bottom<8) continue;
+          const a=project({x:r.x+i,y:r.y+r.d+.025},angle),
+            b=project({x:r.x+i+.5,y:r.y+r.d+.025},angle);
+          facade.poly([a.x,a.y-bottom,b.x,b.y-bottom,b.x,b.y-top,a.x,a.y-top])
+            .stroke({width:2,color:"#ead5ad"});
+          facade.moveTo((a.x+b.x)/2,(a.y+b.y)/2-bottom)
+            .lineTo((a.x+b.x)/2,(a.y+b.y)/2-top)
+            .stroke({width:1,color:"#244f58",alpha:.75});
+          if((i+s+r.x)%2===0){
+            facade.moveTo(a.x-4,a.y-bottom).lineTo(a.x-4,a.y-top)
+              .stroke({width:4,color:"#527d72"});
+            facade.moveTo(b.x+4,b.y-bottom).lineTo(b.x+4,b.y-top)
+              .stroke({width:4,color:"#527d72"});
+          }
+        }
+      }
+      if (h >= 52 && r.w >= 4) {
+        for (let s = 0; s < storeys; s += 2) {
+          const z = Math.min(h - 12, 31 + s * 42),
+            a = project({ x: r.x + .55, y: r.y + r.d + .08 }, angle),
+            b = project({ x: r.x + r.w - .55, y: r.y + r.d + .08 }, angle);
+          facade.moveTo(a.x, a.y - z).lineTo(b.x, b.y - z).stroke({ width: 4, color: "#d3b488" });
+          facade.moveTo(a.x, a.y - z - 9).lineTo(b.x, b.y - z - 9).stroke({ width: 2, color: "#795f49", alpha: .8 });
+          for(let rail=0;rail<5;rail++){
+            const t=rail/4,rx=a.x+(b.x-a.x)*t,ry=a.y+(b.y-a.y)*t;
+            facade.moveTo(rx,ry-z).lineTo(rx,ry-z-9).stroke({width:1,color:"#795f49",alpha:.72});
+          }
+        }
+      }
+      if ((r.x + r.y) % 2 === 0) {
+        const side = project({ x: r.x + r.w + .03, y: r.y + r.d * .62 }, angle);
+        facade.roundRect(side.x - 8, side.y - Math.min(h - 14, 32), 16, 10, 2)
+          .fill("#d9ddd5").stroke({color:"#78857f",width:1});
+        for(let vent=0;vent<3;vent++) facade.moveTo(side.x-5,side.y-Math.min(h-14,30)+vent*2).lineTo(side.x+5,side.y-Math.min(h-14,30)+vent*2).stroke({width:1,color:"#87918c"});
+      }
+      if (h < 100 && r.w >= 4) {
+        const roof=project({x:r.x+r.w*.34,y:r.y+r.d*.42},angle);
+        facade.circle(roof.x,roof.y-h-9,9).fill("#d8d2bf").stroke({color:"#77796f",width:2});
+        facade.moveTo(roof.x,roof.y-h).lineTo(roof.x+8,roof.y-h-14).stroke({color:"#5c615e",width:2});
+      }
+      // Rooftop silhouettes vary deterministically: water storage and a
+      // shaded terrace are common Dakar details and break up boxy skylines.
+      if(h<105&&r.w>=4&&r.d>=4){
+        const variant=(Math.round(r.x+r.y+r.w))%2;
+        if(variant===0){
+          const tank=project({x:r.x+r.w*.72,y:r.y+r.d*.34},angle);
+          facade.ellipse(tank.x,tank.y-h-19,10,4).fill("#303b39")
+            .rect(tank.x-10,tank.y-h-19,20,16).fill("#374441")
+            .ellipse(tank.x,tank.y-h-3,10,4).fill("#222c2a");
+          facade.moveTo(tank.x-7,tank.y-h).lineTo(tank.x-7,tank.y-h+8)
+            .moveTo(tank.x+7,tank.y-h).lineTo(tank.x+7,tank.y-h+8)
+            .stroke({width:2,color:"#61513f"});
+        }else{
+          const left=project({x:r.x+r.w*.58,y:r.y+r.d*.28},angle),
+            right=project({x:r.x+r.w*.88,y:r.y+r.d*.28},angle);
+          facade.moveTo(left.x,left.y-h-4).lineTo(left.x,left.y-h-28)
+            .moveTo(right.x,right.y-h-4).lineTo(right.x,right.y-h-28)
+            .moveTo(left.x,left.y-h-27).lineTo(right.x,right.y-h-27)
+            .stroke({width:3,color:"#76583d"});
+          for(let slat=1;slat<4;slat++){
+            const t=slat/4;
+            facade.moveTo(left.x+(right.x-left.x)*t,left.y+(right.y-left.y)*t-h-27)
+              .lineTo(left.x+(right.x-left.x)*t+7,left.y+(right.y-left.y)*t-h-21)
+              .stroke({width:2,color:"#a77b4f"});
+          }
+        }
+      }
+
+      // District identity lives in the architecture rather than labels alone.
+      // These lightweight facade layers reuse the retained vector renderer,
+      // so the city gains local character without adding texture downloads.
+      const cx=r.x+r.w/2,cy=r.y+r.d/2;
+      const identity=DISTRICTS.find((d)=>
+        cx>=d.bounds.x&&cx<d.bounds.x+d.bounds.w&&
+        cy>=d.bounds.y&&cy<d.bounds.y+d.bounds.d)?.id;
+      const left=project({x:r.x+.12,y:r.y+r.d+.032},angle),
+        right=project({x:r.x+r.w-.12,y:r.y+r.d+.032},angle);
+      if(identity==="sandaga"){
+        // Market fronts: cloth canopies, hand-painted bands and roof laundry.
+        const stripe=["#d4523f","#e4ad34","#31846d"][(Math.round(cx+cy))%3];
+        facade.moveTo(left.x,left.y-42).lineTo(right.x,right.y-42)
+          .stroke({width:10,color:stripe});
+        for(let n=0;n<5;n++){
+          const t=n/4,x=left.x+(right.x-left.x)*t,y=left.y+(right.y-left.y)*t;
+          facade.moveTo(x,y-h-9).lineTo(x+5,y-h-14)
+            .stroke({width:3,color:n%2?"#e8aa2f":"#3d856c"});
+        }
+        // Deep corrugated canopy and stacked shop fascia make the frontage
+        // read as a dense market row rather than a residential box.
+        box(c,r.x+.1,r.y+r.d+.04,r.w-.2,.72,47,
+          [stripe,shade(stripe,.64),shade(stripe,.82)],39);
+        if(r.w>=5) box(c,r.x+r.w*.58,r.y+.18,r.w*.28,Math.max(.9,r.d*.24),h+20,
+          ["#d9a059","#9c6942","#bb7e4d"],h+10);
+      }else if(identity==="plateau"){
+        // Plateau: disciplined vertical glazing and pale civic stone bands.
+        for(let n=1;n<4;n++){
+          const t=n/4,x=left.x+(right.x-left.x)*t,y=left.y+(right.y-left.y)*t;
+          facade.moveTo(x,y-20).lineTo(x,y-h+12)
+            .stroke({width:5,color:"#5f8190",alpha:.72});
+        }
+        facade.moveTo(left.x,left.y-h*.55).lineTo(right.x,right.y-h*.55)
+          .stroke({width:3,color:"#eee0c4",alpha:.85});
+        // Civic and office towers finish with a crisp crown and rooftop mast.
+        if(h>78){
+          box(c,r.x+.35,r.y+.35,r.w-.7,r.d-.7,h+18,
+            ["#d8ddd8",shade(color,.72),shade(color,.88)],h+10);
+          const mast=project({x:r.x+r.w*.5,y:r.y+r.d*.5},angle);
+          facade.moveTo(mast.x,mast.y-h-17).lineTo(mast.x,mast.y-h-42).stroke({width:2,color:"#59615e"});
+          facade.circle(mast.x,mast.y-h-44,3).fill("#d7b758");
+        }
+      }else if(identity==="almadies"){
+        // Coastal homes: whitewashed cornice and ocean-blue balcony glass.
+        facade.moveTo(left.x,left.y-h+7).lineTo(right.x,right.y-h+7)
+          .stroke({width:7,color:"#f6ead1"});
+        if(h>48) facade.moveTo(left.x+8,left.y-h*.58).lineTo(right.x-8,right.y-h*.58)
+          .stroke({width:6,color:"#65a9b7",alpha:.72});
+        // White coastal villas use stepped terraces and timber pergolas.
+        if(r.w>=5){
+          box(c,r.x+r.w*.5,r.y+.25,r.w*.38,Math.max(1.1,r.d*.32),h+18,
+            ["#f3e7cf","#c9a983","#dfc8a5"],h+8);
+          const pa=project({x:r.x+.45,y:r.y+r.d*.3},angle),pb=project({x:r.x+r.w*.42,y:r.y+r.d*.3},angle);
+          facade.moveTo(pa.x,pa.y-h-7).lineTo(pa.x,pa.y-h-27).moveTo(pb.x,pb.y-h-7).lineTo(pb.x,pb.y-h-27).moveTo(pa.x,pa.y-h-26).lineTo(pb.x,pb.y-h-26).stroke({width:3,color:"#9a704c"});
+        }
+      }else if(identity==="yoff"){
+        // Yoff: Lebou-inspired geometric paint at pedestrian eye level.
+        const motif=["#2d7e87","#d89535","#b95c48"];
+        for(let n=0;n<6;n++){
+          const t=(n+.5)/6,x=left.x+(right.x-left.x)*t,y=left.y+(right.y-left.y)*t-18;
+          facade.poly([x-4,y,x,y-5,x+4,y,x,y+5]).fill(motif[n%3]);
+        }
+        // Low parapets, breeze blocks and roof rooms shape Lebou compounds.
+        for(let n=0;n<Math.max(3,Math.floor(r.w));n++){
+          const t=(n+.5)/Math.max(3,Math.floor(r.w)),x=left.x+(right.x-left.x)*t,y=left.y+(right.y-left.y)*t;
+          facade.circle(x,y-h-4,3).stroke({width:2,color:"#efe0bd"});
+        }
+        if(r.w>=5) box(c,r.x+.45,r.y+.35,Math.max(1.4,r.w*.3),Math.max(1.2,r.d*.3),h+18,
+          ["#e4c99f",shade(color,.76),shade(color,.9)],h+7);
+      }else if(identity==="grand-theatre"){
+        // Cultural quarter: rhythmic mural panels and brass trim.
+        for(let n=0;n<4;n++){
+          const t=(n+.5)/4,x=left.x+(right.x-left.x)*t,y=left.y+(right.y-left.y)*t;
+          facade.roundRect(x-6,y-48,12,24,2)
+            .fill({color:n%2?"#8f557e":"#c46c59",alpha:.72});
+        }
+        facade.moveTo(left.x,left.y-54).lineTo(right.x,right.y-54)
+          .stroke({width:2,color:"#d9b85e"});
+        // Performance quarter façades get a projecting marquee and fins.
+        box(c,r.x+.12,r.y+r.d+.03,r.w-.24,.82,61,
+          ["#d3b068","#7f526f","#a4617f"],52);
+        for(let n=1;n<4;n++){
+          const t=n/4,x=left.x+(right.x-left.x)*t,y=left.y+(right.y-left.y)*t;
+          facade.moveTo(x,y-60).lineTo(x+4,y-h+10).stroke({width:3,color:"#d7bc74",alpha:.85});
+        }
+      }else if(identity==="centre-ville"){
+        // Central park buildings: shaded arcades facing the civic green.
+        for(let n=0;n<Math.max(2,Math.floor(r.w));n++){
+          const t=(n+.5)/Math.max(2,Math.floor(r.w)),x=left.x+(right.x-left.x)*t,
+            y=left.y+(right.y-left.y)*t;
+          facade.moveTo(x-6,y-18).quadraticCurveTo(x,y-31,x+6,y-18)
+            .stroke({width:3,color:"#76563f",alpha:.8});
+        }
+        // Park-facing buildings gain planted balconies and shaded galleries.
+        if(h>50) for(let n=1;n<4;n++){
+          const t=n/4,x=left.x+(right.x-left.x)*t,y=left.y+(right.y-left.y)*t;
+          facade.ellipse(x,y-Math.min(h-12,48),7,4).fill(n%2?"#5f824f":"#77975c");
+          facade.moveTo(x-7,y-Math.min(h-12,43)).lineTo(x+7,y-Math.min(h-12,43)).stroke({width:3,color:"#a1764e"});
+        }
+      }
+      // Break the repeated box silhouette with deterministic architectural
+      // pieces: exterior stairs, rooftop rooms, walled compounds and gates.
+      const variant=Math.abs(Math.round(cx*7+cy*11))%4;
+      if(h<105&&r.w>=5&&r.d>=4&&variant===1){
+        box(c,r.x+r.w*.56,r.y+r.d*.2,Math.max(1.25,r.w*.28),Math.max(1.2,r.d*.3),h+25,
+          ["#ead8b7",shade(color,.8),color],h+11);
+        const rp=project({x:r.x+r.w*.7,y:r.y+r.d*.36},angle);
+        facade.roundRect(rp.x-7,rp.y-h-20,14,18,1).fill("#496e73").stroke({color:"#eed9b0",width:2});
+      }
+      if(r.w>=5&&variant===2){
+        for(let step=0;step<4;step++)
+          box(c,r.x+r.w-.75-step*.38,r.y+r.d+.08+step*.18,.7,.55,5+step*7,
+            ["#d9c39b","#8e775d","#b49a75"]);
+        const railA=project({x:r.x+r.w-.8,y:r.y+r.d+.12},angle),
+          railB=project({x:r.x+r.w-1.85,y:r.y+r.d+.72},angle);
+        facade.moveTo(railA.x,railA.y-8).lineTo(railB.x,railB.y-31)
+          .stroke({width:2,color:"#5f5144"});
+      }
+      if((identity==="yoff"||identity==="sandaga"||identity==="centre-ville")&&r.w>=5){
+        const gateY=r.y+r.d+.62;
+        const ga=project({x:r.x+.12,y:gateY},angle),gb=project({x:r.x+r.w-.12,y:gateY},angle);
+        facade.moveTo(ga.x,ga.y).lineTo(ga.x,ga.y-18).lineTo(gb.x,gb.y-18).lineTo(gb.x,gb.y)
+          .stroke({width:4,color:"#8b684b",alpha:.9});
+        const mid={x:(ga.x+gb.x)/2,y:(ga.y+gb.y)/2};
+        facade.moveTo(mid.x,mid.y-18).lineTo(mid.x,mid.y+1).stroke({width:3,color:"#4f453c"});
+      }
     }
     /** The player greets a resident: both wave, and they answer in Wolof. */
     function greet(r: Resident & { rig: CharacterRig | null }) {
@@ -565,6 +942,36 @@ export default function IsometricScene(props: Props) {
       fx.addChild(view);
       speech.push({ view, r, age: 0 });
       current.current.onGreet(r.name);
+    }
+    const AMBIENT_LINES: Record<NeighborhoodId, string[]> = {
+      "centre-ville": ["Naka nga def?", "On se retrouve au parc.", "Dakar dafa neex!"],
+      sandaga: ["Ñaata la?", "Mango yi neex nañu!", "Bienvenue à Sandaga!"],
+      plateau: ["Réunion à quinze heures.", "On se voit au bureau.", "Ça marche."],
+      almadies: ["La brise est douce.", "On va à la plage?", "Teranga rek!"],
+      yoff: ["La pêche est bonne.", "Jërëjëf!", "Le bateau arrive."],
+      "grand-theatre": ["Ce soir, mbalax!", "Le spectacle commence.", "Waaw, magnifique!"],
+    };
+    function ambientSay(r: Resident & { rig: CharacterRig | null }, text: string) {
+      if (ambientSaid.get(r.name) && phase - ambientSaid.get(r.name)! < 16) return;
+      ambientSaid.set(r.name, phase);
+      const view = new Container();
+      const label = new Text({ text, style: { fontFamily: "Arial", fontSize: 11, fontWeight: "700", fill: "#3a2d1e" } });
+      label.anchor.set(.5);
+      const w=Math.min(154,label.width+18);
+      view.addChild(new Graphics().roundRect(-w/2,-13,w,24,11).fill({color:"#fff8e7",alpha:.94}).stroke({color:"#d8b880",width:1}).poly([-4,11,4,11,0,17]).fill("#fff8e7"),label);
+      fx.addChild(view);
+      speech.push({view,r,age:0});
+      // Keep the transient layer capped on mobile; discard the oldest bubble
+      // rather than allowing an event crowd to allocate without bound.
+      if(speech.length>4){const old=speech.shift();old?.view.destroy({children:true});}
+    }
+    function vendorExchange(r: Resident, seller: typeof sellers[number]){
+      if((lastExchange.get(r.name)??-99)>phase-12)return;
+      lastExchange.set(r.name,phase);
+      const view=new Container(),token=new Text({text:"🛍️  + CFA",style:{fontFamily:"Arial",fontSize:12,fontWeight:"800",fill:"#ffd36a",stroke:{color:"#554026",width:3}}});
+      token.anchor.set(.5);view.addChild(token);fx.addChild(view);
+      exchanges.push({view,from:{...seller.p},to:{...r.position},age:0});
+      if(exchanges.length>6){const old=exchanges.shift();old?.view.destroy({children:true});}
     }
     /** Gold coins and the amount, rising and fading from `at`. */
     function burst(amount: number, at: Point) {
@@ -621,8 +1028,10 @@ export default function IsometricScene(props: Props) {
       exitViews.length = 0;
       furniture.length = 0;
       furnitureLabels.length = 0;
+      worldLabels.length = 0;
       decorViews.length = 0;
       buildings.length = 0;
+      ambientCars.length = 0;
       nightLights.clear();
       // Re-light the new pieces on the very next frame (no untinted flash).
       lightClock = 1;
@@ -647,6 +1056,8 @@ export default function IsometricScene(props: Props) {
         const garageInterior = shopInterior && current.current.shopKind === "garage";
         const marketInterior = shopInterior && current.current.shopKind === "market";
         const fisheryInterior = shopInterior && current.current.shopKind === "fishery";
+        const officeInterior = shopInterior && current.current.shopKind === "office";
+        const theatreInterior = shopInterior && current.current.shopKind === "theatre";
         const theme = shopInterior
           ? SHOWROOM_THEME
           : homeTheme(current.current.player.home);
@@ -689,7 +1100,77 @@ export default function IsometricScene(props: Props) {
               ...current.current.layout.map(footprint),
             ])
           contactShadow(ground, angle, rect);
-        if (fisheryInterior) {
+        if (theatreInterior) {
+          // Grand Théâtre backstage: warm stage timber, technical consoles,
+          // moving spotlights and just enough crew to feel like show night.
+          box(objects, 6.7, .55, 2.65, 1.5, 34, ["#6d4536", "#3d2a25", "#57372e"]);
+          box(objects, 6.85, .7, 2.35, 1.2, 40, ["#c18b59", "#704a35", "#986743"], 34);
+          person({ x: 8, y: 7.2 }, { ...lookFor("Coumba"), outfitColor: "#7e3d32" }, "Coumba · régisseur", false);
+          // Sound desk with faders and twin monitor speakers.
+          box(objects, .55, .65, 2.65, 1.55, 31, ["#41494c", "#252d30", "#343c3f"]);
+          for(let i=0;i<6;i++) box(objects,.78+i*.34,1.02,.12,.48,35+i%2*3,[i%2?"#d1974d":"#558b80","#273033","#394447"],31);
+          box(objects,.72,.38,.52,.42,55,["#262c2f","#151a1c","#1d2325"],31); box(objects,2.48,.38,.52,.42,55,["#262c2f","#151a1c","#1d2325"],31);
+          // Lighting console and an animated sweep across the stage.
+          box(objects,.55,4.15,2.45,1.65,29,["#343d43","#20272b","#2b3338"]);
+          for(let i=0;i<8;i++) box(objects,.75+(i%4)*.48,4.45+Math.floor(i/4)*.48,.22,.22,35,[i%3===0?"#d28a51":i%3===1?"#5c8790":"#8c5d7e","#303135","#474247"],29);
+          const beams=new Graphics(); ground.addChild(beams); animated.push(time=>{beams.clear();const center=project({x:5.2+Math.sin(time*.55)*.7,y:4.2},angle),top=project({x:5.2,y:.35},angle);beams.moveTo(top.x-34,top.y-58).lineTo(center.x-30,center.y).lineTo(center.x+35,center.y).lineTo(top.x+34,top.y-58).closePath().fill({color:"#e8b864",alpha:.1});});
+          // Raised stage, red curtains, microphone and floor marks.
+          box(objects,3.9,2.9,2.6,2.8,24,["#9b6847","#583c31","#7a503c"]);
+          box(objects,3.7,2.6,.24,3.35,82,["#873c35","#4b2928","#682f2d"]); box(objects,6.48,2.6,.24,3.35,82,["#873c35","#4b2928","#682f2d"]);
+          const micAt=project({x:5.2,y:4.3},angle),mic=new Graphics();mic.zIndex=micAt.y+80;objects.addChild(mic);mic.moveTo(micAt.x,micAt.y-26).lineTo(micAt.x,micAt.y-70).stroke({color:"#2c3030",width:3});mic.circle(micAt.x,micAt.y-74,5).fill("#22282a");mic.ellipse(micAt.x,micAt.y-24,14,5).stroke({color:"#2c3030",width:2});
+          // Ticket counter and velvet queue posts.
+          box(objects,7,4.15,2.35,1.65,32,["#b58a55","#684c36","#906b48"]);box(objects,7.32,4.48,.7,.55,40,["#d7c08d","#826b4e","#ad8c63"],32);
+          const queue=new Graphics();objects.addChild(queue);queue.zIndex=project({x:8.2,y:6.4},angle).y+20;[[7.3,6.25],[8.7,6.25]].forEach(([x,y])=>{const q=project({x,y},angle);queue.moveTo(q.x,q.y).lineTo(q.x,q.y-34).stroke({color:"#b38b45",width:4});queue.circle(q.x,q.y-36,5).fill("#d5ad59")});
+          // A performer crosses the wings during the sound and light checks.
+          const performer=new CharacterRig();performer.tint=worldColor;objects.addChild(performer);animated.push(time=>{const mix=(Math.sin(time*.6)+1)/2,from={x:3.4,y:6.8},to={x:6.7,y:6.7},p={x:from.x+(to.x-from.x)*mix,y:from.y+(to.y-from.y)*mix},forward=Math.cos(time*.6)>=0;performer.update(p,angle,{...lookFor("Aïda"),outfitColor:"#b85745"},"Aïda · artiste",time,"walk",false,forward?{x:2,y:0}:{x:-2,y:0})});
+          for(const [id,text] of [["coumba","Coumba · Régisseur"],["sound","Régie son"],["lights","Console lumière"],["stage","Préparer le plateau"],["entrance","Entrée du public"],["exit","Sortie →"]] as const){const p=venueConfig.stops[id],q=project(p,angle),view=new Container(),selected=current.current.shopSelection===id;view.zIndex=10000;objects.addChild(view);view.addChild(new Graphics().roundRect(q.x-66,q.y-(id==="exit"?8:66),132,25,9).fill({color:selected?"#e0aa67":"#f5e5c9",alpha:.98}).stroke({color:selected?"#7e3d32":"#c8a77b",width:selected?2:1}));label(view,text,q.x,q.y-(id==="exit"?-4:54),10);shopViews.push({id,view})}
+        } else if (officeInterior) {
+          // Tour Diallo: a compact, polished Dakar office with four playable
+          // work stations. Everything is built from the same lightweight
+          // isometric primitives as the city so it stays fast on phones.
+          box(objects, 6.55, .55, 2.9, 1.65, 34, ["#6f543e", "#3c3028", "#574234"]);
+          box(objects, 6.72, .72, 2.55, 1.3, 40, ["#d5b47c", "#806247", "#aa825b"], 34);
+          box(objects, 7.42, .9, .72, .46, 55, ["#263941", "#17252b", "#1d3037"], 40);
+          person({ x: 7.95, y: .48 }, { ...lookFor("Diallo"), outfitColor: "#315b72" }, "M. Diallo · directeur", false);
+
+          // Archive shelves and colour-coded binders.
+          box(objects, .45, .55, 2.75, 1.8, 62, ["#967354", "#554233", "#745844"]);
+          ["#bf684f", "#d5a347", "#527e86", "#7a668c", "#d17b4c"].forEach((color, index) => {
+            box(objects, .68 + (index % 5) * .48, .7 + Math.floor(index / 5) * .55, .3, .42, 70, [color, shade(color, .62), shade(color, .8)], 62);
+          });
+          // Reception desk, monitor and in-trays.
+          box(objects, .65, 4.15, 2.75, 1.7, 31, ["#587681", "#334b55", "#44616c"]);
+          box(objects, 1.18, 4.53, .7, .46, 46, ["#26373c", "#172429", "#203037"], 31);
+          for (let index = 0; index < 3; index++) box(objects, 2.25 + index * .3, 4.6, .24, .52, 37 + index * 3, ["#d9c9aa", "#8c7961", "#b5a083"], 31);
+          // Meeting table, documents and four chairs.
+          box(objects, 4.15, 3.25, 2.2, 2.8, 28, ["#b28759", "#654b36", "#8c6848"]);
+          [[4.0,3.65],[6.35,3.65],[4.0,5.55],[6.35,5.55]].forEach(([x,y]) => box(objects, x, y, .42, .46, 25, ["#516774", "#2f414a", "#405661"]));
+          for (let index = 0; index < 3; index++) box(objects, 4.55 + index * .5, 4.25, .34, .52, 32, ["#f1e5ca", "#a99372", "#cbb797"], 28);
+          // Courrier counter with parcels ready for dispatch.
+          box(objects, 6.75, 4.25, 2.55, 1.6, 30, ["#8c765b", "#524537", "#6e5b48"]);
+          [[7.0,4.55,.7,.55],[7.82,4.5,.62,.7],[8.55,4.62,.45,.5]].forEach(([x,y,w,d], index) => box(objects, x, y, w, d, 38 + index * 4, ["#d2a967", "#81633e", "#aa814f"], 30));
+
+          // Two coworkers animate through the open aisle without expensive AI.
+          [
+            { name: "Aïssatou", from: { x: 3.55, y: 7.1 }, to: { x: 5.55, y: 6.7 }, offset: 0, color: "#a95748" },
+            { name: "Cheikh", from: { x: 6.1, y: 7.35 }, to: { x: 4.25, y: 6.55 }, offset: Math.PI, color: "#47727b" },
+          ].forEach((worker) => {
+            const rig = new CharacterRig(); rig.tint = worldColor; objects.addChild(rig);
+            animated.push((time) => {
+              const mix = (Math.sin(time * .56 + worker.offset) + 1) / 2;
+              const p = { x: worker.from.x + (worker.to.x - worker.from.x) * mix, y: worker.from.y + (worker.to.y - worker.from.y) * mix };
+              const forward = Math.cos(time * .56 + worker.offset) >= 0;
+              rig.update(p, angle, { ...lookFor(worker.name), outfitColor: worker.color }, worker.name, time, "walk", false, forward ? { x: 2, y: -.4 } : { x: -2, y: .4 });
+            });
+          });
+
+          for (const [id, text] of [["diallo", "M. Diallo · Directeur"], ["reception", "Accueil & priorités"], ["archives", "Salle des archives"], ["meeting", "Salle de réunion"], ["delivery", "Service courrier"], ["exit", "Sortie →"]] as const) {
+            const p = venueConfig.stops[id], q = project(p, angle), view = new Container(), selected = current.current.shopSelection === id;
+            view.zIndex = 10000; objects.addChild(view);
+            view.addChild(new Graphics().roundRect(q.x - 68, q.y - (id === "exit" ? 8 : 66), 136, 25, 9).fill({ color: selected ? "#9fc6d7" : "#eef2e8", alpha: .98 }).stroke({ color: selected ? "#315b72" : "#b3c0b6", width: selected ? 2 : 1 }));
+            label(view, text, q.x, q.y - (id === "exit" ? -4 : 54), 10); shopViews.push({ id, view });
+          }
+        } else if (fisheryInterior) {
           // Yoff's work yard opens onto the sea: cool water, sand, a painted
           // pirogue and practical stations for safety, nets and fresh catch.
           const water = new Graphics(); ground.addChild(water);
@@ -1110,6 +1591,49 @@ export default function IsometricScene(props: Props) {
             furniture.push({ object, view });
           }
         }
+        if(shopInterior && !garageInterior){
+          // Every venue shares one interaction language: a floor halo marks
+          // usable objects, expands on approach and becomes gold when active.
+          for(const [id,stop] of Object.entries(venueConfig.stops)){
+            const halo=new Graphics(),point=project(stop,angle);halo.zIndex=point.y-1;ground.addChild(halo);
+            animated.push((time)=>{
+              const selected=current.current.shopSelection===id,
+                near=Math.hypot(position.current.x-stop.x,position.current.y-stop.y)<2.6,
+                pulse=.5+.5*Math.sin(time*3.2+stop.x);
+              halo.clear().ellipse(point.x,point.y,selected?24+pulse*3:near?20+pulse*2:14,selected?10:near?8:5)
+                .fill({color:selected?"#f0bd55":near?"#f4df9b":"#fff1c8",alpha:selected?.28:near?.18:.07})
+                .stroke({color:selected?"#f6ce72":near?"#ead28c":"#d5c59e",width:selected?3:1.5,alpha:selected?.95:near?.72:.34});
+            });
+          }
+
+          // Customers follow small authored loops appropriate to the venue.
+          // These are retained CharacterRigs—no per-frame allocation and no
+          // full AI/pathfinder cost for background actors on mobile.
+          const guestPlans: Partial<Record<VenueKind,Array<{name:string;from:Point;to:Point;color:string;pose?:CharacterPose}>>>={
+            cafe:[{name:"Sokhna",from:{x:3.1,y:6.8},to:{x:3.7,y:4.9},color:"#a95b4a",pose:"dine"},{name:"Moussa B.",from:{x:6.8,y:7.1},to:{x:5.8,y:5.4},color:"#3f746d",pose:"sit"}],
+            fashion:[{name:"Adama",from:{x:4.1,y:7.1},to:{x:4.2,y:3.8},color:"#b96e4d"},{name:"Nafi",from:{x:6.2,y:6.8},to:{x:5.8,y:3.6},color:"#55778b"}],
+            salon:[{name:"Coumba S.",from:{x:3.3,y:6.8},to:{x:4.3,y:4.4},color:"#a05d78",pose:"sit"}],
+            market:[{name:"Aminata",from:{x:4.1,y:6.8},to:{x:5.5,y:6.1},color:"#3f7f74"}],
+            fishery:[{name:"Babacar",from:{x:3.8,y:6.7},to:{x:5.9,y:6.2},color:"#397d82"}],
+            office:[{name:"Aïssatou",from:{x:3.5,y:7.1},to:{x:5.6,y:6.7},color:"#a95748"}],
+            theatre:[{name:"Aïda",from:{x:3.4,y:6.8},to:{x:6.7,y:6.7},color:"#b85745"}],
+          };
+          // Venue-specific branches already render one hero worker; add only
+          // guests not duplicated by those branches.
+          const duplicateKinds:VenueKind[]=["market","fishery","office","theatre"];
+          if(!duplicateKinds.includes(current.current.shopKind))
+            for(const [index,guest] of (guestPlans[current.current.shopKind]??[]).entries()){
+              const rig=new CharacterRig();rig.tint=worldColor;objects.addChild(rig);
+              animated.push((time)=>{
+                const cycle=(Math.sin(time*.48+index*Math.PI)+1)/2,
+                  pausing=cycle>.84,
+                  mix=pausing?1:cycle/0.84,
+                  p={x:guest.from.x+(guest.to.x-guest.from.x)*mix,y:guest.from.y+(guest.to.y-guest.from.y)*mix},
+                  forward=Math.cos(time*.48+index*Math.PI)>=0;
+                rig.update(p,angle,{...lookFor(guest.name),outfitColor:guest.color},guest.name,time,pausing?(guest.pose??"idle"):"walk",false,forward?{x:guest.to.x-guest.from.x,y:guest.to.y-guest.from.y}:{x:guest.from.x-guest.to.x,y:guest.from.y-guest.to.y},pausing&&current.current.shopKind!=="salon"?"talk":"none");
+              });
+            }
+        }
         for (const item of shopInterior
           ? fashionInterior || cafeInterior || salonInterior || garageInterior ? [] : SHOP_DISPLAYS
           : current.current.layout) {
@@ -1189,6 +1713,36 @@ export default function IsometricScene(props: Props) {
               meal.circle(p.x - 4, p.y - 34, 3).fill("#7ca24b");
               meal.circle(p.x + 4, p.y - 34, 3).fill("#b85938");
             }
+          } else if(item.id==="iso-armchair"){
+            box(c,r.x+.18,r.y+.18,r.w-.36,r.d-.36,20,[spec.color,shade(spec.color,.63),shade(spec.color,.82)]);
+            box(c,r.x+.28,r.y+.28,r.w-.56,r.d-.56,27,["#df9b6d","#a75e44","#c87b55"],20);
+            const back=item.rotation%4;
+            box(c,r.x+(back===3?r.w-.34:.12),r.y+(back===2?r.d-.34:.12),back%2?.22:r.w-.24,back%2?r.d-.24:.22,53,["#d88961","#8e523e","#b8694e"],18);
+          } else if(item.id==="iso-tv"){
+            box(c,r.x+.12,r.y+.12,r.w-.24,r.d-.24,18,["#a98258","#664a36","#826044"]);
+            const p=project({x:r.x+r.w/2,y:r.y+r.d/2},angle),screen=new Graphics();c.addChild(screen);
+            screen.roundRect(p.x-42,p.y-82,84,55,4).fill("#263238").stroke({color:"#687a7f",width:3});
+            screen.roundRect(p.x-37,p.y-77,74,45,2).fill({color:"#8cc7d0",alpha:.9});
+            screen.poly([p.x-37,p.y-77,p.x+15,p.y-77,p.x-20,p.y-32,p.x-37,p.y-32]).fill({color:"#d8eef0",alpha:.23});
+            screen.moveTo(p.x,p.y-26).lineTo(p.x,p.y-17).moveTo(p.x-14,p.y-16).lineTo(p.x+14,p.y-16).stroke({color:"#384348",width:3});
+          } else if(item.id==="iso-bookshelf"){
+            box(c,r.x+.08,r.y+.08,r.w-.16,r.d-.16,72,[spec.color,shade(spec.color,.58),shade(spec.color,.78)]);
+            for(let shelf=0;shelf<4;shelf++){
+              const p=project({x:r.x+r.w/2,y:r.y+r.d+.01},angle),g=new Graphics();c.addChild(g);
+              g.moveTo(p.x-18,p.y-15-shelf*15).lineTo(p.x+18,p.y-15-shelf*15).stroke({color:"#e1b778",width:3});
+              for(let book=0;book<4;book++)g.roundRect(p.x-15+book*8,p.y-27-shelf*15,6,11,1).fill(["#b95848","#3d7c78","#d2a33e","#6c6086"][(book+shelf)%4]);
+            }
+          } else if(item.id==="iso-bed"){
+            box(c,r.x+.1,r.y+.1,r.w-.2,r.d-.2,18,["#b89a77","#735c47","#917459"]);
+            box(c,r.x+.16,r.y+.16,r.w-.32,r.d-.32,27,[spec.color,"#47777c","#5d9196"],18);
+            box(c,r.x+.25,r.y+.25,r.w-.5,r.d*.42,31,["#eee1c9","#9eb6b2","#cbd2c3"],27);
+            const p=project({x:r.x+r.w/2,y:r.y+.12},angle),head=new Graphics();c.addChild(head);
+            head.roundRect(p.x-40,p.y-69,80,44,10).fill("#9a704d").stroke({color:"#d4aa70",width:3});
+            for(let n=0;n<4;n++)head.circle(p.x-25+n*17,p.y-47,2).fill("#e2bd83");
+          } else if(item.id==="iso-dresser"){
+            box(c,r.x+.08,r.y+.08,r.w-.16,r.d-.16,50,[spec.color,shade(spec.color,.6),shade(spec.color,.8)]);
+            const p=project({x:r.x+r.w/2,y:r.y+r.d+.01},angle),drawers=new Graphics();c.addChild(drawers);
+            for(let n=0;n<3;n++){drawers.roundRect(p.x-31,p.y-46+n*14,62,12,1).stroke({color:"#e5b77b",width:2});drawers.circle(p.x,p.y-40+n*14,2).fill("#edcf8e");}
           } else {
             const p = project({ x: r.x + 0.5, y: r.y + 0.5 }, angle);
             const g = new Graphics();
@@ -1345,8 +1899,41 @@ export default function IsometricScene(props: Props) {
                         ? zone.colors[alt]
                         : d.ground[alt],
             );
-            if (road && (x + y) % 3 === 0)
-              floor(chunkAt(x, y), x + 0.45, y + 0.45, 0.12, 0.3, "#e6d7b5");
+            if (!water) {
+              const atRoad=(nx:number,ny:number)=>nx>=0&&ny>=0&&nx<CITY_W&&ny<CITY_H&&!!city.road[ny*CITY_W+nx];
+              if (road) {
+                const horizontal=atRoad(x-1,y)||atRoad(x+1,y),vertical=atRoad(x,y-1)||atRoad(x,y+1);
+                // Restrained lane dashes keep roads readable without turning
+                // every junction into a field of zebra stripes. Crosswalks
+                // belong to authored landmark intersections instead.
+                if(horizontal&&!vertical&&x%4===0)
+                  floor(chunkAt(x,y),x+.24,y+.475,.52,.05,"#ddd6c4");
+                if(vertical&&!horizontal&&y%4===0)
+                  floor(chunkAt(x,y),x+.475,y+.24,.05,.52,"#ddd6c4");
+                // Patched asphalt and occasional drains stop the carriageway
+                // reading as a perfectly flat ribbon while staying subtle.
+                if((x*13+y*7)%31===0)
+                  floor(chunkAt(x,y),x+.18,y+.22,.46,.3,shade(d.road,.9));
+                if((x*5+y*17)%37===0)
+                  floor(chunkAt(x,y),x+.08,y+.08,.36,.07,"#4c5351");
+              } else if (!isBeach(x,y)) {
+                // Pale raised-looking curb/sidewalk inset along every street edge.
+                const curb=d.id==="plateau"?"#d8d3c7":d.id==="almadies"?"#eadfc4":d.id==="sandaga"?"#d4b27c":"#d9c9aa";
+                if(atRoad(x-1,y)) floor(chunkAt(x,y),x,y+.05,.13,.9,curb);
+                if(atRoad(x+1,y)) floor(chunkAt(x,y),x+.87,y+.05,.13,.9,curb);
+                if(atRoad(x,y-1)) floor(chunkAt(x,y),x+.05,y,.9,.13,curb);
+                if(atRoad(x,y+1)) floor(chunkAt(x,y),x+.05,y+.87,.9,.13,curb);
+                // Local paving language: Plateau granite, Almadies blue-grey
+                // accents, Sandaga ochre dust, park stone and Yoff sand.
+                if((x*11+y*19)%23===0){
+                  const paving=d.id==="plateau"?"#bbb8af":d.id==="almadies"?"#b8cbc5":d.id==="sandaga"?"#bd9163":d.id==="yoff"?"#cfb184":d.id==="grand-theatre"?"#c6b4bd":"#b9ae88";
+                  floor(chunkAt(x,y),x+.25,y+.26,.5,.045,paving);
+                  floor(chunkAt(x,y),x+.25,y+.7,.5,.045,paving);
+                }
+                // Sparse aggregate marks stop large lots reading as flat color fields.
+                if((x*17+y*11)%19===0) floor(chunkAt(x,y),x+.68,y+.22,.08,.06,shade(d.ground[0],.82));
+              }
+            }
             if (water) waterTiles.push({ x, y });
           }
         // Open sea beyond the north and east edges of the map, so the
@@ -1428,6 +2015,36 @@ export default function IsometricScene(props: Props) {
               quad(r, "#f4fbfb", 0.55);
             }
           });
+          // Distant seabirds give the coastline scale without sprite assets.
+          const birds=new Graphics();objects.addChild(birds);pinned.add(birds);
+          animated.push((t)=>{
+            birds.clear();
+            for(let i=0;i<7;i++){
+              const anchor=project({x:8+i*15,y:3.2+(i%3)*.55},angle),drift=(t*10+i*37)%140-70,bob=Math.sin(t*1.8+i)*5;
+              if(!onScreen(anchor.x+drift,anchor.y+bob,80))continue;
+              const flap=Math.sin(t*5+i)*3;
+              birds.moveTo(anchor.x+drift-7,anchor.y+bob+flap).quadraticCurveTo(anchor.x+drift-3,anchor.y+bob-4,anchor.x+drift,anchor.y+bob)
+                .quadraticCurveTo(anchor.x+drift+3,anchor.y+bob-4,anchor.x+drift+7,anchor.y+bob-flap).stroke({width:1.6,color:"#3f5354",alpha:.65});
+            }
+          });
+        }
+        // Authored beach clusters: towels, boards, shells and palms create a
+        // destination rather than a bare sand strip. They remain lightweight
+        // vector art and share the same four camera rotations.
+        const beachClusters=[
+          {x:7,y:5.5,color:"#d75d49"},{x:13,y:5.25,color:"#3e8391"},{x:27,y:5.5,color:"#e3ad38"},
+          {x:79,y:5.4,color:"#418b92"},{x:91,y:5.2,color:"#d56a4e"},{x:101,y:6,color:"#e2aa36"},
+        ];
+        for(const [index,item] of beachClusters.entries()){
+          const c=new Container(),p=project({x:item.x,y:item.y},angle),art=new Graphics();c.zIndex=p.y+3;objects.addChild(c);c.addChild(art);
+          // Woven towel with a contrasting stripe.
+          art.poly([p.x-22,p.y-4,p.x+9,p.y-17,p.x+29,p.y-7,p.x-3,p.y+7]).fill(item.color).stroke({color:"#f4dfb5",width:1.5});
+          for(let line=0;line<3;line++)art.moveTo(p.x-14+line*9,p.y-7-line*3).lineTo(p.x+16+line*5,p.y-13+line*4).stroke({color:"#f7d68c",width:2,alpha:.8});
+          // Upright surfboard with a Dakar-inspired chevron.
+          const sx=p.x+(index%2?31:-31),sy=p.y-3;
+          art.moveTo(sx,sy).bezierCurveTo(sx-8,sy-18,sx-7,sy-50,sx,sy-62).bezierCurveTo(sx+7,sy-50,sx+8,sy-18,sx,sy).fill(index%2?"#f0bd49":"#e8eee4").stroke({color:"#546d6c",width:2});
+          art.poly([sx-5,sy-30,sx,sy-38,sx+5,sy-30,sx,sy-22]).fill(item.color);
+          for(let shell=0;shell<3;shell++)art.circle(p.x-30+shell*13,p.y+10+(shell%2)*3,2).stroke({color:"#c89561",width:1});
         }
         for (const prop of DISTRICTS.flatMap((d) => d.props)) {
           const { x, y, w, d } = prop;
@@ -1446,6 +2063,43 @@ export default function IsometricScene(props: Props) {
             ]);
           } else if (prop.kind === "bench")
             box(objects, x, y, w, d, 11, ["#bc8550", "#855938", "#a67447"]);
+          else if (prop.kind === "billboard") {
+            const c=new Container(),p=project({x:x+w/2,y:y+d/2},angle),signColor=prop.color??"#e2a62f";
+            c.zIndex=p.y+70;objects.addChild(c);
+            box(c,x+w*.18,y+d*.35,w*.12,d*.2,58,["#62574a","#3f3932","#50483f"]);
+            box(c,x+w*.7,y+d*.35,w*.12,d*.2,58,["#62574a","#3f3932","#50483f"]);
+            box(c,x,y,w,d,82,[signColor,shade(signColor,.62),shade(signColor,.82)],58);
+            label(c,prop.label??"DAKAR",p.x,p.y-73,9,"#fff4cf");
+          }
+          else if (prop.kind === "block") {
+            const c=new Container();
+            c.zIndex=project({x:x+w/2,y:y+d/2},angle).y+24;objects.addChild(c);buildings.push(c);
+            building(c,prop,prop.h??58,color);
+            // Roof life: water tank and a shaded terrace lip.
+            box(c,x+w*.62,y+d*.18,Math.min(1,w*.22),Math.min(1,d*.22),(prop.h??58)+18,["#343d3b","#202827","#2b3331"],prop.h??58);
+            box(c,x+.15,y+.15,w-.3,d-.3,(prop.h??58)+4,[shade(color,1.08),shade(color,.76),shade(color,.9)],prop.h??58);
+          }
+          else if (prop.kind === "kiosk" || prop.kind === "vendor") {
+            const c=new Container(),p=project({x:x+.5,y:y+.5},angle),accent=prop.color??"#2d8a6e";
+            c.zIndex=p.y+18;objects.addChild(c);
+            if(prop.kind==="kiosk"){
+              box(c,x+.08,y+.08,.84,.84,30,[accent,shade(accent,.65),shade(accent,.82)]);
+              box(c,x-.04,y-.04,1.08,1.08,36,["#f0d17b","#bd9140","#d8aa50"],30);
+              label(c,prop.label??"KIOSQUE",p.x,p.y-25,6,"#fff8de");
+            }else{
+              box(c,x+.1,y+.12,.8,.7,9,["#a87949","#704828","#8b5d36"]);
+              for(let i=0;i<5;i++){const q=project({x:x+.2+(i%3)*.22,y:y+.25+Math.floor(i/3)*.22},angle);c.addChild(new Graphics().circle(q.x,q.y-12,4).fill(i%2?"#f0b52f":"#68a64b"));}
+              box(c,x-.06,y-.05,1.12,1.08,34,[accent,shade(accent,.7),shade(accent,.86)],28);
+              label(c,prop.label??"MARCHAND",p.x,p.y-25,6,"#fff8de");
+            }
+          }
+          else if (prop.kind === "lamp") {
+            const c=new Container(),p=project({x:x+.5,y:y+.5},angle),g=new Graphics();c.zIndex=p.y+50;objects.addChild(c);c.addChild(g);
+            g.ellipse(p.x,p.y+3,18,6).fill({color:"#29372e",alpha:.12});
+            g.moveTo(p.x,p.y).lineTo(p.x,p.y-55).stroke({width:4,color:"#4a4c48"});
+            g.circle(p.x,p.y-58,7).fill("#f3c968");
+            animated.push(()=>{g.alpha=dayPhase(currentHour())==="night"?.98:.72});
+          }
           else if (prop.kind === "stall") {
             box(objects, x + 0.15, y + 0.15, 0.7, 0.7, 18, [
               "#c9a26e",
@@ -1527,6 +2181,55 @@ export default function IsometricScene(props: Props) {
               ["#c9a45a", "#8c6c33", "#a8833f"],
               14,
             );
+          } else if (prop.kind === "renaissance") {
+            // A compact, original silhouette inspired by Dakar's landmark:
+            // stepped Mamelles hill, copper pedestal and a family reaching
+            // toward the city. It is vector geometry, so it stays crisp at
+            // every camera angle without shipping a heavy art asset.
+            const c = new Container(), center = project({ x: x + w / 2, y: y + d / 2 }, angle);
+            c.zIndex = center.y + 38;
+            objects.addChild(c);
+            buildings.push(c);
+            box(c, x - .8, y - .5, w + 1.6, d + 1, 7, ["#d9c9a5", "#a99a7c", "#c0af8d"]);
+            box(c, x - .45, y - .2, w + .9, d + .4, 15, ["#eee0bd", "#b9aa8b", "#d0bea0"], 7);
+            box(c, x, y, w, d, 29, ["#c5b18b", "#8d8067", "#aa9878"], 15);
+            const bronze = prop.color ?? "#996438", dark = shade(bronze, .66), light = "#bd8750";
+            box(c, x + .55, y + .7, w - 1.1, d - 1.4, 43, [light, dark, bronze], 29);
+            const statue = new Graphics();
+            statue.zIndex = center.y + 40;
+            c.addChild(statue);
+            const baseY = center.y - 43;
+            // Adult figure leaning into the future.
+            statue
+              .moveTo(center.x - 8, baseY).lineTo(center.x - 13, baseY - 43)
+              .moveTo(center.x + 5, baseY).lineTo(center.x + 1, baseY - 43)
+              .stroke({ width: 11, color: dark, cap: "round" })
+              .moveTo(center.x - 7, baseY - 40).lineTo(center.x - 2, baseY - 91)
+              .stroke({ width: 19, color: bronze, cap: "round" })
+              .circle(center.x - 3, baseY - 105, 11).fill(light)
+              .moveTo(center.x - 4, baseY - 76).lineTo(center.x - 44, baseY - 92)
+              .moveTo(center.x - 4, baseY - 76).lineTo(center.x + 31, baseY - 101)
+              .stroke({ width: 10, color: bronze, cap: "round" });
+            // Second adult, flowing stance.
+            statue
+              .moveTo(center.x + 21, baseY).lineTo(center.x + 17, baseY - 32)
+              .moveTo(center.x + 31, baseY).lineTo(center.x + 28, baseY - 32)
+              .stroke({ width: 8, color: dark, cap: "round" })
+              .moveTo(center.x + 23, baseY - 29).lineTo(center.x + 20, baseY - 70)
+              .stroke({ width: 15, color: bronze, cap: "round" })
+              .circle(center.x + 19, baseY - 80, 8).fill(light)
+              .moveTo(center.x + 20, baseY - 59).lineTo(center.x + 2, baseY - 75)
+              .stroke({ width: 7, color: bronze, cap: "round" });
+            // Child raised above the outstretched arm.
+            statue
+              .moveTo(center.x + 29, baseY - 103).lineTo(center.x + 39, baseY - 126)
+              .stroke({ width: 8, color: bronze, cap: "round" })
+              .circle(center.x + 42, baseY - 137, 7).fill(light)
+              .moveTo(center.x + 39, baseY - 124).lineTo(center.x + 55, baseY - 137)
+              .moveTo(center.x + 39, baseY - 124).lineTo(center.x + 31, baseY - 141)
+              .stroke({ width: 5, color: light, cap: "round" });
+            const plaque = label(c, "RENAISSANCE", center.x, baseY - 15, 8, "#f3dfad");
+            plaque.rotation = 0;
           } else if (prop.kind === "parasol") {
             const c = new Container(),
               p = project({ x: x + 0.5, y: y + 0.5 }, angle),
@@ -1564,8 +2267,69 @@ export default function IsometricScene(props: Props) {
           const h = place.h ?? 76;
           c.zIndex = p.y + 25;
           objects.addChild(c);
+          if (place.kind === "activity") {
+            // Solid park tables are destinations just like shops, but their
+            // top is the interface: tapping walks the player to a seat.
+            box(c, place.x + .15, place.y + .15, place.w - .3, place.d - .3, 23,
+              ["#b67c48", "#70462d", "#8b5937"]);
+            const boardSize = place.id === "park-dama" ? 8 : 6;
+            for (let bx = 0; bx < boardSize; bx++)
+              for (let by = 0; by < boardSize; by++) {
+                const inset = .38, cell = (place.w - inset * 2) / boardSize;
+                const boardColor = place.id === "park-dama"
+                  ? ((bx + by) % 2 ? "#5d3b2c" : "#f0d8a8")
+                  : ["#d85445", "#408b5c", "#e3ad37", "#477bb6"][(bx < boardSize / 2 ? 0 : 1) + (by < boardSize / 2 ? 0 : 2)];
+                box(c, place.x + inset + bx * cell, place.y + inset + by * cell,
+                  cell, cell, 25, [boardColor, shade(boardColor, .78), shade(boardColor, .9)], 23);
+              }
+            // Four low stools make the table read as a social activity from
+            // any of the four rotatable camera angles.
+            for (const seat of [
+              { x: place.x - .45, y: place.y + .65 }, { x: place.x + place.w + .05, y: place.y + .65 },
+              { x: place.x + .65, y: place.y - .45 }, { x: place.x + .65, y: place.y + place.d + .05 },
+            ]) box(c, seat.x, seat.y, .7, .7, 12, ["#d7b16d", "#765034", "#95663f"]);
+            label(c, place.id === "park-dama" ? "DAMA · 2" : "LUDO · 2–4", p.x, p.y - 48, 11, "#4e3728");
+            c.eventMode = "static";
+            c.cursor = "pointer";
+            c.on("pointertap", () => goTo(place));
+            continue;
+          }
           buildings.push(c);
           building(c, place, h, place.color);
+          // Landmark/shop silhouettes are authored on top of the shared shell
+          // so important destinations no longer resemble ordinary blocks.
+          if(place.id==="cafe"){
+            box(c,place.x+.35,place.y+.35,place.w-.7,place.d-.7,h+18,["#465648","#2d3931","#39483d"],h+8);
+            const rail=new Graphics();c.addChild(rail);
+            const a=project({x:place.x+.3,y:place.y+place.d+.04},angle),b=project({x:place.x+place.w-.3,y:place.y+place.d+.04},angle);
+            rail.moveTo(a.x,a.y-h-2).lineTo(b.x,b.y-h-2).moveTo(a.x,a.y-h-15).lineTo(b.x,b.y-h-15).stroke({color:"#9b6a3d",width:3});
+            for(let n=0;n<6;n++){const t=n/5,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;rail.moveTo(x,y-h-2).lineTo(x,y-h-15).stroke({color:"#9b6a3d",width:1.5});}
+          }else if(place.id==="fashion"){
+            box(c,place.x+.2,place.y+place.d+.02,place.w-.4,.22,58,["#9dd0d0","#4e7780","#75a7aa"],12);
+            box(c,place.x+.25,place.y+.25,place.w-.5,place.d-.5,h+16,["#ede4cf",shade(place.color,.72),shade(place.color,.9)],h+7);
+          }else if(place.id==="tour-diallo"){
+            box(c,place.x+.45,place.y+.45,place.w-.9,place.d-.9,h+28,["#dde1dd","#526b7b","#718794"],h+12);
+            box(c,place.x+place.w*.28,place.y+place.d*.28,place.w*.44,place.d*.44,h+43,["#c5d0cf","#405a69","#617985"],h+28);
+          }else if(place.id==="palais-presidentiel"){
+            for(let n=0;n<5;n++)box(c,place.x+.65+n*(place.w-1.3)/4,place.y+place.d+.05,.18,.18,57,["#eee2c6","#a89576","#c7b596"],8);
+            box(c,place.x+.25,place.y+place.d+.02,place.w-.5,.5,64,["#e9d9b8","#a58f70","#c4ad89"],57);
+          }
+          // A readable entrance reacts as the player approaches: warm interior
+          // light appears first, then the door eases open. This provides a
+          // seamless visual invitation without loading a second scene early.
+          const entry=entrance(place),doorPoint=project({x:entry.x,y:entry.y},angle),doorFx=new Graphics();
+          c.addChild(doorFx);
+          let doorOpen=0;
+          animated.push(()=>{
+            const near=!interior&&Math.hypot(position.current.x-entry.x,position.current.y-entry.y)<4.6;
+            doorOpen+=(Number(near)-doorOpen)*.16;
+            const glow=.12+doorOpen*.55,wing=13*(1-doorOpen);
+            doorFx.clear().roundRect(doorPoint.x-13,doorPoint.y-43,26,42,2)
+              .fill({color:"#ffd98c",alpha:glow}).stroke({color:"#ead1a3",width:2});
+            doorFx.poly([doorPoint.x-12,doorPoint.y-41,doorPoint.x-12+wing,doorPoint.y-38,doorPoint.x-12+wing,doorPoint.y-3,doorPoint.x-12,doorPoint.y-1])
+              .fill(shade(place.color,.55)).stroke({color:"#4e3d31",width:1.5});
+            if(doorOpen>.15)doorFx.ellipse(doorPoint.x,doorPoint.y+1,18+doorOpen*10,5+doorOpen*2).fill({color:"#edbd62",alpha:doorOpen*.16});
+          });
           if (place.kind !== "home" && place.kind !== "landmark")
             box(
               c,
@@ -1581,7 +2345,8 @@ export default function IsometricScene(props: Props) {
               ],
               44,
             );
-          label(c, place.name, p.x, p.y - h - 35, 13);
+          const placeLabel = label(c, place.name, p.x, p.y - h - 35, 13);
+          worldLabels.push(placeLabel);
           c.eventMode = "static";
           c.cursor = "pointer";
           c.on("pointertap", () => goTo(place));
@@ -1612,11 +2377,42 @@ export default function IsometricScene(props: Props) {
           for (const [x, y, palm] of d.trees) tree(x, y, palm);
           for (const [name, x, y] of d.labels) {
             const p = project({ x, y }, angle);
-            label(ground, name, p.x, p.y - 8, 12, "#706047");
+            const landmarkLabel = label(ground, name, p.x, p.y - 8, 12, "#706047");
+            worldLabels.push(landmarkLabel);
           }
           // District name painted on the street by its main crossroads.
           const c = project({ x: d.spawn.x + 3, y: d.spawn.y + 3 }, angle);
-          label(ground, d.name.toUpperCase(), c.x, c.y, 20, "#5d503c").alpha = 0.55;
+          const districtLabel = label(ground, d.name.toUpperCase(), c.x, c.y, 20, "#5d503c");
+          districtLabel.alpha = 0.55;
+          worldLabels.push(districtLabel);
+        }
+        const details: Array<["produce"|"fish"|"planter"|"bollard"|"utility"|"cafe"|"poster"|"fabric"|"net"|"terrace"|"drum"|"garden"|"guard"|"laundry"|"shade"|"news"|"rope"|"flower",number,number,string?]> = [
+          // Centre-ville: civic planting, café furniture and clean street furniture.
+          ["planter",48,9],["planter",57,25],["cafe",50,10,"#bd6b4b"],["bollard",46,21,"#55715e"],["utility",68,27],["garden",41,18],["garden",66,18],["terrace",61,8,"#d68a57"],["shade",45,27,"#4f7d62"],["flower",63,28],["laundry",68,11],
+          // Sandaga: dense, colourful goods spill onto the market edges.
+          ["produce",7,62],["produce",20,66],["produce",29,60],["utility",32,52],["bollard",10,48,"#d2a32c"],["poster",31,66,"#2d8a6e"],["fabric",15,60],["fabric",28,51],["fabric",6,55],["produce",17,55],["shade",11,64,"#d35945"],["laundry",29,68],["news",23,52,"#e1a72e"],["flower",4,67],
+          // Plateau: restrained civic planters, security bollards and campaign posters.
+          ["planter",49,54],["planter",65,53],["bollard",59,58,"#b99745"],["bollard",62,58,"#b99745"],["poster",68,51,"#386c58"],["utility",42,65],["guard",65,52,"#315645"],["guard",68,55,"#315645"],["garden",54,61],["news",47,62,"#3f6d72"],["shade",56,67,"#d5c39b"],["flower",69,63],
+          // Almadies: terrace seating and palms along the ocean-facing streets.
+          ["cafe",16,16,"#3f8792"],["cafe",29,22,"#d06b4d"],["planter",22,28],["bollard",17,20,"#e6b332"],["terrace",8,20,"#db8a4d"],["terrace",26,9,"#4a98a4"],["garden",6,27],["flower",30,27],["shade",13,22,"#3d8993"],["laundry",6,31],
+          // Yoff: fish trays and working waterfront equipment.
+          ["fish",88,9],["fish",96,24],["utility",83,29],["produce",78,20],["bollard",91,31,"#3b8191"],["net",86,18],["net",101,27],["fish",80,8],["rope",91,19],["rope",103,13],["laundry",77,31],["shade",98,31,"#418b91"],
+          // Grand Théâtre: event posters and formal approach furniture.
+          ["poster",84,50,"#955b88"],["poster",102,56,"#b86486"],["planter",82,62],["planter",102,61],["bollard",94,57,"#8c6b9c"],["drum",88,58],["drum",100,48],["garden",96,63],["shade",78,55,"#8f557e"],["news",104,64,"#a05c83"],["flower",76,66],
+        ];
+        for(const [kind,x,y,color] of details) streetDetail(kind,x,y,color);
+        // A small, capped traffic layer makes the connected city feel inhabited.
+        // Cars use the same premium silhouettes as player-owned vehicles and
+        // travel only on the seam boulevards, preserving all navigation tiles.
+        const traffic: Array<[Point,Point,number,number]> = [
+          [{x:2,y:35.55},{x:104,y:35.55},3,0],
+          [{x:104,y:36.35},{x:3,y:36.35},4,.37],
+          [{x:35.55,y:6},{x:35.55,y:69},5,.18],
+          [{x:72.35,y:68},{x:72.35,y:6},1,.63],
+        ];
+        for(const [from,to,index,progress] of traffic){
+          const g=new Graphics();g.tint=worldColor;objects.addChild(g);
+          ambientCars.push({g,model:VEHICLES[index],from,to,progress,speed:.018+index*.002});
         }
         for (const stop of carRapideStops()) {
           // Blue-and-yellow car rapide stop sign on the curb.
@@ -1818,7 +2614,11 @@ export default function IsometricScene(props: Props) {
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
         const distance = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch) zoom = Math.max(0.4, Math.min(2, (zoom * distance) / pinch));
+        if (pinch)
+          targetZoom = Math.max(
+            0.72,
+            Math.min(2, (targetZoom * distance) / pinch),
+          );
         pinch = distance;
         dragged = true;
         return;
@@ -2012,17 +2812,22 @@ export default function IsometricScene(props: Props) {
     };
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      zoom = Math.max(0.4, Math.min(2, zoom - e.deltaY * 0.001));
+      targetZoom = Math.max(
+        0.72,
+        Math.min(2, targetZoom - e.deltaY * 0.001),
+      );
     };
     let playerActor: CharacterRig | null = null;
     const peerActors: Container[] = [];
     (async () => {
       try {
+        const nav = navigator as Navigator & { deviceMemory?: number };
+        const quality = renderQuality(el.clientWidth || innerWidth, devicePixelRatio, nav.hardwareConcurrency || 8, nav.deviceMemory || 8);
         await app.init({
           resizeTo: el,
           background: "#ead8b8",
-          antialias: true,
-          resolution: Math.min(devicePixelRatio, 2),
+          antialias: quality.antialias,
+          resolution: quality.resolution,
           autoDensity: true,
           preference: "webgl",
         });
@@ -2032,16 +2837,14 @@ export default function IsometricScene(props: Props) {
         }
         ready = true;
         el.appendChild(app.canvas);
-        // TEMP-DEBUG: lets the browser check step the clock; remove before commit.
-        (window as unknown as { __pixi: unknown }).__pixi = { app, pathLen: () => path.length };
-        app.stage.addChild(world, edgeArrow);
+        app.stage.addChild(world, atmosphere, edgeArrow);
         el.addEventListener("pointerdown", pointerDown);
         el.addEventListener("pointermove", pointerMove);
         el.addEventListener("pointerup", pointerUp);
         el.addEventListener("pointercancel", pointerUp);
         el.addEventListener("wheel", wheel, { passive: false });
         let oldInventory = "";
-        app.ticker.maxFPS = 60;
+        app.ticker.maxFPS = quality.targetFps;
         app.ticker.add((ticker) => {
           const state = current.current,
             dt = Math.min(ticker.deltaMS / 1000, 0.05);
@@ -2088,7 +2891,7 @@ export default function IsometricScene(props: Props) {
                 const crowd = spawnResidents(tiles, Math.random, taken);
                 taken.push(...crowd.map((r) => r.name));
                 return crowd.map((r) => ({ ...r, rig: null }));
-              });
+              }).slice(0, quality.residentBudget);
             }
           }
           if (
@@ -2110,7 +2913,7 @@ export default function IsometricScene(props: Props) {
             const p = project(position.current, angle);
             camera.x = p.x;
             camera.y = p.y;
-            zoom = state.zoom;
+            targetZoom = state.zoom;
           }
           if (destination !== state.destination) {
             destination = state.destination;
@@ -2234,7 +3037,54 @@ export default function IsometricScene(props: Props) {
               }
             }
           }
+          // Every few seconds, let nearby idle residents form a real social
+          // moment. They turn toward one another, talk, then resume walking.
+          if (!interior && phase >= nextAmbientPair) {
+            nextAmbientPair = phase + 5 + Math.random() * 6;
+            const available = residents.filter((r) => !r.path.length && (!r.activityUntil || r.activityUntil <= phase));
+            let pair: [typeof available[number], typeof available[number]] | null = null;
+            let best = 6;
+            for (let i=0;i<available.length;i++) for(let j=i+1;j<available.length;j++) {
+              const d=Math.hypot(available[i].position.x-available[j].position.x,available[i].position.y-available[j].position.y);
+              if(d<best){best=d;pair=[available[i],available[j]];}
+            }
+            // Some idle pedestrians become real customers: they walk to a
+            // nearby seller, browse, receive a bag and then rejoin the city.
+            const buyer=available.length&&sellers.length&&Math.random()<.42
+              ? available[Math.floor(Math.random()*available.length)] : null;
+            const seller=buyer?sellers.map((s)=>({s,d:Math.hypot(s.p.x-buyer.position.x,s.p.y-buyer.position.y)})).filter((x)=>x.d<15).sort((a,b)=>a.d-b.d)[0]?.s:null;
+            if(buyer&&seller){
+              const route=cityPath(city,buyer.position,seller.p);
+              if(route.length){buyer.path=route;buyer.activity="browse";vendorVisits.set(buyer.name,{sellerId:seller.id,until:phase+18});}
+            }else if(pair){
+              const until=phase+3.5+Math.random()*3;
+              pair[0].activity=pair[1].activity="chat";
+              pair[0].activityUntil=pair[1].activityUntil=until;
+              pair[0].facing={x:pair[1].position.x-pair[0].position.x,y:pair[1].position.y-pair[0].position.y};
+              pair[1].facing={x:pair[0].position.x-pair[1].position.x,y:pair[0].position.y-pair[1].position.y};
+              const lines=AMBIENT_LINES[districtAt(pair[0].position).id];
+              ambientSay(pair[0],lines[Math.floor(Math.random()*lines.length)]);
+            } else if(available.length) {
+              const r=available[Math.floor(Math.random()*available.length)];
+              const hood=districtAt(r.position).id,event=streetEvent(hood,currentHour());
+              r.activity=event?.id==="fishing-return"?"fish"
+                :event?.id==="theatre-crowd"?"watch"
+                :event?.id==="cafe-evening"?"eat"
+                :hood==="plateau"&&Math.random()<.28?"guard"
+                :Math.random()<.48?"browse":"rest";
+              r.activityUntil=phase+2.5+Math.random()*3;
+              r.wait=(r.activityUntil-phase)+.5;
+            }
+          }
           for (const r of residents) {
+            if (r.activityUntil && r.activityUntil > phase) {
+              r.path=[];
+              continue;
+            }
+            if (r.activityUntil && r.activityUntil <= phase) {
+              r.activity="idle";
+              r.activityUntil=undefined;
+            }
             if (r.path.length) {
               const t = r.path[0],
                 dx = t.x - r.position.x,
@@ -2251,6 +3101,15 @@ export default function IsometricScene(props: Props) {
                   x: r.position.x + (dx / d) * step,
                   y: r.position.y + (dy / d) * step,
                 };
+              const visit=vendorVisits.get(r.name);
+              if(visit){
+                const seller=sellers.find((item)=>item.id===visit.sellerId);
+                if(!seller||phase>visit.until){vendorVisits.delete(r.name);}
+                else if(!r.path.length&&Math.hypot(r.position.x-seller.p.x,r.position.y-seller.p.y)<2.5){
+                  r.activity="browse";r.activityUntil=phase+4.5;r.facing={x:seller.p.x-r.position.x,y:seller.p.y-r.position.y};r.wait=5;
+                  vendorExchange(r,seller);vendorVisits.delete(r.name);
+                }
+              }
             } else if ((r.wait -= dt) <= 0) {
               // Stroll to a random open tile within a few steps.
               r.path = [];
@@ -2263,6 +3122,14 @@ export default function IsometricScene(props: Props) {
               if (!r.path.length) r.wait = 1;
             }
           }
+          if(!interior) for(const car of ambientCars){
+            car.progress=(car.progress+dt*car.speed)%1;
+            // Smooth ping-pong traffic avoids popping at boulevard ends.
+            const u=.5-.5*Math.cos(car.progress*Math.PI*2),heading=car.progress<.5?{x:car.to.x-car.from.x,y:car.to.y-car.from.y}:{x:car.from.x-car.to.x,y:car.from.y-car.to.y};
+            const p={x:car.from.x+(car.to.x-car.from.x)*u,y:car.from.y+(car.to.y-car.from.y)*u};
+            const q=project(p,angle);car.g.visible=onScreen(q.x,q.y,120);
+            if(car.g.visible){car.g.tint=worldColor;drawVehicle(car.g,"car",p,heading,car.model.id);}
+          }
           lightClock += dt;
           if (lightClock >= 0.5) {
             lightClock = 0;
@@ -2271,6 +3138,13 @@ export default function IsometricScene(props: Props) {
             worldColor = worldTint(light, interior ? 0.35 : 1);
             lightLevel = interior ? 0 : light.lights;
             app.renderer.background.color = worldTint(light, 0.8);
+            atmosphere.clear();
+            if(!interior){
+              const phaseNow=dayPhase(currentHour()),haze=phaseNow==="night"?0x29445f:phaseNow==="evening"?0xc96d47:phaseNow==="morning"?0xe8a45f:0xe8c990;
+              // Layered translucent bands mimic warm aerial perspective.
+              for(let band=0;band<5;band++) atmosphere.rect(0,band*app.screen.height*.055,app.screen.width,app.screen.height*.09).fill({color:haze,alpha:.045-band*.006});
+              atmosphere.rect(0,0,app.screen.width,app.screen.height).stroke({color:phaseNow==="night"?0x14283a:0x7a4e2c,width:22,alpha:.08});
+            }
             for (const layer of [ground, objects])
               for (const child of layer.children)
                 if (nightLights.has(child)) child.alpha = lightLevel;
@@ -2389,12 +3263,34 @@ export default function IsometricScene(props: Props) {
               };
           }
           const p = project(position.current, angle);
+          const socialPeer = state.socialPeerId
+            ? state.peers.find((peer) => peer.id === state.socialPeerId) ?? null
+            : null;
           if (follow) {
-            camera.x += (p.x - camera.x) * Math.min(1, dt * 7);
-            camera.y += (p.y - camera.y) * Math.min(1, dt * 7);
+            // Keep both people comfortably framed without overriding the
+            // zoom level chosen by the player.
+            const peerPoint = socialPeer
+              ? project({ x: socialPeer.position_x, y: socialPeer.position_z }, angle)
+              : null;
+            const selectedStop=shopInterior&&state.shopSelection
+              ? venue(state.shopKind).stops[state.shopSelection] : null;
+            const stopPoint=selectedStop?project(selectedStop,angle):null;
+            const cameraTarget = peerPoint
+              ? { x: (p.x + peerPoint.x) / 2, y: (p.y + peerPoint.y) / 2 - 20 }
+              : stopPoint
+                ? {x:(p.x+stopPoint.x)/2,y:(p.y+stopPoint.y)/2-16}
+              : p;
+            camera.x += (cameraTarget.x - camera.x) * Math.min(1, dt * 7);
+            camera.y += (cameraTarget.y - camera.y) * Math.min(1, dt * 7);
             pan.x = pan.y = 0;
           }
+          // Ease between framing states rather than snapping. This keeps
+          // wheel, pinch and button zoom equally responsive and physical.
+          zoom += (targetZoom - zoom) * Math.min(1, dt * 12);
           world.scale.set(zoom);
+          // At navigation zoom, remove the cloud of labels and let the map
+          // read through silhouettes. Names return at playable street zoom.
+          for (const item of worldLabels) item.visible = zoom >= .92;
           preview.clear();
           if (shopInterior && state.shopSelection) {
             const item = SHOP_DISPLAYS.find(
@@ -2480,6 +3376,14 @@ export default function IsometricScene(props: Props) {
               speech.splice(i, 1);
             }
           }
+          for(let i=exchanges.length-1;i>=0;i--){
+            const e=exchanges[i];e.age+=dt;
+            const u=Math.min(1,e.age/1.35),ease=1-Math.pow(1-u,3),a=project(e.from,angle),b=project(e.to,angle);
+            e.view.position.set(a.x+(b.x-a.x)*ease,a.y+(b.y-a.y)*ease-72-Math.sin(u*Math.PI)*28);
+            e.view.alpha=u<.82?1:Math.max(0,(1-u)/.18);
+            e.view.scale.set(.88+Math.sin(u*Math.PI)*.18);
+            if(u>=1){e.view.destroy({children:true});exchanges.splice(i,1);}
+          }
           questMarker.clear();
           edgeArrow.visible = false;
           const qt = state.questTarget;
@@ -2558,7 +3462,11 @@ export default function IsometricScene(props: Props) {
               state.activeFurniture === "iso-sofa"
                 ? state.layout.find((item) => item.id === "iso-sofa")
                 : undefined;
+            const activeDecor=state.activeFurniture
+              ? state.layout.find((item)=>item.id===state.activeFurniture)
+              : undefined;
             const seatRect = seat ? footprint(seat) : null;
+            const activeRect=activeDecor?footprint(activeDecor):null;
             const visualPosition =
               shopInterior && state.shopKind === "cafe" && state.activeFurniture === "cafe-counter"
                 ? { x: 6.75, y: 1.25 }
@@ -2567,11 +3475,21 @@ export default function IsometricScene(props: Props) {
                     x: seatRect.x + seatRect.w / 2,
                     y: seatRect.y + seatRect.d / 2,
                   }
+                : interior && state.pose === "sleep" && activeRect
+                  ? {x:activeRect.x+activeRect.w/2,y:activeRect.y+activeRect.d/2}
                 : interior && state.pose === "sleep"
                   ? { x: 1.4, y: 2.7 }
+                : interior && state.pose === "sit" && activeRect
+                  ? {x:activeRect.x+activeRect.w/2,y:activeRect.y+activeRect.d/2}
                   : interior && state.pose === "wash"
                     ? { x: 1.5, y: 8.3 }
                     : position.current;
+            const playerLook = socialPeer
+              ? { x: socialPeer.position_x - position.current.x, y: socialPeer.position_z - position.current.y }
+              : facing;
+            const managerStops=["awa","ndeye","marieme","moussa","fatou","mbaye","diallo","coumba","mamadou"];
+            const talkingToStaff=shopInterior&&!!state.shopSelection&&managerStops.includes(state.shopSelection);
+            const usingWorkstation=shopInterior&&!!state.shopSelection&&!talkingToStaff&&state.shopSelection!=="exit";
             playerActor.update(
               visualPosition,
               angle,
@@ -2587,8 +3505,8 @@ export default function IsometricScene(props: Props) {
                     { x: 0, y: -1 },
                     { x: -1, y: 0 },
                   ][seat.rotation]
-                : facing,
-              phase < playerWaveUntil ? "wave" : idleGesture(idleTime),
+                : playerLook,
+              socialPeer||talkingToStaff ? "talk" : phase < playerWaveUntil ? "wave" : usingWorkstation&&state.disabled ? "phone" : idleGesture(idleTime),
             );
             if (seat && state.pose === "sit") {
               playerActor.zIndex += 40;
@@ -2605,12 +3523,25 @@ export default function IsometricScene(props: Props) {
               tag.view.x += (target - tag.view.x) * 0.45;
             }
             state.onPosition(position.current);
+            const nearby = !interior ? nearestContext(places(), position.current) : null;
+            const contextId = nearby ? `${nearby.placeId}:${Math.round(nearby.distance)}` : "";
+            if(contextId!==lastContextId){lastContextId=contextId;state.onContext(nearby);}
             playerActor.visible = !(ride && ride.stage === "aboard");
             for (const r of residents) {
               // Only on-screen residents are drawn; the rest of the city keeps
               // strolling unseen.
               const q = project(r.position, angle);
-              const near = !interior && onScreen(q.x, q.y, 120);
+              const phaseNow=dayPhase(currentHour());
+              const hoodNow=districtAt(r.position).id;
+              const happening=streetEvent(hoodNow,currentHour());
+              const stable=[...r.name].reduce((sum,ch)=>sum+ch.charCodeAt(0),0)%100;
+              const basePopulation = phaseNow === "night"
+                ? (hoodNow === "grand-theatre" ? 78 : hoodNow === "almadies" ? 66 : 52)
+                : phaseNow === "morning"
+                  ? (hoodNow === "sandaga" || hoodNow === "yoff" ? 96 : 78)
+                  : hoodNow === "sandaga" || hoodNow === "centre-ville" ? 96 : 86;
+              const population=Math.min(100,Math.round(basePopulation*(happening?.crowd??1)));
+              const near = !interior && stable < population && onScreen(q.x, q.y, 120);
               if (!near) {
                 if (r.rig) r.rig.visible = false;
                 continue;
@@ -2629,18 +3560,21 @@ export default function IsometricScene(props: Props) {
                 r.look,
                 r.name,
                 phase,
-                r.path.length ? "walk" : "idle",
+                r.path.length ? "walk" : r.activity === "rest" || r.activity === "watch" ? "sit" : r.activity === "eat" ? "dine" : "idle",
                 false,
                 waving
                   ? { x: position.current.x - r.position.x, y: position.current.y - r.position.y }
                   : r.facing,
-                waving ? "wave" : "none",
+                waving ? "wave" : r.activity === "chat" ? "talk" : r.activity === "browse" ? "phone" : "none",
               );
             }
-            for (const sl of sellers) {
+            for (let sellerIndex=0;sellerIndex<sellers.length;sellerIndex++) {
+              const sl=sellers[sellerIndex];
               if (!sl.rig.visible) continue;
               const wave = npcWaves.get(sl.id);
               const waving = !!wave && phase >= wave.start && phase < wave.end;
+              const customer=residents.find((r)=>r.activity==="browse"&&Math.hypot(r.position.x-sl.p.x,r.position.y-sl.p.y)<3);
+              const serving=!waving && (!!customer||Math.sin(phase*.72+sellerIndex*1.9)>.68);
               sl.rig.update(
                 sl.p,
                 angle,
@@ -2651,8 +3585,8 @@ export default function IsometricScene(props: Props) {
                 false,
                 waving
                   ? { x: position.current.x - sl.p.x, y: position.current.y - sl.p.y }
-                  : { x: 0, y: 1 },
-                waving ? "wave" : "none",
+                  : customer ? {x:customer.position.x-sl.p.x,y:customer.position.y-sl.p.y} : { x: 0, y: 1 },
+                waving ? "wave" : serving ? "talk" : "none",
               );
             }
             peerActors.splice(0).forEach((p) => p.destroy({ children: true }));
@@ -2679,6 +3613,19 @@ export default function IsometricScene(props: Props) {
                       peer.username,
                       false,
                     );
+                    if (peer.id === state.socialPeerId)
+                      actor.update(
+                        { x: peer.position_x, y: peer.position_z }, angle,
+                        {
+                          skinTone: peer.skin_tone, hairStyle: peer.hair_style,
+                          hairColor: peer.hair_color, eyeShape: peer.eye_shape,
+                          height: peer.height, outfit: peer.outfit,
+                          outfitColor: peer.outfit_color,
+                        },
+                        peer.username, phase, "idle", false,
+                        { x: position.current.x - peer.position_x, y: position.current.y - peer.position_z },
+                        "talk",
+                      );
                     actor.eventMode = "static";
                     actor.cursor = "pointer";
                     actor.on("pointertap", (event) => {
@@ -2688,6 +3635,17 @@ export default function IsometricScene(props: Props) {
                     peerActors.push(actor);
                   }
               }
+            socialFx.visible = !!socialPeer;
+            if (socialPeer) {
+              const a = project(position.current, angle),
+                b = project({ x: socialPeer.position_x, y: socialPeer.position_z }, angle);
+              socialFx.position.set((a.x + b.x) / 2, Math.min(a.y, b.y) - 132);
+              const bw = socialBubble.width + 24;
+              socialBubbleBg.clear().roundRect(-bw / 2, -17, bw, 31, 15)
+                .fill({ color: "#fff8e7", alpha: .96 })
+                .stroke({ color: "#d8b880", width: 1.5 })
+                .poly([-5, 14, 6, 14, 0, 22]).fill("#fff8e7");
+            }
           }
         });
       } catch (e) {

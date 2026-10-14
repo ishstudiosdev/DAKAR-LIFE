@@ -15,6 +15,7 @@ import {
   type FriendshipStatus,
   type OnlinePlayer,
 } from "@/lib/multiplayer";
+import { declineOrRemoveFriend, requestRelationship } from "@/lib/social-network";
 
 export function PlayerSocialPanel({ peer, me, myId, location, isDemo, onGreet }: {
   peer: OnlinePlayer;
@@ -60,6 +61,13 @@ export function PlayerSocialPanel({ peer, me, myId, location, isDemo, onGreet }:
     if (!ok) setError("La demande n’a pas pu être envoyée. Réessaie dans un instant.");
     else setRelationship(accepting ? "friends" : "outgoing");
   };
+  const removeRelationship = async () => {
+    if (isDemo || !myId) { setRelationship("none"); return; }
+    setLoadingRelationship(true); setError("");
+    const ok = await declineOrRemoveFriend(myId, peer.id);
+    setLoadingRelationship(false);
+    if (ok) setRelationship("none"); else setError("La relation n’a pas pu être modifiée.");
+  };
 
   const send = () => {
     const content = text.trim();
@@ -96,11 +104,12 @@ export function PlayerSocialPanel({ peer, me, myId, location, isDemo, onGreet }:
 
     <div className="mt-4 grid grid-cols-2 gap-2">
       <button className={`${button} bg-[#d7bd78] text-[#29251c]`} onClick={onGreet}><Waveform className="mr-2 inline" size={18} weight="bold" />Saluer</button>
-      <button className={`${button} bg-white/7`} disabled={loadingRelationship || relationship === "friends" || relationship === "outgoing"} onClick={changeRelationship}>
-        {relationship === "friends" ? <Check className="mr-2 inline" size={18} weight="bold" /> : <UserPlus className="mr-2 inline" size={18} weight="bold" />}{loadingRelationship ? "Vérification…" : relationLabel}
+      <button className={`${button} bg-white/7`} disabled={loadingRelationship} onClick={relationship === "friends" || relationship === "outgoing" ? removeRelationship : changeRelationship}>
+        {relationship === "friends" ? <Check className="mr-2 inline" size={18} weight="bold" /> : <UserPlus className="mr-2 inline" size={18} weight="bold" />}{loadingRelationship ? "Vérification…" : relationship === "friends" ? "Retirer de mes amis" : relationship === "outgoing" ? "Annuler la demande" : relationLabel}
       </button>
     </div>
     {error && <p role="alert" className="mt-2 text-sm text-[#ffc5ae]">{error}</p>}
+    {relationship === "friends" && <button onClick={async()=>{if(isDemo||myId){const ok=isDemo||await requestRelationship(myId!,peer.id,me.username,"dating");setError(ok?"Proposition envoyée. La réponse de l’autre joueur est obligatoire.":"La proposition n’a pas pu être envoyée.")}}} className={`${button} mt-2 w-full bg-[#8c5a51]`}>Proposer de sortir ensemble</button>}
 
     <div className="mt-5 border-t border-white/12 pt-4">
       <p className="flex items-center gap-2 text-xs font-semibold tracking-[.14em] text-white/55"><ChatCircleDots size={17} />AUTOUR DE VOUS</p>

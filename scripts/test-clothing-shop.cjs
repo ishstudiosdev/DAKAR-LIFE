@@ -2,6 +2,8 @@ const fs = require('node:fs');
 const ts = require('typescript');
 const assert = require('node:assert/strict');
 const { CLOTHING, clothingQuote } = require('./load-ts.cjs')('lib/clothing-shop.ts');
+assert.ok(CLOTHING.length >= 32);
+assert.ok(CLOTHING.some(item => item.price >= 100000));
 assert.equal(new Set(CLOTHING.map(p => p.id)).size, CLOTHING.length);
 for (const item of CLOTHING) {
   assert.equal(clothingQuote(item.id, [], item.price - 1).ok, false);

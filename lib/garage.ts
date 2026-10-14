@@ -13,6 +13,7 @@ export type Vehicle = {
   body?: CarBody;
   model?: string; modelName?: string; colorName?: string; editionSize?: number;
   topTier?:boolean; tier?:number; colorKey?:string; fuelRate?:number; effect?:string; effectLevel?:number;
+  upkeep: number;
 };
 
 export const VEHICLES: readonly Vehicle[] = VEHICLE_EDITIONS;

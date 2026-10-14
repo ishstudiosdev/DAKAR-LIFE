@@ -9,7 +9,7 @@ export type Place = {
   w: number;
   d: number;
   color: string;
-  kind: "home" | "food" | "fashion" | "furniture" | "car" | "landmark";
+  kind: "home" | "food" | "fashion" | "furniture" | "car" | "landmark" | "activity";
   /** Wall height in pixels; defaults to a two-storey shop. */
   h?: number;
   /** Menu line for food places. */
@@ -17,9 +17,10 @@ export type Place = {
 };
 export type Footprint = { x: number; y: number; w: number; d: number };
 export type Prop = Footprint & {
-  kind: "fountain" | "stall" | "boat" | "bench" | "tower" | "parasol" | "statue";
+  kind: "fountain" | "stall" | "boat" | "bench" | "tower" | "block" | "kiosk" | "vendor" | "lamp" | "parasol" | "statue" | "renaissance" | "billboard";
   color?: string;
   h?: number;
+  label?: string;
 };
 export type NeighborhoodId =
   | "centre-ville"
@@ -72,9 +73,10 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { axis: "y", at: 22 },
     ],
     zones: [
-      { x: 13, y: 13, w: 9, d: 9, colors: ["#93ad69", "#9eb777"] },
-      { x: 17, y: 13, w: 2, d: 9, colors: ["#e2cf9e", "#e2cf9e"] },
-      { x: 13, y: 17, w: 9, d: 2, colors: ["#e2cf9e", "#e2cf9e"] },
+      { x: 12, y: 12, w: 12, d: 12, colors: ["#8eaa68", "#98b374"] },
+      { x: 17, y: 12, w: 2, d: 12, colors: ["#e3d09e", "#e3d09e"] },
+      { x: 12, y: 17, w: 12, d: 2, colors: ["#e3d09e", "#e3d09e"] },
+      { x: 14, y: 14, w: 8, d: 8, colors: ["#c8b879", "#d0c184"] },
     ],
     places: [
       {
@@ -114,12 +116,51 @@ export const NEIGHBORHOODS: Neighborhood[] = [
         color: "#a76755",
         kind: "fashion",
       },
+      {
+        id: "park-dama",
+        name: "Table de Dama",
+        seller: "",
+        role: "Une partie rapide à deux, sous les arbres du parc",
+        x: 12,
+        y: 20,
+        w: 2,
+        d: 2,
+        h: 24,
+        color: "#b86a3c",
+        kind: "activity",
+      },
+      {
+        id: "park-ludo",
+        name: "Table de Ludo",
+        seller: "",
+        role: "Deux ou quatre joueurs, des dés et beaucoup de revanche",
+        x: 22,
+        y: 20,
+        w: 2,
+        d: 2,
+        h: 24,
+        color: "#d09a2d",
+        kind: "activity",
+      },
     ],
     home: { x: 5, y: 5, w: 5, d: 5 },
     props: [
-      { kind: "fountain", x: 16, y: 16, w: 4, d: 4 },
-      { kind: "bench", x: 14, y: 15, w: 1, d: 2 },
-      { kind: "bench", x: 20, y: 19, w: 1, d: 2 },
+      { kind: "renaissance", x: 16, y: 13, w: 4, d: 5, h: 128, color: "#9a6535" },
+      { kind: "bench", x: 13, y: 14, w: 1, d: 2 },
+      { kind: "bench", x: 22, y: 14, w: 1, d: 2 },
+      { kind: "bench", x: 15, y: 22, w: 2, d: 1 },
+      { kind: "bench", x: 19, y: 22, w: 2, d: 1 },
+      { kind: "stall", x: 12, y: 25, w: 1, d: 1, color: "#d85d43" },
+      { kind: "stall", x: 23, y: 25, w: 1, d: 1, color: "#e3ad37" },
+      { kind: "block", x: 4, y: 26, w: 5, d: 4, h: 62, color: "#d8a36f" },
+      { kind: "block", x: 25, y: 14, w: 5, d: 5, h: 82, color: "#d68b6d" },
+      { kind: "block", x: 4, y: 31, w: 6, d: 4, h: 54, color: "#d0a06f" },
+      { kind: "block", x: 14, y: 26, w: 7, d: 5, h: 68, color: "#c98564" },
+      { kind: "block", x: 29, y: 31, w: 4, d: 4, h: 48, color: "#e0b47c" },
+      { kind: "parasol", x: 30, y: 20, w: 1, d: 1, color: "#c96e4d" },
+      { kind: "kiosk", x: 7, y: 15, w: 1, d: 1, color: "#3f8469", label: "MANGO" },
+      { kind: "lamp", x: 10, y: 10, w: 1, d: 1 },
+      { kind: "lamp", x: 24, y: 22, w: 1, d: 1 },
     ],
     trees: [
       [14, 14, true],
@@ -134,7 +175,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       [22, 32, true],
       [25, 10, false],
     ],
-    labels: [["CENTRE VILLE PARK", 18, 13]],
+    labels: [["PLACE DE LA RENAISSANCE", 18, 12]],
     spawn: { x: 12, y: 17 },
   },
   {
@@ -185,6 +226,18 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       ]),
       ...[15, 17, 19].map((y, i) => stall(4, y, i + 2)),
       ...[26, 28, 30].map((x, i) => stall(x, 15, i + 3)),
+      ...[7, 9].flatMap((x, i) => [stall(x, 16, i + 1), stall(x, 19, i + 3)]),
+      { kind: "billboard", x: 7, y: 24, w: 2, d: 1, color: "#e2a62f", label: "MANGO 4G" },
+      { kind: "block", x: 25, y: 25, w: 5, d: 5, h: 70, color: "#d7925f" },
+      { kind: "block", x: 4, y: 26, w: 5, d: 4, h: 48, color: "#e1bd84" },
+      { kind: "block", x: 14, y: 4, w: 7, d: 5, h: 62, color: "#d98458" },
+      { kind: "block", x: 14, y: 32, w: 7, d: 3, h: 52, color: "#ba704f" },
+      { kind: "block", x: 26, y: 31, w: 6, d: 4, h: 66, color: "#cf8c5d" },
+      { kind: "vendor", x: 14, y: 25, w: 1, d: 1, color: "#d14e3b", label: "TISSUS" },
+      { kind: "vendor", x: 18, y: 25, w: 1, d: 1, color: "#2d8a6e", label: "FRUITS" },
+      { kind: "vendor", x: 21, y: 25, w: 1, d: 1, color: "#e8a72f", label: "ÉPICES" },
+      { kind: "vendor", x: 8, y: 25, w: 1, d: 1, color: "#e8a72f", label: "MANGUES" },
+      { kind: "kiosk", x: 27, y: 20, w: 1, d: 1, color: "#2d8a6e", label: "MANGO" },
     ],
     trees: [
       [3, 12, true],
@@ -235,13 +288,34 @@ export const NEIGHBORHOODS: Neighborhood[] = [
         color: "#869da7",
         kind: "car",
       },
+      {
+        id: "palais-presidentiel",
+        name: "Palais de la République",
+        seller: "Garde républicaine",
+        role: "Résidence et bureau du président élu de DakarLife",
+        x: 24,
+        y: 14,
+        w: 7,
+        d: 6,
+        h: 86,
+        color: "#e2d4b5",
+        kind: "landmark",
+      },
     ],
     home: { x: 4, y: 25, w: 5, d: 5 },
     props: [
       { kind: "tower", x: 14, y: 4, w: 5, d: 5, h: 130, color: "#7b8ea3" },
       { kind: "tower", x: 25, y: 4, w: 5, d: 5, h: 110, color: "#9aa7a0" },
       { kind: "tower", x: 14, y: 25, w: 5, d: 5, h: 90, color: "#a58f78" },
+      { kind: "tower", x: 19, y: 25, w: 3, d: 5, h: 72, color: "#b59a7e" },
+      { kind: "billboard", x: 14, y: 14, w: 2, d: 1, color: "#2f7257", label: "DAKAR VOTE" },
       { kind: "statue", x: 17, y: 17, w: 2, d: 2, h: 60 },
+      { kind: "block", x: 4, y: 14, w: 5, d: 5, h: 104, color: "#b7aa96" },
+      { kind: "block", x: 25, y: 32, w: 5, d: 3, h: 58, color: "#8d9da6" },
+      { kind: "tower", x: 25, y: 10, w: 6, d: 1, h: 72, color: "#899aa1" },
+      { kind: "block", x: 14, y: 31, w: 7, d: 4, h: 78, color: "#a99884" },
+      { kind: "kiosk", x: 20, y: 14, w: 1, d: 1, color: "#d1a847", label: "PRESSE" },
+      { kind: "lamp", x: 13, y: 20, w: 1, d: 1 },
     ],
     trees: [
       [3, 12, false],
@@ -301,6 +375,11 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { kind: "parasol", x: 11, y: 5, w: 1, d: 1, color: "#d14e3b" },
       { kind: "parasol", x: 20, y: 5, w: 1, d: 1, color: "#2d8a6e" },
       { kind: "parasol", x: 28, y: 5, w: 1, d: 1, color: "#3b6fb0" },
+      { kind: "block", x: 16, y: 24, w: 5, d: 5, h: 54, color: "#f0c48c" },
+      { kind: "block", x: 26, y: 16, w: 5, d: 4, h: 64, color: "#e79b7d" },
+      { kind: "block", x: 24, y: 5, w: 7, d: 5, h: 88, color: "#e7b584" },
+      { kind: "vendor", x: 13, y: 6, w: 1, d: 1, color: "#df6750", label: "COCO" },
+      { kind: "lamp", x: 17, y: 13, w: 1, d: 1 },
     ],
     trees: [
       [3, 7, true],
@@ -362,6 +441,14 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { kind: "boat", x: 32, y: 14, w: 1, d: 3, color: "#d14e3b" },
       { kind: "boat", x: 33, y: 20, w: 1, d: 3, color: "#e8a72f" },
       { kind: "boat", x: 32, y: 27, w: 1, d: 3, color: "#3e9d6e" },
+      { kind: "block", x: 4, y: 17, w: 6, d: 4, h: 42, color: "#d7b17d" },
+      { kind: "block", x: 21, y: 23, w: 6, d: 5, h: 48, color: "#c98563" },
+      { kind: "block", x: 21, y: 17, w: 7, d: 4, h: 54, color: "#d79c71" },
+      { kind: "block", x: 24, y: 5, w: 6, d: 5, h: 46, color: "#e0b581" },
+      { kind: "block", x: 4, y: 30, w: 6, d: 5, h: 44, color: "#c97d5f" },
+      { kind: "vendor", x: 18, y: 17, w: 1, d: 1, color: "#4f93a1", label: "GLACE" },
+      { kind: "vendor", x: 23, y: 7, w: 1, d: 1, color: "#5b9bb0", label: "POISSON" },
+      { kind: "kiosk", x: 11, y: 17, w: 1, d: 1, color: "#2d8a6e", label: "MANGO" },
     ],
     trees: [
       [22, 5, true],
@@ -414,7 +501,18 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       },
     ],
     home: { x: 23, y: 24, w: 5, d: 5 },
-    props: [{ kind: "fountain", x: 16, y: 15, w: 4, d: 4 }],
+    props: [
+      { kind: "fountain", x: 16, y: 15, w: 4, d: 4 },
+      { kind: "block", x: 4, y: 4, w: 5, d: 5, h: 58, color: "#c98672" },
+      { kind: "block", x: 30, y: 5, w: 4, d: 5, h: 74, color: "#8f86a2" },
+      { kind: "block", x: 4, y: 12, w: 6, d: 6, h: 66, color: "#b97168" },
+      { kind: "block", x: 30, y: 13, w: 4, d: 6, h: 82, color: "#85799a" },
+      { kind: "block", x: 15, y: 23, w: 4, d: 4, h: 58, color: "#c88969" },
+      { kind: "kiosk", x: 30, y: 24, w: 1, d: 1, color: "#a55f7e", label: "SNACK" },
+      { kind: "kiosk", x: 10, y: 22, w: 1, d: 1, color: "#b96291", label: "BILLETS" },
+      { kind: "vendor", x: 13, y: 23, w: 1, d: 1, color: "#b5653f", label: "DIBI" },
+      { kind: "lamp", x: 25, y: 14, w: 1, d: 1 },
+    ],
     trees: [
       [8, 14, false],
       [27, 14, false],

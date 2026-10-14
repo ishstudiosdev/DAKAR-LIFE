@@ -5,6 +5,8 @@ type Props = {
   layout: FurniturePlacement[];
   candidate: FurniturePlacement | null;
   error: string | null;
+  homeName: string;
+  capacity: number;
   onSelect: (id: string) => void;
   onRotate: () => void;
   onNudge:(x:number,y:number)=>void;
@@ -23,9 +25,9 @@ export function HomeEditor(p: Props) {
       className="absolute inset-x-3 bottom-28 z-30 rounded-2xl border border-white/25 bg-[#303e33]/95 p-3 text-[#fff5df] shadow-xl backdrop-blur-xl sm:left-5 sm:right-auto sm:w-[380px]"
     >
       <div className="flex items-center justify-between">
-        <h2 className="font-bold">Aménager chez moi</h2>
+        <div><h2 className="font-bold">Aménager chez moi</h2><p className="text-[10px] text-white/45">{p.homeName}</p></div>
         <span className="text-[10px] text-[#e2c983]">
-          {p.layout.length} meubles placés
+          {p.layout.length} / {p.capacity} meubles
         </span>
       </div>
       <p className="my-2 text-xs text-white/65">
@@ -81,7 +83,7 @@ export function HomeEditor(p: Props) {
             </button>
             <button
               className={btn + " !bg-[#d3b567] !text-[#283429]"}
-              disabled={!!p.error}
+              disabled={!!p.error || (!p.layout.some((l) => l.id === p.candidate?.id) && p.layout.length >= p.capacity)}
               onClick={p.onPlace}
             >
               Placer ici
@@ -105,7 +107,7 @@ export function HomeEditor(p: Props) {
         </button>
       </div>
       <p className="mt-2 text-[10px] text-white/45">
-        Lit, douche et réfrigérateur restent fixes. Aucun coût pour déplacer.
+        {p.layout.length >= p.capacity ? "Capacité atteinte — améliore ton logement pour placer plus de meubles." : "Lit, douche et réfrigérateur restent fixes. Aucun coût pour déplacer."}
       </p>
     </section>
   );

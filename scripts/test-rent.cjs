@@ -16,11 +16,15 @@ function load(name) {
   cache.set(name, module.exports);
   return module.exports;
 }
-const { settleRent, rentFor } = load("rent");
+const { settleRent, rentFor, garageSlots } = load("rent");
 const { homes } = load("data");
 
 for (const h of homes) assert.equal(rentFor(h.name), h.rent, `${h.name} rent`);
 assert.equal(rentFor("Nowhere"), 0, "unknown home is free");
+assert.equal(garageSlots("Chambre de bonne"), 0);
+assert.equal(garageSlots("Studio"), 0);
+assert.equal(garageSlots("Appartement"), 1);
+assert.equal(garageSlots("Villa"), 2);
 
 assert.deepEqual(
   settleRent("Studio", 50000, null, "2026-10-11"),

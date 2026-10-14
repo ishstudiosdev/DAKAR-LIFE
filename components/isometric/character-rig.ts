@@ -10,7 +10,7 @@ import { AFRO_CURLS, BRAID_OFFSETS, LOC_OFFSETS, HAIR_RIDGES } from "@/lib/chara
 export type CharacterPose =
   "idle" | "walk" | "sleep" | "eat" | "wash" | "sit" | "dine";
 /** Social gestures layered on top of any pose. */
-export type CharacterGesture = "none" | "wave" | "phone";
+export type CharacterGesture = "none" | "wave" | "phone" | "talk";
 
 // Geometry mirrors components/avatar/avatar.tsx (viewBox 100×170) scaled by
 // S and anchored at the feet, so the in-world figure is a mini version of the
@@ -35,6 +35,7 @@ export class CharacterRig extends Container {
   private gaitPhase = 0;
   private waveBlend = 0;
   private phoneBlend = 0;
+  private talkBlend = 0;
   private wavePhase = 0;
   private caption = new Text({
     text: "",
@@ -77,9 +78,11 @@ export class CharacterRig extends Container {
     const sleeping = pose === "sleep";
     this.waveBlend += ((gesture === "wave" && !sleeping ? 1 : 0) - this.waveBlend) * Math.min(1, dt * 14);
     this.phoneBlend += ((gesture === "phone" && !sleeping ? 1 : 0) - this.phoneBlend) * Math.min(1, dt * 6);
+    this.talkBlend += ((gesture === "talk" && !sleeping ? 1 : 0) - this.talkBlend) * Math.min(1, dt * 9);
     this.wavePhase += dt * 16 * this.waveBlend;
-    const waving = this.waveBlend >= this.phoneBlend;
-    const gestureAmount = waving ? this.waveBlend : this.phoneBlend;
+    const talking = this.talkBlend > Math.max(this.waveBlend, this.phoneBlend),
+      waving = !talking && this.waveBlend >= this.phoneBlend;
+    const gestureAmount = talking ? this.talkBlend : waving ? this.waveBlend : this.phoneBlend;
     const q = project(p, angle);
     this.position.set(q.x, q.y);
     this.zIndex = q.y + 1;
@@ -171,7 +174,7 @@ export class CharacterRig extends Container {
     this.body.position.y += 14 * seat;
     const sip = (Math.sin(time * 3.5) + 1) / 2;
     const handX = ax(60 + sign * 7), handY = ay(100 - sip * 25);
-    for (const shape of characterBody({skin, cloth: shirt, outfit, back, side, stride: stride / S, seat, facing: sign, eating, sip, build, gesture: gestureAmount > 0.01 ? (waving ? "wave" : "phone") : "none", gestureAmount, wavePhase: this.wavePhase})) {
+    for (const shape of characterBody({skin, cloth: shirt, outfit, back, side, stride: stride / S, seat, facing: sign, eating, sip, build, gesture: gestureAmount > 0.01 ? (talking ? "talk" : waving ? "wave" : "phone") : "none", gestureAmount, wavePhase: talking ? time * 10 : this.wavePhase})) {
       for (const c of shape.commands) {
         if (c[0] === "M") g.moveTo(ax(c[1]), ay(c[2]));
         else if (c[0] === "L") g.lineTo(ax(c[1]), ay(c[2]));
@@ -325,6 +328,17 @@ export class CharacterRig extends Container {
         const y = -100 + ((time * 70 + i * 13) % 100);
         line(-20 + i * 3, y, -21 + i * 3, y + 7, "#8dd6de", 2);
       }
+    if (pose === "wash") {
+      // A soft animated privacy mosaic mirrors life-sim language while
+      // keeping the activity playful and suitable for every audience.
+      const tile = 7;
+      for (let row = 0; row < 7; row++)
+        for (let col = 0; col < 6; col++) {
+          const pulse = (row + col + Math.floor(time * 4)) % 3;
+          g.roundRect(-21 + col * tile, -69 + row * tile, tile + .5, tile + .5, .6)
+            .fill({ color: ["#b9a88f", "#d5c5ad", "#8f806e"][pulse], alpha: .94 });
+        }
+    }
     if (pose === "sleep") {
       this.caption.text = "z z z";
       this.caption.position.set(4, -35 - Math.sin(time * 2) * 3);

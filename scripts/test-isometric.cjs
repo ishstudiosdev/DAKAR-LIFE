@@ -52,7 +52,9 @@ for (const d of DISTRICTS)
   for (const place of d.places) {
     assert.ok(!ids.has(place.id), `unique place id ${place.id}`);
     ids.add(place.id);
-    assert.ok(place.seller, `${place.id} has someone to work for`);
+    // Social activity tables are hosted by players, not shopkeeper NPCs.
+    if (place.kind !== "activity")
+      assert.ok(place.seller, `${place.id} has someone to work for`);
     assert.equal(districtAt(place).id, d.id, `${place.id} sits inside ${d.id}`);
   }
 let walks = 0,

@@ -56,7 +56,7 @@ export const CAREERS: Career[] = [
   {
     id: "administration", name: "Administration", entryRole: "Assistant administratif",
     workplaceId: "tour-diallo", workplace: "Tour Diallo", manager: "M. Diallo",
-    managerTitle: "Directrice des opérations", skill: "organisation", baseSalary: 12500,
+    managerTitle: "Directeur des opérations", skill: "organisation", baseSalary: 12500,
     shiftHour: 8, shiftLabel: "08:00 – 16:00", requirement: { playerLevel: 2, skill: "commerce", skillLevel: 2 },
     uniform: { outfit: "smart", outfitColor: "#315b72", label: "Tenue de bureau" },
     roles: ["Assistant administratif", "Chargé de dossier", "Chef de service", "Directeur"],
@@ -64,6 +64,7 @@ export const CAREERS: Career[] = [
       { prompt: "Deux dossiers portent la même urgence.", choices: ["Vérifier les échéances", "Choisir au hasard", "Les reporter"], answer: 0, note: "Une priorité se justifie par une échéance." },
       { prompt: "Une information manque au formulaire.", choices: ["Inventer", "Demander la pièce", "Classer quand même"], answer: 1, note: "Un dossier complet évite les retours." },
       { prompt: "La réunion commence dans dix minutes.", choices: ["Préparer l’ordre du jour", "Attendre", "Quitter le bureau"], answer: 0, note: "L’anticipation améliore la performance." },
+      { prompt: "Le dossier validé doit partir aujourd’hui.", choices: ["Le remettre au service concerné", "Le laisser sur le bureau", "Le jeter"], answer: 0, note: "Une remise tracée termine proprement le traitement." },
     ],
   },
   {
@@ -77,6 +78,7 @@ export const CAREERS: Career[] = [
       { prompt: "L’artiste arrive pour la balance.", choices: ["Tester le micro", "Ouvrir les portes", "Couper le son"], answer: 0, note: "La balance sécurise le spectacle." },
       { prompt: "Le public attend devant la salle.", choices: ["Vérifier les accès", "Éteindre les lumières", "Déplacer la scène"], answer: 0, note: "Une entrée fluide donne le ton de la soirée." },
       { prompt: "Un câble traverse le passage.", choices: ["Le fixer au sol", "Le laisser", "Le cacher sous un tapis"], answer: 0, note: "Une scène propre est une scène sûre." },
+      { prompt: "Les portes ouvrent et la file avance lentement.", choices: ["Répartir les accès", "Fermer une entrée", "Faire attendre sans expliquer"], answer: 0, note: "Un accueil bien réparti protège le public et l’horaire." },
     ],
   },
 ];

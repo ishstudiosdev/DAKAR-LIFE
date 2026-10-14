@@ -7,9 +7,9 @@ import { money } from "../game-provider";
 import { VEHICLES, repairPrice, refuelPrice, vehicleQuote } from "@/lib/garage";
 import { resolveVehicleId } from "@/lib/vehicle-catalog";
 
-export function GaragePanel({ inventory, balance, activeVehicle, vehicleColors, fuel, condition, initialSelection, busy, onBuy, onSelect, onRefuel, onRepair, onLeave, pendingId, serials }: {
+export function GaragePanel({ inventory, balance, activeVehicle, vehicleColors, fuel, condition, garageSlots, initialSelection, busy, onBuy, onSelect, onRefuel, onRepair, onLeave, pendingId, serials }: {
   inventory: string[]; balance: number; activeVehicle?: string; vehicleColors: Record<string, string>;
-  fuel: Record<string, number>; condition: Record<string, number>; initialSelection: string | null; busy: boolean;
+  fuel: Record<string, number>; condition: Record<string, number>; garageSlots: number; initialSelection: string | null; busy: boolean;
   onBuy: (id: string, color: string) => void | Promise<void>; onSelect: (id: string, color: string) => void;
   pendingId?:string; serials?:Record<string,number>;
   onRefuel: (id: string) => void; onRepair: (id: string) => void; onLeave: () => void;
@@ -31,6 +31,8 @@ export function GaragePanel({ inventory, balance, activeVehicle, vehicleColors, 
   const paint=item.color;
   const quote = vehicleQuote(item.id, paint, inventory, balance, stock);
   const pending=pendingId===item.id,stockBlocked=!owned&&!stock;
+  const ownedCount=VEHICLES.filter(car=>inventory.includes(car.id)).length;
+  const housingBlocked=!owned&&(garageSlots<=0||ownedCount>=garageSlots);
   const visible=VEHICLES.filter(car=>category==='owned'?inventory.includes(car.id):car.colorKey==='light-blue'&&(category!=='limited'||car.topTier)&&(category!=='beginner'||!car.topTier));
   const base = "min-h-11 rounded-xl border px-3 py-3 text-left text-sm font-semibold transition active:scale-[.98] disabled:opacity-45";
   return <div className="flex min-h-0 max-h-[66dvh] flex-col">
@@ -75,9 +77,10 @@ export function GaragePanel({ inventory, balance, activeVehicle, vehicleColors, 
     </div>
     <div className="mt-3 shrink-0 border-t border-white/12 bg-[#303e33] pt-3">
       <p className="text-xs text-white/55">Solde {money(balance)}</p>
-      <button disabled={busy || stockBlocked || !!pendingId&&!pending || !pending&&(!quote.ok&&!owned || owned&&selected&&(vehicleColors[item.id]??item.color)===paint)} onClick={async () => {if(owned)onSelect(item.id,paint);else await onBuy(item.id,paint);setRefresh(n=>n+1);}} className="mt-3 min-h-12 w-full rounded-xl bg-[#d7bd78] px-4 py-3 font-bold text-[#29251c] transition active:scale-[.98] disabled:opacity-45">
+      <button disabled={busy || housingBlocked || stockBlocked || !!pendingId&&!pending || !pending&&(!quote.ok&&!owned || owned&&selected&&(vehicleColors[item.id]??item.color)===paint)} onClick={async () => {if(owned)onSelect(item.id,paint);else await onBuy(item.id,paint);setRefresh(n=>n+1);}} className="mt-3 min-h-12 w-full rounded-xl bg-[#d7bd78] px-4 py-3 font-bold text-[#29251c] transition active:scale-[.98] disabled:opacity-45">
         {busy?'Vérification…':pending?'Finaliser mon achat · déjà débité':stockBlocked?'Vérification du stock…':owned ? selected && (vehicleColors[item.id]??item.color)===paint ? <><Check className="mr-2 inline" size={18} weight="bold" />Véhicule actif</> : "Choisir ce véhicule et cette peinture" : `Acheter · ${money(item.price)}`}
       </button>
+      {housingBlocked&&<p role="status" className="mt-2 text-sm text-[#ffc5ae]">{garageSlots<=0?"Achète d’abord un logement avec garage.":"Ton garage est plein. Améliore ton logement."}</p>}
       {!quote.ok && !owned && !pending && <p role="status" className="mt-2 text-sm text-[#ffc5ae]">{quote.reason}</p>}
     </div>
   </div>;

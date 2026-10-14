@@ -9,6 +9,7 @@ const { dailyExpenses, expenseTotal, settleDailyExpenses } = moduleBox.exports;
 const transit = dailyExpenses(false), car = dailyExpenses(true);
 assert.equal(transit.length, 4);
 assert.ok(expenseTotal(car) > expenseTotal(transit));
+assert.equal(dailyExpenses(true, 14000).find(line => line.id === "transport").amount, 14000);
 assert.equal(settleDailyExpenses(10000, "2026-10-12", "2026-10-12", false), null);
 assert.equal(settleDailyExpenses(10000, null, "2026-10-12", false).paid, 0);
 const due = settleDailyExpenses(10000, "2026-10-11", "2026-10-12", false);

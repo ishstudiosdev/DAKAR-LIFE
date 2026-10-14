@@ -8,11 +8,12 @@ const { CAREERS, careerAt, careerLevel, nextShiftDate, requirementFor, roleFor, 
 
 assert.equal(CAREERS.length, 4);
 assert.equal(new Set(CAREERS.map((item) => item.workplaceId)).size, CAREERS.length);
-assert.ok(CAREERS.every((item) => item.tasks.length === 3 && item.baseSalary > 0));
+assert.ok(CAREERS.every((item) => item.tasks.length >= 3 && item.baseSalary > 0));
 const commerce = careerAt("sandaga-market");
 assert.equal(commerce.manager, "Fatou");
 assert.equal(requirementFor(commerce, 1, {}).ok, true);
 const office = careerAt("tour-diallo");
+assert.equal(office.tasks.length, 4);
 assert.equal(requirementFor(office, 3, { commerce: 1 }).ok, false);
 assert.equal(requirementFor(office, 2, { commerce: 2 }).ok, true);
 assert.equal(careerLevel(0), 1);

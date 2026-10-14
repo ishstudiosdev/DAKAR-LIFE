@@ -3,6 +3,7 @@
 // lazily and every call before then is a silent no-op.
 
 export type Ambience =
+  | "street"
   | "centre-ville"
   | "sandaga"
   | "plateau"
@@ -273,7 +274,12 @@ function startAmbience(kind: Ambience) {
   const timers: (() => void)[] = [];
   const birds = (min: number, max: number, level: number) =>
     timers.push(every(min, max, () => chirp(c, bus, level)));
-  if (kind === "almadies") {
+  if (kind === "street") {
+    // A calm outdoor bed for residential streets away from the coast.
+    // Keep this restrained so footsteps, conversations and venue sounds read.
+    beds.push(noiseBed(c, bus, white!, "bandpass", 1050, 0.012, { rate: 0.18, depth: 0.004 }));
+    birds(2.8, 7.5, 0.014);
+  } else if (kind === "almadies") {
     beds.push(noiseBed(c, bus, brown!, "lowpass", 600, 0.16, { rate: 0.11, depth: 0.12 }));
     beds.push(noiseBed(c, bus, white!, "highpass", 2500, 0.012, { rate: 0.11, depth: 0.01 }));
   } else if (kind === "yoff") {
@@ -318,6 +324,15 @@ export function setAmbience(kind: Ambience | null) {
   stopAmbient?.();
   stopAmbient = kind ? startAmbience(kind) : null;
   playing = kind;
+}
+
+/** A short, localized cue when the player enters an active street event. */
+export function streetEventCue(kind: string) {
+  const c=ready();
+  if(!c)return;
+  if(kind==="theatre-crowd") drums(c,master!);
+  else if(kind==="market-rush"||kind==="fishing-return") { call(c,master!); setTimeout(()=>ready()&&call(c,master!),420); }
+  else if(kind==="park-games"||kind==="cafe-evening") chirp(c,master!,.018);
 }
 
 /** A friendly double toot when a ride pulls up. */

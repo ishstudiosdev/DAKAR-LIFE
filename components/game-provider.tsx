@@ -15,7 +15,7 @@ import { playerKeepsakes } from "@/lib/player-keepsakes";
 import { settleDailyExpenses, type ExpenseLine } from "@/lib/daily-expenses";
 import { CLOTHING, clothingQuote } from "@/lib/clothing-shop";
 import { beginClothingPurchase, finishClothingPurchase, refundClothingPurchase } from "@/lib/clothing-purchase";
-import { VEHICLES } from "@/lib/garage";
+import { VEHICLES, vehicle } from "@/lib/garage";
 import { migrateGarage } from "@/lib/vehicle-migration";
 import { beginVehiclePurchase, finishVehiclePurchase, refundVehiclePurchase } from "@/lib/vehicle-purchase";
 export type Player = {
@@ -28,6 +28,8 @@ export type Player = {
   /** "Ta première journée à Dakar" progress; absent for players who never get it. */
   firstDay?: import("@/lib/first-day").FirstDay;
   homeLayout?: import('@/lib/home-layout').FurniturePlacement[];
+  /** A separate furniture layout for each owned property. */
+  homeLayouts?: Record<string, import('@/lib/home-layout').FurniturePlacement[]>;
   username: string;
   gender: string;
   skinTone: string;
@@ -51,6 +53,7 @@ export type Player = {
   /** Home neighborhood id chosen at character creation (see lib/isometric-world). */
   neighborhood: string;
   home: string;
+  ownedHomes?: string[];
   job: string;
   /** Career progression is independent from global player XP. */
   careerId?: string;
@@ -107,6 +110,7 @@ const initial: Player = {
   location: "Centre Ville Park",
   neighborhood: "",
   home: "Chambre de bonne",
+  ownedHomes: ["Chambre de bonne"],
   job: "Vendeur ambulant",
   careerId: undefined,
   careerXp: 0,
@@ -234,6 +238,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       player.lastExpenseDate,
       today,
       !!player.activeVehicle,
+      player.activeVehicle ? vehicle(player.activeVehicle).upkeep : 900,
     );
     if (!result) return;
     setPlayer((current) => ({

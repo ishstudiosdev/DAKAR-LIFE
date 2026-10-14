@@ -4,7 +4,7 @@ import { boubouDesign } from "./boubou-catalog";
 export function boubouBody(options: {
   skin: string; cloth: string; outfit?: string; back?: boolean; stride?: number;
   build?: number; facing?: number; side?: boolean; seat?: number; eating?: boolean; sip?: number;
-  gesture?: "none" | "wave" | "phone"; gestureAmount?: number; wavePhase?: number;
+  gesture?: "none" | "wave" | "phone" | "talk"; gestureAmount?: number; wavePhase?: number;
 }): BodyShape[] | null {
   const design = boubouDesign(options.outfit);
   if (!design) return null;

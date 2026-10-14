@@ -1,0 +1,7 @@
+const fs=require("node:fs"),ts=require("typescript"),assert=require("node:assert/strict"),cache=new Map();
+function load(name){if(cache.has(name))return cache.get(name);const module={exports:{}};cache.set(name,module.exports);const code=ts.transpileModule(fs.readFileSync(`lib/${name}.ts`,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;new Function("module","exports","require",code)(module,module.exports,p=>load(p.replace("./","")));cache.set(name,module.exports);return module.exports}
+const {THEATRE_FIXTURES,THEATRE_OBSTACLES,THEATRE_SHIFT_ROUTE,THEATRE_SPAWN,THEATRE_STOPS,theatreNextStation}=load("theatre-workplace"),{blocked,findPath}=load("isometric-world");
+assert.deepEqual(THEATRE_SHIFT_ROUTE,["sound","lights","stage","entrance"]);assert.equal(theatreNextStation(4),null);assert.equal(THEATRE_FIXTURES.length,5);
+for(const id of ["coumba",...THEATRE_SHIFT_ROUTE,"exit"]){const stop=THEATRE_STOPS[id];assert.equal(blocked(stop.x,stop.y,"shop",THEATRE_OBSTACLES),false,`${id} walkable`);const route=findPath(THEATRE_SPAWN,stop,"shop",THEATRE_OBSTACLES);assert.ok(route.length||Math.hypot(THEATRE_SPAWN.x-stop.x,THEATRE_SPAWN.y-stop.y)<.6,`${id} reachable`)}
+for(let i=0;i<THEATRE_SHIFT_ROUTE.length-1;i++)assert.ok(findPath(THEATRE_STOPS[THEATRE_SHIFT_ROUTE[i]],THEATRE_STOPS[THEATRE_SHIFT_ROUTE[i+1]],"shop",THEATRE_OBSTACLES).length,`leg ${i+1} connected`);
+console.log("Grand Théâtre workplace: Coumba, four backstage stations, and walkable shift route passed.");

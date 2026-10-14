@@ -118,6 +118,9 @@ export type Resident = {
   /** Seconds to idle before choosing the next stroll. */
   wait: number;
   facing: Point;
+  /** Short ambient performance while the resident is not walking. */
+  activity?: "idle" | "chat" | "browse" | "rest" | "eat" | "fish" | "watch" | "guard";
+  activityUntil?: number;
 };
 
 /** 3–5 strangers with distinct names and looks for one district. */

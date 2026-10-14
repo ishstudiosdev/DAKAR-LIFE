@@ -1,0 +1,7 @@
+import type { FurniturePlacement } from "./home-layout";
+import { getSupabase } from "./supabase";
+export type SharedHomeState={owner_id:string;owner_name:string;home_name:string;layout:FurniturePlacement[];guest_access:{furniture:boolean;food:boolean;games:boolean};updated_at:string};
+export const DEFAULT_GUEST_ACCESS={furniture:true,food:true,games:true};
+export async function publishHomeState(ownerId:string,ownerName:string,homeName:string,layout:FurniturePlacement[],guestAccess=DEFAULT_GUEST_ACCESS){const s=await getSupabase();if(!s)return false;const{error}=await s.from("player_home_states").upsert({owner_id:ownerId,owner_name:ownerName,home_name:homeName,layout,guest_access:guestAccess,updated_at:new Date().toISOString()});return!error}
+export async function fetchHomeState(ownerId:string){const s=await getSupabase();if(!s)return null;const{data}=await s.from("player_home_states").select("owner_id,owner_name,home_name,layout,guest_access,updated_at").eq("owner_id",ownerId).maybeSingle();return data as SharedHomeState|null}
+export function safeGuestLayout(value:unknown):FurniturePlacement[]{if(!Array.isArray(value))return[];return value.filter((x):x is FurniturePlacement=>!!x&&typeof x==="object"&&typeof(x as FurniturePlacement).id==="string"&&Number.isFinite((x as FurniturePlacement).x)&&Number.isFinite((x as FurniturePlacement).y)&&Number.isFinite((x as FurniturePlacement).rotation)).slice(0,80)}

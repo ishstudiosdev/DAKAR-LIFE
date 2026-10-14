@@ -1,9 +1,11 @@
 import { homes } from "./data";
+import { housing } from "./housing";
 
 export function rentFor(homeName: string): number {
   const home = homes.find((h) => h.name === homeName);
   return home ? Number(home.rent) : 0;
 }
+export function garageSlots(homeName:string){return housing(homeName).garage}
 
 export type RentResult = {
   /** VCFA actually taken from the balance. */

@@ -5,7 +5,7 @@ export type BodyShape = { commands: BodyCommand[]; fill: string; stroke: string;
 export function characterBody({skin, cloth, outfit = "streetwear", back = false, side = false, stride = 0, seat = 0, facing = 1, eating = false, sip = 0, build = 1, gesture = "none", gestureAmount = 0, wavePhase = 0}: {
   skin: string; cloth: string; outfit?: string; back?: boolean; side?: boolean; stride?: number; seat?: number; facing?: number; eating?: boolean; sip?: number; build?: number;
   /** A social gesture layered on any pose: a raised waving hand, or both hands holding a phone at the chest. */
-  gesture?: "none" | "wave" | "phone"; gestureAmount?: number; wavePhase?: number;
+  gesture?: "none" | "wave" | "phone" | "talk"; gestureAmount?: number; wavePhase?: number;
 }): BodyShape[] {
   const boubou = boubouBody({skin, cloth, outfit, back, side, stride, seat, facing, eating, sip, build, gesture, gestureAmount, wavePhase});
   if (boubou) return boubou;
@@ -43,7 +43,8 @@ export function characterBody({skin, cloth, outfit = "streetwear", back = false,
   };
   const g = Math.max(0, Math.min(1, gestureAmount));
   const mixTo = (from: number, to: number) => from + (to - from) * g;
-  const waving = gesture === "wave" && g > 0, phone = gesture === "phone" && g > 0;
+  const waving = gesture === "wave" && g > 0, phone = gesture === "phone" && g > 0,
+    talking = gesture === "talk" && g > 0;
   const arm = (side:number) => {
     const shoulder = 50 + side * 16 * build;
     const raised = eating && side === 1;
@@ -63,6 +64,15 @@ export function characterBody({skin, cloth, outfit = "streetwear", back = false,
       wristX = mixTo(wristX, 50 + side * 5);
       wristY = mixTo(wristY, 94);
       elbowY = mixTo(elbowY, 98);
+    }
+    if (talking) {
+      // Alternating open-handed gestures make a conversation readable even
+      // at the small in-world scale without turning it into a looping wave.
+      const lead = side === (Math.sin(wavePhase * .48) > 0 ? 1 : -1);
+      wristX = mixTo(wristX, 50 + side * (lead ? 31 : 23));
+      wristY = mixTo(wristY, lead ? 70 + Math.sin(wavePhase) * 5 : 91);
+      elbowX = mixTo(elbowX, 50 + side * 24);
+      elbowY = mixTo(elbowY, lead ? 82 : 94);
     }
     const longSleeve = outfit === "business" || outfit === "boubou";
     add([["M",shoulder-side*4,76],["Q",elbowX-side*4,84,elbowX-side*4,elbowY],["L",wristX-side*3,wristY],["L",wristX+side*3,wristY],["Q",elbowX+side*5,elbowY+2,elbowX+side*4,elbowY-2],["Q",elbowX+side*5,81,shoulder+side*4,74],["Z"]],longSleeve ? cloth : skin);

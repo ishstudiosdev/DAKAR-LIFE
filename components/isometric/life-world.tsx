@@ -8,6 +8,7 @@ import {
   placementError,
   type FurniturePlacement,
 } from "@/lib/home-layout";
+import { housing } from "@/lib/housing";
 import { HomeEditor } from "./home-editor";
 import { FurnitureShopPanel } from "./furniture-shop-panel";
 import { ClothingShopPanel } from "./clothing-shop-panel";
@@ -18,6 +19,12 @@ import { PlayerSocialPanel } from "./player-social-panel";
 import { WorkplacePanel } from "./workplace-panel";
 import { SandagaWorkPanel } from "./sandaga-work-panel";
 import { YoffWorkPanel } from "./yoff-work-panel";
+import { OfficeWorkPanel } from "./office-work-panel";
+import { TheatreWorkPanel } from "./theatre-work-panel";
+import { SocialAlerts } from "./social-alerts";
+import type { HomeInvitation } from "@/lib/social-network";
+import { fetchHomeState, publishHomeState, safeGuestLayout, type SharedHomeState } from "@/lib/shared-home";
+import { ParkGamesPanel } from "./park-games-panel";
 import { GamePhone } from "./game-phone";
 import { DeviceMobile } from "@phosphor-icons/react";
 import type { CafeNeed } from "@/lib/cafe-teranga";
@@ -37,6 +44,7 @@ import {
   onMuteChange,
   setAmbience,
   setMuted,
+  streetEventCue,
   unlockAudio,
 } from "@/lib/sound";
 import { HOME_OBJECTS, type HomeObject } from "@/lib/home-objects";
@@ -44,6 +52,7 @@ import {
   buildCity,
   district,
   districtAt,
+  isBeach,
   entrance,
   findPlace,
   homePlace,
@@ -53,6 +62,7 @@ import {
   type Place,
   type RidePlan,
 } from "@/lib/isometric-world";
+import { streetEvent, type StreetContext } from "@/lib/street-life";
 import { TravelMenu, type Trip } from "./travel-menu";
 import { QuestIntro, QuestSummary, QuestTracker } from "./quest-tracker";
 import type { QuestTarget } from "./scene";
@@ -71,6 +81,7 @@ import {
   type VenueKind,
 } from "@/lib/venues";
 import { currentHour, dayPhase, PHASE_LABEL } from "@/lib/daytime";
+import { garageSlots } from "@/lib/rent";
 import type { SalonLook } from "@/lib/salon";
 import {
   fuelUsed,
@@ -92,6 +103,8 @@ import {
 import { sandagaNextStation, type SandagaStationId } from "@/lib/sandaga-workplace";
 import { seaCondition, yoffNextStation, yoffShiftOutcome, type YoffStationId } from "@/lib/yoff-workplace";
 import { validRoadRide } from "@/lib/vehicle-motion";
+import { officeNextStation, type OfficeStationId } from "@/lib/office-workplace";
+import { theatreNextStation, type TheatreStationId } from "@/lib/theatre-workplace";
 const Scene = dynamic(() => import("./scene"), {
   ssr: false,
   loading: () => (
@@ -136,6 +149,8 @@ export function LifeWorld() {
   const city = useMemo(() => buildCity(homeHood), [homeHood]);
   // The district under the player's feet; the city is one connected map.
   const [hood, setHood] = useState<NeighborhoodId>(homeHood);
+  const [nearCoast, setNearCoast] = useState(false);
+  const [streetContext, setStreetContext] = useState<StreetContext | null>(null);
   const hoodName = district(hood).name;
   const ownsCar = ownsVehicle(player.inventory);
   const activeCar = ownedVehicles(player.inventory).find((car) => car.id === player.activeVehicle) ?? ownedVehicles(player.inventory)[0];
@@ -149,10 +164,14 @@ export function LifeWorld() {
   } | null>(null);
   const [inside, setInside] = useState(true),
     [angle, setAngle] = useState(0),
-    [zoom, setZoom] = useState(0.95),
+    // Start close enough to read characters and shopfronts. The wider view is
+    // still available for orientation, but it is no longer the default game.
+    [zoom, setZoom] = useState(1.24),
     [focus, setFocus] = useState(0),
     [destination, setDestination] = useState<string | null>(null);
   const [shop, setShop] = useState<false | VenueKind>(false);
+  const [visitingHome, setVisitingHome] = useState<HomeInvitation | null>(null);
+  const [guestHome, setGuestHome] = useState<SharedHomeState | null>(null);
   const activeVenue = shop ? venue(shop) : null;
   const activeVenuePlace = activeVenue ? findPlace(activeVenue.placeId)! : null;
   const [shopSelection, setShopSelection] = useState<string | null>(null);
@@ -170,6 +189,8 @@ export function LifeWorld() {
     [workUniform, setWorkUniform] = useState(false),
     [marketShift, setMarketShift] = useState<{ step: number; correct: number } | null>(null),
     [fishShift, setFishShift] = useState<{ step: number; correct: number } | null>(null),
+    [officeShift, setOfficeShift] = useState<{ step: number; correct: number } | null>(null),
+    [theatreShift, setTheatreShift] = useState<{ step: number; correct: number } | null>(null),
     [activity, setActivity] = useState<Activity | null>(null),
     [now, setNow] = useState(Date.now()),
     [celebrate, setCelebrate] = useState(false);
@@ -179,10 +200,16 @@ export function LifeWorld() {
   const completed = useRef<Activity | null>(null),
     actionLock = useRef(false);
   const restored = useRef(0);
-  const layout = useMemo(
-    () => savedLayout(player.homeLayout, player.inventory),
-    [player.homeLayout, player.inventory],
-  );
+  const homeTier = housing(player.home);
+  const layout = useMemo(() => {
+    const perHome = player.homeLayouts?.[player.home];
+    return savedLayout(perHome ?? player.homeLayout, player.inventory).slice(0, homeTier.furnitureLimit);
+  }, [player.home, player.homeLayout, player.homeLayouts, player.inventory, homeTier.furnitureLimit]);
+  useEffect(() => {
+    if (isDemo || !supabaseId || visitingHome || !player.joined) return;
+    const timer=setTimeout(()=>publishHomeState(supabaseId,player.username,player.home,layout),400);
+    return()=>clearTimeout(timer);
+  },[isDemo,supabaseId,visitingHome,player.joined,player.username,player.home,layout]);
   const [draft, setDraft] = useState<FurniturePlacement[] | null>(null);
   const [candidate, setCandidate] = useState<FurniturePlacement | null>(null);
   const placementIssue = candidate
@@ -207,12 +234,15 @@ export function LifeWorld() {
   };
   const useDecor = (id: string) => {
     if (actionLock.current) return;
+    if (visitingHome && !guestHome?.guest_access.furniture) { notify("Le propriétaire n’autorise pas l’utilisation des meubles."); return; }
     setPlace(null);
     setDestination(null);
     requestAnimationFrame(() => setDestination("decor:" + id));
   };
   const onPosition = (p: Point) => {
     position.current = p;
+    const coast = isBeach(Math.round(p.x), Math.round(p.y));
+    setNearCoast((value) => (value === coast ? value : coast));
     if (!inside && !shop) {
       const here = districtAt(p).id;
       setHood((h) => (h === here ? h : here));
@@ -237,10 +267,11 @@ export function LifeWorld() {
       setAmbience(null);
     };
   }, []);
-  // Outdoor ambience follows the district you walk into; homes and shops are quiet.
+  // Outdoor ambience follows the district you walk into; ocean surf is only
+  // audible at the actual shoreline, never across the whole Almadies district.
   useEffect(() => {
-    setAmbience(inside || shop ? null : hood);
-  }, [inside, shop, hood]);
+    setAmbience(inside || shop ? null : hood === "almadies" && !nearCoast ? "street" : hood);
+  }, [inside, shop, hood, nearCoast]);
   // Crossing into another district updates where you are (chat rooms etc.).
   useEffect(() => {
     if (!inside && !shop && latest.current.player.location !== hoodName)
@@ -332,13 +363,15 @@ export function LifeWorld() {
         [p.x, p.y],
         activeVenue
           ? activeVenue.space
+          : visitingHome
+            ? `home:${visitingHome.host_id}`
           : inside
             ? `home:${supabaseId}`
             : "dakar-city-v1",
       );
     }, 1000);
     return () => clearInterval(t);
-  }, [inside, shop, hood, homeName, hoodName, isDemo, supabaseId]);
+  }, [inside, shop, hood, homeName, hoodName, isDemo, supabaseId, visitingHome]);
   const start = (
     effect: Activity["effect"],
     label: string,
@@ -401,6 +434,7 @@ export function LifeWorld() {
   const changeSpace = (value: boolean) => {
     if (actionLock.current || draft !== null) return;
     setInside(value);
+    if (!value) { setVisitingHome(null); setGuestHome(null); }
     setShop(false);
     setShopSelection(null);
     setOutsideSpawn(entrance(home));
@@ -434,6 +468,8 @@ export function LifeWorld() {
     setFocus((v) => v + 1);
     setMarketShift(null);
     setFishShift(null);
+    setOfficeShift(null);
+    setTheatreShift(null);
     setWorkUniform(false);
   };
   const browseShop = (id: string) => {
@@ -503,6 +539,10 @@ export function LifeWorld() {
   // Real device time drives the day/night cycle (see lib/daytime).
   const hour = currentHour(new Date(now));
   const clockLabel = `${PHASE_LABEL[dayPhase(hour)]} ${String(Math.floor(hour)).padStart(2, "0")}:${String(Math.floor((hour % 1) * 60)).padStart(2, "0")}`;
+  const activeStreetEvent = !inside && !shop ? streetEvent(hood, hour) : null;
+  useEffect(()=>{
+    if(activeStreetEvent)streetEventCue(activeStreetEvent.id);
+  },[activeStreetEvent?.id]);
   // ─── "Ta première journée à Dakar" ───
   const day = player.firstDay;
   const questOn = questActive(day);
@@ -637,7 +677,7 @@ export function LifeWorld() {
     (p) =>
       p.id !== supabaseId &&
       p.space_name ===
-        (activeVenue?.space ?? "dakar-city-v1"),
+        (activeVenue?.space ?? (visitingHome ? `home:${visitingHome.host_id}` : inside && supabaseId ? `home:${supabaseId}` : "dakar-city-v1")),
   );
   const appearance = {
     skinTone: player.skinTone,
@@ -653,7 +693,9 @@ export function LifeWorld() {
   const fishingWeather = useMemo(() => seaCondition(new Date()), []);
   const scenePlayer = workUniform && activeCareer
     ? { ...player, outfit: activeCareer.uniform.outfit, outfitColor: activeCareer.uniform.outfitColor }
-    : player;
+    : activity?.effect === "sleep"
+      ? { ...player, outfit: "sport", outfitColor: "#8aa5b8" }
+      : player;
   const button =
     "rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-sm font-semibold transition hover:bg-white/20 disabled:opacity-40";
   return (
@@ -676,7 +718,7 @@ export function LifeWorld() {
             }
           }
         }}
-        layout={draft ?? layout}
+        layout={visitingHome ? safeGuestLayout(guestHome?.layout) : draft ?? layout}
         editing={draft !== null}
         candidate={candidate}
         placementIssue={placementIssue}
@@ -717,6 +759,16 @@ export function LifeWorld() {
                 : "Une lumière douce chez toi. ✨",
             );
           }
+          if (item.id === "iso-armchair")
+            start("relax", "S’installer dans le fauteuil · +18 humeur", 0, item.id, { fun: 18 });
+          if (item.id === "iso-tv")
+            start("relax", "Regarder DakarPlay · +22 humeur", 0, item.id, { fun: 22 });
+          if (item.id === "iso-bookshelf")
+            start("relax", "Lire tranquillement · +16 humeur · +6 énergie", 0, item.id, { fun: 16, energy: 6 });
+          if (item.id === "iso-bed")
+            start("sleep", "Dormir dans le lit Confort Sahel · +45 énergie", 0, item.id, { energy: 45 });
+          if (item.id === "iso-dresser")
+            notify("Tes tenues sont rangées dans la commode Thiès.");
         }}
         onExit={() => changeSpace(false)}
         questTarget={questTarget}
@@ -767,7 +819,9 @@ export function LifeWorld() {
           } else setRideStage((r) => (r ? { ...r, stage } : r));
         }}
         peers={peers}
+        socialPeerId={selectedPeer?.id ?? null}
         onPosition={onPosition}
+        onContext={setStreetContext}
         onArrive={(p) => {
           setDestination(null);
           update({ location: hoodName });
@@ -777,10 +831,10 @@ export function LifeWorld() {
         }}
       />
       <motion.div
-        key={shop ? "shop" : inside ? "home" : "street"}
+        key={`${shop ? "shop" : inside ? "home" : "street"}-${angle}`}
         initial={{ opacity: 1 }}
         animate={{ opacity: 0 }}
-        transition={{ duration: 0.4 }}
+        transition={{ duration: 0.28, ease: "easeOut" }}
         className="pointer-events-none absolute inset-0 z-10 bg-[#ead8b8]"
       />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-[#423522]/30 to-transparent" />
@@ -807,9 +861,23 @@ export function LifeWorld() {
           ◉ {money(player.balance)}
         </Link>
       </header>
-      <div className="pointer-events-none absolute left-3 right-3 top-24 z-10 truncate rounded-full border border-white/40 bg-[#fff8e7]/90 px-4 py-2 text-xs font-bold text-[#5f573f] shadow-sm sm:right-auto">
+      <div className="pointer-events-none absolute left-3 top-[5.8rem] z-10 max-w-[68vw] truncate rounded-xl border border-white/40 bg-[#fff8e7]/88 px-3 py-2 text-[11px] font-bold text-[#5f573f] shadow-sm backdrop-blur-md sm:right-auto sm:top-24 sm:max-w-none sm:text-xs">
         {clockLabel} · {area}
       </div>
+      <AnimatePresence>
+        {activeStreetEvent && (
+          <motion.div
+            key={activeStreetEvent.id}
+            initial={{ opacity: 0, y: -8, scale: .96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="pointer-events-none absolute left-3 top-[8.6rem] z-10 max-w-[72vw] rounded-xl border border-[#f2ce7a]/35 bg-[#3d4738]/92 px-3 py-2 shadow-lg backdrop-blur-xl sm:top-36"
+          >
+            <p className="text-[11px] font-black text-[#ffe19a]">{activeStreetEvent.icon} {activeStreetEvent.title}</p>
+            <p className="mt-0.5 text-[9px] text-[#eee1c7]">{activeStreetEvent.detail}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <div className="absolute left-3 top-36 z-20 flex flex-col items-start gap-2">
         {questOn && day.introSeen && !questComplete(day) && (
           <QuestTracker
@@ -850,7 +918,7 @@ export function LifeWorld() {
           {soundOff ? "🔇" : "🔊"}
         </button>
       </div>
-      <nav className="absolute bottom-28 right-3 z-20 flex flex-col gap-2">
+      <nav className="absolute bottom-20 right-2 z-20 flex flex-col gap-1.5 sm:bottom-28 sm:right-3 sm:gap-2">
         <button
           aria-label="Ouvrir mon téléphone"
           onClick={() => draft === null && setPhone(true)}
@@ -887,7 +955,7 @@ export function LifeWorld() {
         <button
           aria-label="Zoom arrière"
           onClick={() => {
-            setZoom((z) => Math.max(0.4, z - 0.2));
+            setZoom((z) => Math.max(0.72, z - 0.2));
             setFocus((v) => v + 1);
           }}
           className={button + " !bg-[#4d5949]"}
@@ -896,7 +964,7 @@ export function LifeWorld() {
         </button>
       </nav>
       {!place && !menu && !profile && !phone && !selectedPeer && draft === null && (
-        <div className="absolute bottom-28 left-3 z-20 flex max-w-[calc(100%-90px)] flex-wrap gap-2">
+        <div className="absolute bottom-20 left-2 z-20 flex max-w-[calc(100%-76px)] flex-wrap gap-2 sm:bottom-28 sm:left-3 sm:max-w-[calc(100%-90px)]">
           {shop ? (
             <>
               <button
@@ -945,11 +1013,28 @@ export function LifeWorld() {
           )}
         </div>
       )}
-      <footer className="absolute inset-x-3 bottom-3 z-40 grid grid-cols-5 gap-3 rounded-2xl border border-white/25 bg-[#3f4538]/95 p-3 shadow-xl backdrop-blur-xl sm:left-1/2 sm:w-[560px] sm:-translate-x-1/2">
+      <AnimatePresence>
+        {!inside && !shop && streetContext && !place && !menu && !profile && !phone && !selectedPeer && draft === null && (
+          <motion.button
+            key={streetContext.placeId}
+            initial={{ opacity: 0, y: 18, scale: .94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: .96 }}
+            whileTap={{ scale: .97 }}
+            onClick={() => { setDestination(null); requestAnimationFrame(() => setDestination(streetContext.placeId)); }}
+            className="absolute bottom-[5.4rem] left-1/2 z-30 flex max-w-[76vw] -translate-x-1/2 items-center gap-3 rounded-2xl border border-[#ffe09a]/45 bg-[#354237]/94 px-4 py-3 text-left shadow-[0_14px_34px_rgba(65,44,26,.28)] backdrop-blur-xl sm:bottom-28"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#f1bd52] text-lg">{streetContext.icon}</span>
+            <span><b className="block text-xs text-[#fff2d4]">{streetContext.action}</b><small className="block truncate text-[10px] text-[#d8ceb8]">{streetContext.name}</small></span>
+            <span className="text-[#f4cc72]">→</span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+      <footer className="absolute inset-x-2 bottom-2 z-40 grid grid-cols-5 gap-1.5 rounded-xl border border-white/20 bg-[#353d34]/94 px-2.5 py-2 shadow-xl backdrop-blur-xl sm:inset-x-auto sm:bottom-3 sm:left-1/2 sm:w-[540px] sm:-translate-x-1/2 sm:gap-3 sm:rounded-2xl sm:px-4 sm:py-3">
         {meters.map(([icon, key, label, color]) => (
           <div key={key} title={label}>
-            <div className="mb-2 flex items-center justify-between">
-              <span>{icon}</span>
+            <div className="mb-1 flex items-center justify-between sm:mb-2">
+              <span className="text-sm sm:text-base">{icon}</span>
               <span className="text-[10px] text-[#e3dcc7]">
                 {Math.round(player[key])}
               </span>
@@ -966,7 +1051,7 @@ export function LifeWorld() {
                 }
               />
             </div>
-            <span className="mt-1 block text-[9px] text-[#e3dcc7]">
+            <span className="mt-1 hidden text-[9px] text-[#e3dcc7] sm:block">
               {label}
             </span>
           </div>
@@ -1052,6 +1137,7 @@ export function LifeWorld() {
                   vehicleColors={player.vehicleColors ?? {}}
                   fuel={player.vehicleFuel ?? {}}
                   condition={player.vehicleCondition ?? {}}
+                  garageSlots={garageSlots(player.home)}
                   initialSelection={shopSelection}
                   busy={!!activity || game.clothingBusy}
                   pendingId={player.pendingVehicle?.id}
@@ -1284,6 +1370,101 @@ export function LifeWorld() {
                   requestAnimationFrame(() => browseShop(yoffNextStation(next.step)!));
                 }}
               />
+            ) : shop === "office" && place?.id === "tour-diallo" ? (
+              <OfficeWorkPanel
+                key={`${officeShift?.step ?? "manager"}:${shopSelection ?? "diallo"}`}
+                career={careerAt(place.id)!}
+                employed={(player.careerId ?? careerForJob(player.job)?.id) === "administration"}
+                playerLevel={levelFor(player.xp)}
+                careerXp={player.careerXp ?? 0}
+                performance={player.careerPerformance ?? 50}
+                skills={player.careerSkills ?? {}}
+                nextShiftAt={player.nextShiftAt}
+                selection={shopSelection}
+                shift={officeShift}
+                onHire={() => {
+                  const selected = careerAt(place.id)!;
+                  const requirement = requirementFor(selected, levelFor(latest.current.player.xp), latest.current.player.careerSkills ?? {});
+                  if (!requirement.ok) { notify(requirement.reason); return; }
+                  update({ careerId: selected.id, careerXp: 0, careerPerformance: 50, job: selected.entryRole, nextShiftAt: null });
+                  notify("M. Diallo valide ton recrutement. Bienvenue à Tour Diallo.");
+                  setCelebrate(true);
+                }}
+                onStart={() => {
+                  setWorkUniform(true);
+                  setOfficeShift({ step: 0, correct: 0 });
+                  setPlace(null);
+                  requestAnimationFrame(() => browseShop(officeNextStation(0)!));
+                  notify("Badge activé. Commence par organiser les priorités.");
+                }}
+                onTravel={(station: OfficeStationId) => {
+                  setPlace(null);
+                  requestAnimationFrame(() => browseShop(station));
+                }}
+                onAnswer={(correct) => {
+                  if (!officeShift) return;
+                  const score = officeShift.correct + (correct ? 1 : 0);
+                  if (officeShift.step >= 3) {
+                    finishCareerShift(careerAt(place.id)!, score, {
+                      energyCost: 12,
+                      note: `Dossiers remis · ${score}/4 décisions justes.`,
+                    });
+                    setOfficeShift(null);
+                    setWorkUniform(false);
+                    setShopSelection(null);
+                    return;
+                  }
+                  const next = { step: officeShift.step + 1, correct: score };
+                  setOfficeShift(next);
+                  setPlace(null);
+                  setShopSelection(null);
+                  requestAnimationFrame(() => browseShop(officeNextStation(next.step)!));
+                }}
+              />
+            ) : shop === "theatre" && place?.id === "grand-theatre" ? (
+              <TheatreWorkPanel
+                key={`${theatreShift?.step ?? "manager"}:${shopSelection ?? "coumba"}`}
+                career={careerAt(place.id)!}
+                employed={(player.careerId ?? careerForJob(player.job)?.id) === "culture"}
+                playerLevel={levelFor(player.xp)} careerXp={player.careerXp ?? 0}
+                performance={player.careerPerformance ?? 50} skills={player.careerSkills ?? {}}
+                nextShiftAt={player.nextShiftAt} selection={shopSelection} shift={theatreShift}
+                onHire={() => {
+                  const selected=careerAt(place.id)!,requirement=requirementFor(selected,levelFor(latest.current.player.xp),latest.current.player.careerSkills??{});
+                  if(!requirement.ok){notify(requirement.reason);return}
+                  update({careerId:selected.id,careerXp:0,careerPerformance:50,job:selected.entryRole,nextShiftAt:null});
+                  notify("Coumba t’intègre à l’équipe technique du Grand Théâtre."); setCelebrate(true);
+                }}
+                onStart={() => {
+                  setWorkUniform(true);setTheatreShift({step:0,correct:0});setPlace(null);
+                  requestAnimationFrame(()=>browseShop(theatreNextStation(0)!));notify("Tenue technique enfilée. La balance commence.");
+                }}
+                onTravel={(station:TheatreStationId)=>{setPlace(null);requestAnimationFrame(()=>browseShop(station))}}
+                onAnswer={(correct)=>{
+                  if(!theatreShift)return;const score=theatreShift.correct+(correct?1:0);
+                  if(theatreShift.step>=3){finishCareerShift(careerAt(place.id)!,score,{energyCost:15,note:`Spectacle lancé · ${score}/4 tops réussis.`});setTheatreShift(null);setWorkUniform(false);setShopSelection(null);return}
+                  const next={step:theatreShift.step+1,correct:score};setTheatreShift(next);setPlace(null);setShopSelection(null);requestAnimationFrame(()=>browseShop(theatreNextStation(next.step)!));
+                }}
+              />
+            ) : place?.kind === "activity" ? (
+              <>
+                <ParkGamesPanel
+                  initialGame={place.id === "park-ludo" ? "ludo" : "dama"}
+                  peopleHere={peers.length + 1}
+                  playerId={supabaseId}
+                  playerName={player.username}
+                  nearbyPlayers={peers.map((peer) => ({ id: peer.id, username: peer.username }))}
+                  demo={isDemo}
+                  onCelebrate={() => {
+                    setCelebrate(true);
+                    update((current) => ({ fun: Math.min(100, current.fun + 6), social: Math.min(100, current.social + 4) }));
+                    notify("Belle partie au parc · +6 humeur · +4 social");
+                  }}
+                />
+                <div className="mt-4">
+                  <VoiceRoom location="Place de la Renaissance" peopleHere={peers.length + 1} />
+                </div>
+              </>
             ) : place && careerAt(place.id) ? (
               <WorkplacePanel
                 key={place.id}
@@ -1457,10 +1638,40 @@ export function LifeWorld() {
           </motion.section>
         )}
       </AnimatePresence>
+      <SocialAlerts
+        myId={supabaseId}
+        isDemo={isDemo}
+        onNotify={notify}
+        onJoinHome={async (invite) => {
+          setPhone(false); setPlace(null); setMenu(false); setProfile(false); setShop(false);
+          setVisitingHome(invite); setGuestHome(isDemo?null:await fetchHomeState(invite.host_id)); setInside(true); setArea(`Chez ${invite.host_name}`); setFocus((value) => value + 1);
+        }}
+      />
       <AnimatePresence>
         {phone && (
           <motion.div initial={{ opacity: 0, scale: .96, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .97, y: 16 }} className="absolute inset-0 z-[70]">
-            <GamePhone player={player} onClose={() => setPhone(false)} onFindWork={() => { setPhone(false); window.location.assign("/jobs"); }} />
+            <GamePhone
+              player={player}
+              onlinePlayers={onlinePlayers.filter((peer) => peer.id !== supabaseId)}
+              myId={supabaseId}
+              isDemo={isDemo}
+              onClose={() => setPhone(false)}
+              onFindWork={() => { setPhone(false); window.location.assign("/jobs"); }}
+              onFoodOrder={(cost, hunger, name) => {
+                if (!spend(cost)) { notify("Solde insuffisant pour cette commande."); return false; }
+                update((current) => ({ hunger: Math.min(100, current.hunger + hunger) }));
+                notify(`${name} livré · +${hunger} faim · -${money(cost)}.`);
+                return true;
+              }}
+              onWatch={() => {
+                update((current) => ({ fun: Math.min(100, current.fun + 8) }));
+                notify("Vidéo terminée · +8 humeur.");
+              }}
+              onOpenMarket={() => { setPhone(false); window.location.assign("/shop"); }}
+              onOpenFurniture={() => { setPhone(false); enterShop("furniture"); }}
+              onOpenMap={() => { setPhone(false); setMenu(true); }}
+              onNotify={notify}
+            />
           </motion.div>
         )}
       </AnimatePresence>
@@ -1524,6 +1735,8 @@ export function LifeWorld() {
           layout={draft}
           candidate={candidate}
           error={placementIssue}
+          homeName={player.home}
+          capacity={homeTier.furnitureLimit}
           onSelect={(id) =>
             setCandidate(
               draft.find((p) => p.id === id) ?? { id, x: 7, y: 4, rotation: 0 },
@@ -1540,6 +1753,7 @@ export function LifeWorld() {
           onPlace={() => {
             if (
               candidate &&
+              (draft.some((p) => p.id === candidate.id) || draft.length < homeTier.furnitureLimit) &&
               !placementError(draft, candidate, position.current)
             ) {
               setDraft([
@@ -1555,7 +1769,10 @@ export function LifeWorld() {
           }}
           onSave={() => {
             emit({ type: "placed-furniture", count: draft.length });
-            update({ homeLayout: draft });
+            update((current) => ({
+              homeLayout: draft,
+              homeLayouts: { ...(current.homeLayouts ?? {}), [current.home]: draft },
+            }));
             setDraft(null);
             setCandidate(null);
             notify("Ta maison est enregistrée. Nanga def !");

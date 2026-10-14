@@ -36,6 +36,11 @@ export const DECOR = [
     d: 1,
     color: "#e5ba6e",
   },
+  { id: "iso-armchair", name: "Fauteuil Ndar", icon: "🪑", price: 18500, w: 2, d: 2, color: "#c9784f" },
+  { id: "iso-tv", name: "Télé Sama Vision", icon: "📺", price: 65000, w: 2, d: 1, color: "#35464d" },
+  { id: "iso-bookshelf", name: "Bibliothèque Baobab", icon: "📚", price: 28000, w: 1, d: 2, color: "#a87447" },
+  { id: "iso-bed", name: "Lit Confort Sahel", icon: "🛏️", price: 85000, w: 2, d: 3, color: "#70a8ad" },
+  { id: "iso-dresser", name: "Commode Thiès", icon: "🗄️", price: 24000, w: 2, d: 1, color: "#b87850" },
 ] as const;
 export type FurniturePlacement = {
   id: string;

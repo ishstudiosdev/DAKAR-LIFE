@@ -23,6 +23,7 @@ export const VEHICLE_EDITIONS = CAR_DESIGNS.flatMap(design => CAR_COLORS.map((pa
   price:Math.round(design.price*paint.price),speed:design.topTier?paint.speed:10+tier*.5,
   fuelRate:design.topTier?paint.fuel:.55,condition:100,color:paint.hex,colorName:paint.name,
   colorKey:paint.key,tier,topTier:design.topTier,editionSize:design.topTier?paint.cap:undefined,
+  upkeep:design.topTier?4500+tier*700:900+tier*150,
   effect:design.topTier?paint.effect:"Aucun effet",effectLevel:design.topTier?tier+1:0,
 })));
 export const LIMITED_VEHICLES = VEHICLE_EDITIONS.filter(car=>car.topTier);

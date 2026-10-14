@@ -92,3 +92,127 @@ create policy "send own friend request" on public.friendships for insert with ch
 drop policy if exists "accept received friend request" on public.friendships;
 create policy "accept received friend request" on public.friendships for update using(auth.uid()=addressee) with check(auth.uid()=addressee and status='accepted');
 alter publication supabase_realtime add table public.friendships;
+
+-- v4: social board-game tables at Place de la Renaissance
+create table if not exists public.park_game_sessions (
+  id uuid default uuid_generate_v4() primary key,
+  table_id text not null,
+  game_type text not null check(game_type in ('dama','ludo')),
+  max_players int not null check(max_players in (2,4)),
+  status text not null default 'waiting' check(status in ('waiting','playing','finished')),
+  game_state jsonb not null,
+  version int not null default 0,
+  host_id uuid not null references public.players on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.park_game_participants (
+  session_id uuid not null references public.park_game_sessions on delete cascade,
+  player_id uuid not null references public.players on delete cascade,
+  player_name text not null,
+  seat int check(seat between 0 and 3),
+  role text not null check(role in ('player','spectator')),
+  last_seen timestamptz not null default now(),
+  primary key(session_id,player_id),
+  unique(session_id,seat),
+  check((role='spectator' and seat is null) or (role='player' and seat is not null))
+);
+create table if not exists public.park_game_invitations (
+  id uuid default uuid_generate_v4() primary key,
+  session_id uuid not null references public.park_game_sessions on delete cascade,
+  sender_id uuid not null references public.players on delete cascade,
+  recipient_id uuid not null references public.players on delete cascade,
+  sender_name text not null,
+  game_type text not null check(game_type in ('dama','ludo')),
+  status text not null default 'pending' check(status in ('pending','accepted','declined')),
+  created_at timestamptz not null default now(),
+  check(sender_id <> recipient_id)
+);
+alter table public.park_game_sessions enable row level security;
+alter table public.park_game_participants enable row level security;
+alter table public.park_game_invitations enable row level security;
+create policy "park sessions readable" on public.park_game_sessions for select using(true);
+create policy "players create park sessions" on public.park_game_sessions for insert with check(auth.uid()=host_id);
+create policy "participants update park sessions" on public.park_game_sessions for update using(
+  exists(select 1 from public.park_game_participants p where p.session_id=park_game_sessions.id and p.player_id=auth.uid() and p.role='player')
+);
+create policy "park participants readable" on public.park_game_participants for select using(true);
+create policy "join park session" on public.park_game_participants for insert with check(auth.uid()=player_id);
+create policy "leave park session" on public.park_game_participants for delete using(auth.uid()=player_id);
+create policy "park invitations visible to participants" on public.park_game_invitations for select using(auth.uid()=sender_id or auth.uid()=recipient_id);
+create policy "send park invitation" on public.park_game_invitations for insert with check(auth.uid()=sender_id);
+create policy "answer park invitation" on public.park_game_invitations for update using(auth.uid()=recipient_id);
+alter publication supabase_realtime add table public.park_game_sessions, public.park_game_participants, public.park_game_invitations;
+
+-- v5: private social graph, direct Jokkoo messages and home invitations
+alter table public.friendships add column if not exists friendship_level int not null default 0 check(friendship_level between 0 and 100);
+create table if not exists public.direct_messages (
+  id uuid default uuid_generate_v4() primary key, sender_id uuid not null references public.players on delete cascade,
+  recipient_id uuid not null references public.players on delete cascade, content text not null check(char_length(content) between 1 and 500),
+  created_at timestamptz not null default now(), read_at timestamptz, check(sender_id<>recipient_id)
+);
+create table if not exists public.home_invitations (
+  id uuid default uuid_generate_v4() primary key, host_id uuid not null references public.players on delete cascade,
+  guest_id uuid not null references public.players on delete cascade, host_name text not null, home_name text not null, invite_code text not null,
+  status text not null default 'pending' check(status in ('pending','accepted','declined','expired')),
+  created_at timestamptz not null default now(), answered_at timestamptz, check(host_id<>guest_id)
+);
+alter table public.direct_messages enable row level security; alter table public.home_invitations enable row level security;
+create policy "direct messages visible to participants" on public.direct_messages for select using(auth.uid()=sender_id or auth.uid()=recipient_id);
+create policy "send direct message to friend" on public.direct_messages for insert with check(auth.uid()=sender_id and exists(select 1 from public.friendships f where f.status='accepted' and ((f.requester=sender_id and f.addressee=recipient_id) or (f.addressee=sender_id and f.requester=recipient_id))));
+create policy "home invites visible to participants" on public.home_invitations for select using(auth.uid()=host_id or auth.uid()=guest_id);
+create policy "send own home invite" on public.home_invitations for insert with check(auth.uid()=host_id);
+create policy "answer received home invite" on public.home_invitations for update using(auth.uid()=guest_id);
+create policy "remove own friendship" on public.friendships for delete using(auth.uid()=requester or auth.uid()=addressee);
+alter publication supabase_realtime add table public.direct_messages, public.home_invitations;
+
+create table if not exists public.social_calls (
+  id uuid default uuid_generate_v4() primary key, caller_id uuid not null references public.players on delete cascade,
+  callee_id uuid not null references public.players on delete cascade, caller_name text not null, room_name text not null,
+  status text not null default 'ringing' check(status in ('ringing','accepted','declined','missed','ended')),
+  created_at timestamptz not null default now(), answered_at timestamptz, check(caller_id<>callee_id)
+);
+create table if not exists public.social_preferences (
+  player_id uuid primary key references public.players on delete cascade,
+  allow_messages text not null default 'friends' check(allow_messages in ('friends','nobody')),
+  allow_calls text not null default 'friends' check(allow_calls in ('friends','nobody')),
+  allow_home_invites text not null default 'friends' check(allow_home_invites in ('friends','nobody')),
+  updated_at timestamptz not null default now()
+);
+alter table public.social_calls enable row level security; alter table public.social_preferences enable row level security;
+create policy "calls visible to participants" on public.social_calls for select using(auth.uid()=caller_id or auth.uid()=callee_id);
+create policy "friends place calls" on public.social_calls for insert with check(auth.uid()=caller_id and exists(select 1 from public.friendships f where f.status='accepted' and ((f.requester=caller_id and f.addressee=callee_id) or (f.addressee=caller_id and f.requester=callee_id))));
+create policy "call participants update" on public.social_calls for update using(auth.uid()=caller_id or auth.uid()=callee_id);
+create policy "own social preferences" on public.social_preferences for all using(auth.uid()=player_id) with check(auth.uid()=player_id);
+alter publication supabase_realtime add table public.social_calls;
+
+create table if not exists public.player_home_states (
+ owner_id uuid primary key references public.players on delete cascade, owner_name text not null, home_name text not null,
+ layout jsonb not null default '[]', guest_access jsonb not null default '{"furniture":true,"food":true,"games":true}', updated_at timestamptz not null default now()
+);
+alter table public.player_home_states enable row level security;
+create policy "home states readable" on public.player_home_states for select using(true);
+create policy "owners publish home state" on public.player_home_states for insert with check(auth.uid()=owner_id);
+create policy "owners update home state" on public.player_home_states for update using(auth.uid()=owner_id) with check(auth.uid()=owner_id);
+alter publication supabase_realtime add table public.player_home_states;
+
+create or replace function public.grow_friendship_from_message() returns trigger language plpgsql security definer as $$
+begin
+ update public.friendships set friendship_level=least(100,friendship_level+1)
+ where status='accepted' and ((requester=new.sender_id and addressee=new.recipient_id) or (requester=new.recipient_id and addressee=new.sender_id));
+ return new;
+end; $$;
+drop trigger if exists direct_message_grows_friendship on public.direct_messages;
+create trigger direct_message_grows_friendship after insert on public.direct_messages for each row execute function public.grow_friendship_from_message();
+
+create table if not exists public.relationship_requests (
+ id uuid default uuid_generate_v4() primary key, requester uuid not null references public.players on delete cascade,
+ addressee uuid not null references public.players on delete cascade, requester_name text not null default 'Joueur', requested_stage text not null check(requested_stage in ('dating','partner')),
+ status text not null default 'pending' check(status in ('pending','accepted','declined','ended')),
+ created_at timestamptz not null default now(), answered_at timestamptz, check(requester<>addressee)
+);
+alter table public.relationship_requests enable row level security;
+create policy "relationships visible to participants" on public.relationship_requests for select using(auth.uid()=requester or auth.uid()=addressee);
+create policy "request mutual relationship" on public.relationship_requests for insert with check(auth.uid()=requester);
+create policy "answer mutual relationship" on public.relationship_requests for update using(auth.uid()=addressee or auth.uid()=requester);
+alter publication supabase_realtime add table public.relationship_requests;

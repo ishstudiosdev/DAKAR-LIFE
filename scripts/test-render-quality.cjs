@@ -1,0 +1,12 @@
+const fs = require("node:fs");
+const ts = require("typescript");
+const assert = require("node:assert/strict");
+const code = ts.transpileModule(fs.readFileSync("lib/render-quality.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+const moduleBox = { exports: {} };
+new Function("module", "exports", "require", code)(moduleBox, moduleBox.exports, require);
+const { renderQuality } = moduleBox.exports;
+assert.deepEqual(renderQuality(390, 3, 8, 8), { resolution: 1, antialias: false, residentBudget: 12, targetFps: 60, label: "economy" });
+assert.equal(renderQuality(768, 3, 8, 8).resolution, 1.5);
+assert.equal(renderQuality(1440, 3, 12, 16).resolution, 2);
+assert.equal(renderQuality(1440, 2, 4, 4).label, "economy");
+console.log("Passed: adaptive economy, mobile and high-quality render profiles target 60 FPS.");
