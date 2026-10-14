@@ -136,6 +136,13 @@ export function LifeWorld() {
     [zoom, setZoom] = useState(0.95),
     [focus, setFocus] = useState(0),
     [destination, setDestination] = useState<string | null>(null);
+  const [immersive,setImmersive]=useState(true);
+  const [moveInput,setMoveInput]=useState<Point|null>(null);
+  const [driveBrake,setDriveBrake]=useState(false);
+  const [driveProgress,setDriveProgress]=useState(0);
+  const [driveBraking,setDriveBraking]=useState(false);
+  useEffect(()=>{setMoveInput(null);setDriveBrake(false);},[inside,rideStage?.stage,immersive]);
+  useEffect(()=>{const reset=()=>{setMoveInput(null);setDriveBrake(false);};window.addEventListener('blur',reset);return()=>window.removeEventListener('blur',reset);},[]);
   const [shop, setShop] = useState<false | VenueKind>(false);
   const activeVenue = shop ? venue(shop) : null;
   const activeVenuePlace = activeVenue ? findPlace(activeVenue.placeId)! : null;
@@ -448,6 +455,7 @@ export function LifeWorld() {
   const takeRide = (plan: RidePlan, trip: Trip) => {
     if (actionLock.current || draft !== null || rideStage) return;
     if(!validRoadRide(city,plan)){notify("Aucune route sûre pour ce trajet.");return;}
+    setDriveProgress(0);setDriveBraking(false);
     if (plan.kind === "car" && !ownsCar) return;
     if (plan.kind === "car" && activeCar) {
       const fuel = player.vehicleFuel?.[activeCar.id] ?? 100;
@@ -605,6 +613,10 @@ export function LifeWorld() {
   return (
     <main className="relative h-[100dvh] overflow-hidden bg-[#ead8b8] text-[#fff5df]">
       <Scene
+        immersive={immersive}
+        moveInput={moveInput}
+        driveBrake={driveBrake}
+        onDriveProgress={(progress,braking)=>{setDriveProgress(progress);setDriveBraking(braking);}}
         shop={!!shop}
         shopKind={shop || "furniture"}
         shopSelection={shopSelection}
@@ -773,8 +785,10 @@ export function LifeWorld() {
         <CulturalEventsHud />
       </div>
       <div className="absolute right-3 top-36 z-20 flex gap-1 rounded-2xl border border-white/30 bg-[#3f4538]/90 p-1 shadow-lg sm:top-24">
+        {(inside&&!shop||rideStage?.kind==='car')&&<button aria-label={immersive?'Passer à la vue isométrique':'Passer à la vue rapprochée'} aria-pressed={immersive} onClick={()=>setImmersive(v=>!v)} className="min-h-11 rounded-xl px-3 text-xs font-bold">{immersive?'Vue proche':'Vue ville'}</button>}
         <button
           aria-label="Tourner la caméra à gauche"
+          disabled={rideStage?.kind==='car'}
           className="h-10 w-10 text-xl"
           onClick={() => setAngle((a) => (a + 3) % 4)}
         >
@@ -782,6 +796,7 @@ export function LifeWorld() {
         </button>
         <button
           aria-label="Tourner la caméra à droite"
+          disabled={rideStage?.kind==='car'}
           className="h-10 w-10 text-xl"
           onClick={() => setAngle((a) => (a + 1) % 4)}
         >
@@ -796,7 +811,7 @@ export function LifeWorld() {
           {soundOff ? "🔇" : "🔊"}
         </button>
       </div>
-      <nav className="absolute bottom-28 right-3 z-20 flex flex-col gap-2">
+      <nav className={`${immersive&&(inside&&!shop||rideStage?.kind==='car')?'hidden':'flex'} absolute bottom-28 right-3 z-20 flex-col gap-2`}>
         <button
           aria-label="Se déplacer en ville"
           onClick={() => {
@@ -834,6 +849,16 @@ export function LifeWorld() {
           −
         </button>
       </nav>
+      {immersive&&inside&&!shop&&!activity&&!place&&!menu&&!profile&&!selectedPeer&&draft===null&&<div className="absolute bottom-28 right-3 z-20 grid grid-cols-3 gap-1 rounded-2xl border border-white/25 bg-[#344d3e]/95 p-2" aria-label="Marcher dans la maison">
+        {[[0,-1,'Avancer','↑'],[-1,0,'À gauche','←'],[0,1,'Reculer','↓'],[1,0,'À droite','→']].map(([x,y,label,icon],i)=><button key={String(label)} aria-label={String(label)} className={`h-11 w-11 rounded-xl bg-white/10 text-xl focus-visible:outline-2 focus-visible:outline-[#efd58e] ${i===0?'col-start-2':i===1?'col-start-1':''}`} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setMoveInput({x:Number(x),y:Number(y)});}} onPointerUp={()=>setMoveInput(null)} onPointerCancel={()=>setMoveInput(null)} onLostPointerCapture={()=>setMoveInput(null)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setMoveInput({x:Number(x),y:Number(y)});}}} onKeyUp={()=>setMoveInput(null)} onBlur={()=>setMoveInput(null)}>{icon}</button>)}
+      </div>}
+      {immersive&&inside&&!shop&&!activity&&!place&&!menu&&!profile&&!selectedPeer&&draft===null&&<p className="pointer-events-none absolute bottom-[225px] right-3 z-20 max-w-44 rounded-xl bg-[#344d3e]/90 px-3 py-2 text-xs">Touche le sol pour marcher, ou utilise les flèches / WASD. Touche un meuble pour interagir.</p>}
+      {immersive&&rideStage?.kind==='car'&&rideStage.stage==='aboard'&&activeCar&&<div className="absolute bottom-28 left-3 right-3 z-20 rounded-2xl border border-white/25 bg-[#344d3e]/95 p-4 sm:left-auto sm:w-80">
+        <div className="flex justify-between gap-3"><b className="text-sm">{activeCar.modelName}</b><span className="text-sm text-[#eed28a]">{driveBrake||driveBraking?0:activeCar.speed*8} km/h</span></div>
+        <p className="mt-1 text-xs text-white/75">Trajet guidé · {activeCar.colorName} · carburant {player.vehicleFuel?.[activeCar.id]??100} %</p>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/25" role="progressbar" aria-label="Progression du trajet" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(driveProgress*100)}><div className="h-full bg-[#e7c569]" style={{width:`${Math.max(0,Math.min(100,driveProgress*100))}%`}}/></div>
+        <button className="mt-3 min-h-11 w-full rounded-xl bg-white/12 px-3 text-sm font-semibold" aria-label="Maintenir pour freiner, ou maintenir Espace" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setDriveBrake(true);}} onPointerUp={()=>setDriveBrake(false)} onPointerCancel={()=>setDriveBrake(false)} onLostPointerCapture={()=>setDriveBrake(false)} onKeyDown={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();setDriveBrake(true);}}} onKeyUp={()=>setDriveBrake(false)} onBlur={()=>setDriveBrake(false)}>{driveBrake?'Frein maintenu':'Maintenir pour freiner · Espace'}</button>
+      </div>}
       {!place && !menu && !profile && !selectedPeer && draft === null && (
         <div className="absolute bottom-28 left-3 z-20 flex max-w-[calc(100%-90px)] flex-wrap gap-2">
           {shop ? (

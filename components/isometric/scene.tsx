@@ -40,6 +40,8 @@ import { advanceRoadVehicle } from "@/lib/vehicle-motion";
 import { drawVehicleEffects, type CarTrailPoint } from "./vehicle-effects";
 import type { OnlinePlayer } from "@/lib/multiplayer";
 import { CharacterRig, type CharacterPose } from "./character-rig";
+import { ImmersiveRenderer } from "./immersive-renderer";
+import { cameraRelativeDirection } from "@/lib/immersive-camera";
 import { lookFor, spawnResidents, type Resident } from "@/lib/residents";
 import { engine, footstep, honk } from "@/lib/sound";
 import { WOLOF_GREETINGS } from "@/lib/first-day";
@@ -82,6 +84,10 @@ export type QuestTarget =
   /** The nearest resident not yet greeted. */
   | { space: "city"; resident: true; exclude: string[] };
 type Props = {
+  immersive: boolean;
+  moveInput: Point | null;
+  driveBrake: boolean;
+  onDriveProgress: (progress:number,braking:boolean) => void;
   layout: FurniturePlacement[];
   editing: boolean;
   candidate: FurniturePlacement | null;
@@ -140,6 +146,18 @@ export default function IsometricScene(props: Props) {
       ground = new Container(),
       objects = new Container(),
       actors = new Container();
+    const immersiveView=new ImmersiveRenderer();
+    const keys=new Set<string>();
+    const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let driveReport=0;
+    const immersiveHome=()=>current.current.immersive&&!!interior&&!shopInterior&&!current.current.editing;
+    const keyDown=(event:KeyboardEvent)=>{
+      if(!immersiveHome()&&!(current.current.immersive&&ride?.stage==='aboard'&&ride.plan.kind==='car'))return;
+      if(event.ctrlKey||event.metaKey||event.altKey||event.target instanceof HTMLElement&&event.target.closest('button,a,input,textarea,select,[contenteditable=true]'))return;
+      if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d',' '].includes(event.key)){event.preventDefault();keys.add(event.key);}
+    };
+    const keyUp=(event:KeyboardEvent)=>keys.delete(event.key);
+    const blur=()=>keys.clear();
     objects.sortableChildren = true;
     world.addChild(ground, objects, actors);
     let angle = -1,
@@ -1706,6 +1724,7 @@ export default function IsometricScene(props: Props) {
       if (!pointers.has(e.pointerId)) return;
       const previous = pointers.get(e.pointerId)!;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if(immersiveView.visible){if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>7)dragged=true;return;}
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
         const distance = Math.hypot(a.x - b.x, a.y - b.y);
@@ -1728,6 +1747,17 @@ export default function IsometricScene(props: Props) {
       if (e.type === "pointercancel") {
         down = null;
         return;
+      }
+      if(immersiveHome()){
+        if(!dragged&&!current.current.disabled&&!ride){
+          const rect=el.getBoundingClientRect(),screen={x:e.clientX-rect.left,y:e.clientY-rect.top},hit=immersiveView.pick(screen);
+          if(hit?.kind!=='exit')pendingExit=false;
+          if(hit?.kind==='exit')goExit();
+          else if(hit?.kind==='home'){const object=homeObject(hit.id);if(object){path=[];pendingHome=pendingDecor=null;current.current.onHomePick(object);}}
+          else if(hit?.kind==='decor'){const item=current.current.layout.find(item=>item.id===hit.id);if(item){path=[];pendingHome=pendingDecor=null;current.current.onDecorPick(item);}}
+          else{const target=immersiveView.floorPoint(screen);if(target&&target.x>=0&&target.y>=0&&target.x<10&&target.y<10){const next=findPath(position.current,target,true,obstacles());if(next.length){path=next;pendingHome=pendingDecor=null;pendingExit=false;}}}
+        }
+        down=null;return;
       }
       if (!dragged && current.current.editing) {
         const rect = el.getBoundingClientRect();
@@ -1903,6 +1933,7 @@ export default function IsometricScene(props: Props) {
     };
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
+      if(immersiveView.visible)return;
       zoom = Math.max(0.4, Math.min(2, zoom - e.deltaY * 0.001));
     };
     let playerActor: CharacterRig | null = null;
@@ -1925,7 +1956,11 @@ export default function IsometricScene(props: Props) {
         el.appendChild(app.canvas);
         // TEMP-DEBUG: lets the browser check step the clock; remove before commit.
         (window as unknown as { __pixi: unknown }).__pixi = { app, pathLen: () => path.length };
-        app.stage.addChild(world, edgeArrow);
+        app.stage.addChild(world, immersiveView, edgeArrow);
+        immersiveView.visible=false;
+        window.addEventListener('keydown',keyDown);
+        window.addEventListener('keyup',keyUp);
+        window.addEventListener('blur',blur);
         el.addEventListener("pointerdown", pointerDown);
         el.addEventListener("pointermove", pointerMove);
         el.addEventListener("pointerup", pointerUp);
@@ -2030,6 +2065,12 @@ export default function IsometricScene(props: Props) {
               }
             }
           }
+          if(immersiveHome()&&!state.disabled&&!path.length){
+            const input=state.moveInput??{x:keys.has('ArrowRight')||keys.has('d')?1:keys.has('ArrowLeft')||keys.has('a')?-1:0,y:keys.has('ArrowDown')||keys.has('s')?1:keys.has('ArrowUp')||keys.has('w')?-1:0};
+            if(input.x||input.y){const direction=cameraRelativeDirection(state.angle,input),target={x:Math.round(position.current.x)+direction.x,y:Math.round(position.current.y)+direction.y};
+              // A one-tile request uses the same home collisions and pathfinder.
+              const next=findPath(position.current,target,true,obstacles());if(next.length<=1&&next.length){path=next;pendingHome=pendingDecor=null;pendingExit=false;}}
+          }
           // ─── Rides: walk to the curb, the vehicle drives in, ride, walk on.
           if (state.ride && state.ride.id !== rideId && !interior) {
             rideId = state.ride.id;
@@ -2074,7 +2115,7 @@ export default function IsometricScene(props: Props) {
                 objects.addChild(ride.g);
               }
               const carSpec=vehicle(ride.plan.vehicleId);
-              const speed = ride.plan.kind==='car'?carSpec.speed:RIDE_SPEED[ride.plan.kind];
+              const speed = ride.plan.kind==='car'?(state.driveBrake||keys.has(' ')?0:carSpec.speed):RIDE_SPEED[ride.plan.kind];
               ride.trail=ride.trail.map(p=>({...p,life:p.life-dt})).filter(p=>p.life>0);
               if (ride.route.length) {
                 const step=advanceRoadVehicle(city,ride.car,ride.route,dt,speed);
@@ -2580,6 +2621,14 @@ export default function IsometricScene(props: Props) {
                   }
               }
           }
+          const homeView=immersiveHome(),driveView=state.immersive&&ride?.stage==='aboard'&&ride.plan.kind==='car';
+          immersiveView.visible=homeView||!!driveView;world.visible=!immersiveView.visible;
+          if(homeView){immersiveView.home({player:state.player,position:position.current,facing,angle:state.angle,layout:state.layout,pose:path.length?'walk':state.pose,time:phase,dt,activeFurniture:state.activeFurniture},app.screen.width,app.screen.height);}
+          else if(driveView&&ride){
+            immersiveView.drive({city,car:vehicle(ride.plan.vehicleId),position:ride.car,heading:ride.heading,route:ride.route,trail:ride.trail,time:phase,dt,moving:!state.driveBrake&&!keys.has(' '),reducedMotion:reducedMotion.matches},app.screen.width,app.screen.height);
+            driveReport+=dt;if(driveReport>.25){driveReport=0;state.onDriveProgress(1-ride.route.length/Math.max(1,ride.plan.route.length),state.driveBrake||keys.has(' '));}
+          }
+          if(immersiveView.visible)edgeArrow.visible=false;
         });
       } catch (e) {
         if (!disposed)
@@ -2598,6 +2647,9 @@ export default function IsometricScene(props: Props) {
       el.removeEventListener("pointerup", pointerUp);
       el.removeEventListener("pointercancel", pointerUp);
       el.removeEventListener("wheel", wheel);
+      window.removeEventListener('keydown',keyDown);
+      window.removeEventListener('keyup',keyUp);
+      window.removeEventListener('blur',blur);
       if (ready) app.destroy(true, { children: true });
     };
   }, []);
