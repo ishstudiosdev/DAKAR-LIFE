@@ -36,7 +36,7 @@ export type Neighborhood = {
   color: string;
   ground: [string, string];
   road: string;
-  /** Two-tile-wide road bands; walkable, purely visual. */
+  /** Two-tile-wide local streets; boulevards are wider. */
   roads: { axis: "x" | "y"; at: number }[];
   /** Walkable ground patches drawn over the base tiles (parks, sand, plazas). */
   zones: (Footprint & { colors: [string, string] })[];
@@ -74,9 +74,9 @@ export const NEIGHBORHOODS: Neighborhood[] = [
     ],
     zones: [
       { x: 12, y: 12, w: 12, d: 12, colors: ["#8eaa68", "#98b374"] },
+      { x: 14, y: 14, w: 8, d: 8, colors: ["#88a862", "#90af6a"] },
       { x: 17, y: 12, w: 2, d: 12, colors: ["#e3d09e", "#e3d09e"] },
       { x: 12, y: 17, w: 12, d: 2, colors: ["#e3d09e", "#e3d09e"] },
-      { x: 14, y: 14, w: 8, d: 8, colors: ["#c8b879", "#d0c184"] },
     ],
     places: [
       {
@@ -153,6 +153,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { kind: "stall", x: 12, y: 25, w: 1, d: 1, color: "#d85d43" },
       { kind: "stall", x: 23, y: 25, w: 1, d: 1, color: "#e3ad37" },
       { kind: "block", x: 4, y: 26, w: 5, d: 4, h: 62, color: "#d8a36f" },
+      { kind: "block", x: 19, y: 4, w: 4, d: 4, h: 84, color: "#dec193" },
       { kind: "block", x: 25, y: 14, w: 5, d: 5, h: 82, color: "#d68b6d" },
       { kind: "block", x: 4, y: 31, w: 6, d: 4, h: 54, color: "#d0a06f" },
       { kind: "block", x: 14, y: 26, w: 7, d: 5, h: 68, color: "#c98564" },
@@ -190,7 +191,11 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { axis: "y", at: 11 },
       { axis: "y", at: 23 },
     ],
-    zones: [{ x: 13, y: 13, w: 10, d: 9, colors: ["#d8b98a", "#cfae7e"] }],
+    zones: [
+      { x: 13, y: 13, w: 10, d: 9, colors: ["#d8b98a", "#cfae7e"] },
+      { x: 12, y: 24, w: 12, d: 9, colors: ["#cba779", "#cba779"] },
+      { x: 3, y: 14, w: 7, d: 9, colors: ["#e6c591", "#dfbd88"] },
+    ],
     places: [
       {
         id: "sandaga-market",
@@ -229,6 +234,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       ...[7, 9].flatMap((x, i) => [stall(x, 16, i + 1), stall(x, 19, i + 3)]),
       { kind: "billboard", x: 7, y: 24, w: 2, d: 1, color: "#e2a62f", label: "MANGO 4G" },
       { kind: "block", x: 25, y: 25, w: 5, d: 5, h: 70, color: "#d7925f" },
+      { kind: "block", x: 31, y: 3, w: 4, d: 4, h: 68, color: "#ba7654" },
       { kind: "block", x: 4, y: 26, w: 5, d: 4, h: 48, color: "#e1bd84" },
       { kind: "block", x: 14, y: 4, w: 7, d: 5, h: 62, color: "#d98458" },
       { kind: "block", x: 14, y: 32, w: 7, d: 3, h: 52, color: "#ba704f" },
@@ -261,7 +267,11 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { axis: "y", at: 11 },
       { axis: "y", at: 22 },
     ],
-    zones: [{ x: 13, y: 13, w: 9, d: 9, colors: ["#e5ddcc", "#ddd3c0"] }],
+    zones: [
+      { x: 13, y: 13, w: 9, d: 9, colors: ["#e5ddcc", "#ddd3c0"] },
+      { x: 23, y: 13, w: 10, d: 10, colors: ["#d6cebc", "#d6cebc"] },
+      { x: 3, y: 13, w: 7, d: 10, colors: ["#bbbcb5", "#c4c5bd"] },
+    ],
     places: [
       {
         id: "tour-diallo",
@@ -305,6 +315,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
     home: { x: 4, y: 25, w: 5, d: 5 },
     props: [
       { kind: "tower", x: 14, y: 4, w: 5, d: 5, h: 130, color: "#7b8ea3" },
+      { kind: "block", x: 20, y: 3, w: 4, d: 4, h: 118, color: "#d0c9b5" },
       { kind: "tower", x: 25, y: 4, w: 5, d: 5, h: 110, color: "#9aa7a0" },
       { kind: "tower", x: 14, y: 25, w: 5, d: 5, h: 90, color: "#a58f78" },
       { kind: "tower", x: 19, y: 25, w: 3, d: 5, h: 72, color: "#b59a7e" },
@@ -341,7 +352,11 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { axis: "y", at: 18 },
       { axis: "x", at: 14 },
     ],
-    zones: [],
+    zones: [
+      { x: 4, y: 6, w: 27, d: 5, colors: ["#f2e5c4", "#eadbb7"] },
+      { x: 5, y: 21, w: 6, d: 11, colors: ["#b6bd92", "#c0c79a"] },
+      { x: 22, y: 21, w: 11, d: 10, colors: ["#dec8a2", "#e6d4ae"] },
+    ],
     places: [
       {
         id: "la-pointe",
@@ -376,6 +391,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { kind: "parasol", x: 20, y: 5, w: 1, d: 1, color: "#2d8a6e" },
       { kind: "parasol", x: 28, y: 5, w: 1, d: 1, color: "#3b6fb0" },
       { kind: "block", x: 16, y: 24, w: 5, d: 5, h: 54, color: "#f0c48c" },
+      { kind: "block", x: 15, y: 4, w: 4, d: 4, h: 75, color: "#eed9ba" },
       { kind: "block", x: 26, y: 16, w: 5, d: 4, h: 64, color: "#e79b7d" },
       { kind: "block", x: 24, y: 5, w: 7, d: 5, h: 88, color: "#e7b584" },
       { kind: "vendor", x: 13, y: 6, w: 1, d: 1, color: "#df6750", label: "COCO" },
@@ -405,7 +421,11 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { axis: "x", at: 12 },
       { axis: "y", at: 15 },
     ],
-    zones: [],
+    zones: [
+      { x: 18, y: 4, w: 13, d: 8, colors: ["#e6d3ac", "#ead9b7"] },
+      { x: 15, y: 17, w: 15, d: 13, colors: ["#c9b28d", "#d3bd99"] },
+      { x: 3, y: 21, w: 10, d: 11, colors: ["#dbc89f", "#e1cfa8"] },
+    ],
     places: [
       {
         id: "fish-market",
@@ -442,6 +462,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { kind: "boat", x: 33, y: 20, w: 1, d: 3, color: "#e8a72f" },
       { kind: "boat", x: 32, y: 27, w: 1, d: 3, color: "#3e9d6e" },
       { kind: "block", x: 4, y: 17, w: 6, d: 4, h: 42, color: "#d7b17d" },
+      { kind: "block", x: 10, y: 4, w: 4, d: 4, h: 55, color: "#d6bc95" },
       { kind: "block", x: 21, y: 23, w: 6, d: 5, h: 48, color: "#c98563" },
       { kind: "block", x: 21, y: 17, w: 7, d: 4, h: 54, color: "#d79c71" },
       { kind: "block", x: 24, y: 5, w: 6, d: 5, h: 46, color: "#e0b581" },
@@ -471,7 +492,12 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { axis: "y", at: 21 },
       { axis: "x", at: 28 },
     ],
-    zones: [{ x: 10, y: 13, w: 16, d: 7, colors: ["#efe6d6", "#e6dccb"] }],
+    zones: [
+      { x: 10, y: 13, w: 16, d: 7, colors: ["#efe6d6", "#e6dccb"] },
+      { x: 10, y: 12, w: 16, d: 2, colors: ["#c9ae9e", "#c9ae9e"] },
+      { x: 16, y: 20, w: 4, d: 10, colors: ["#d9c3b7", "#d9c3b7"] },
+      { x: 3, y: 23, w: 12, d: 10, colors: ["#d4c7ab", "#d9ccb3"] },
+    ],
     places: [
       {
         id: "grand-theatre",
@@ -506,6 +532,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       { kind: "block", x: 4, y: 4, w: 5, d: 5, h: 58, color: "#c98672" },
       { kind: "block", x: 30, y: 5, w: 4, d: 5, h: 74, color: "#8f86a2" },
       { kind: "block", x: 4, y: 12, w: 6, d: 6, h: 66, color: "#b97168" },
+      { kind: "block", x: 25, y: 3, w: 4, d: 4, h: 94, color: "#c69b87" },
       { kind: "block", x: 30, y: 13, w: 4, d: 6, h: 82, color: "#85799a" },
       { kind: "block", x: 15, y: 23, w: 4, d: 4, h: 58, color: "#c88969" },
       { kind: "kiosk", x: 30, y: 24, w: 1, d: 1, color: "#a55f7e", label: "SNACK" },
@@ -607,9 +634,9 @@ export const DISTRICTS: District[] = NEIGHBORHOODS.map((n) => {
 });
 /** Seam boulevards between districts. */
 export const BOULEVARDS: Footprint[] = [
-  { x: DISTRICT_SIZE - 1, y: 0, w: 2, d: CITY_H },
-  { x: DISTRICT_SIZE * 2 - 1, y: 0, w: 2, d: CITY_H },
-  { x: 0, y: DISTRICT_SIZE - 1, w: CITY_W, d: 2 },
+  { x: DISTRICT_SIZE - 1, y: 0, w: 4, d: CITY_H },
+  { x: DISTRICT_SIZE * 2 - 1, y: 0, w: 4, d: CITY_H },
+  { x: 0, y: DISTRICT_SIZE - 1, w: CITY_W, d: 4 },
 ];
 export const district = (id: NeighborhoodId) =>
   DISTRICTS.find((d) => d.id === id)!;
@@ -702,6 +729,13 @@ export const walkable = (m: CityMap, x: number, y: number) =>
   x >= 0 && y >= 0 && x < CITY_W && y < CITY_H && !m.solid[at(x, y)];
 export const isRoad = (m: CityMap, x: number, y: number) =>
   walkable(m, x, y) && !!m.road[at(x, y)];
+/** Walkable curb tile bordering a road, shared by rendering and walking. */
+export const isSidewalk = (m: CityMap, x: number, y: number) =>
+  walkable(m, x, y) && !m.road[at(x, y)] &&
+  ([[1,0],[-1,0],[0,1],[0,-1]] as const).some(([dx,dy]) => {
+    const nx=x+dx,ny=y+dy;
+    return nx>=0&&ny>=0&&nx<CITY_W&&ny<CITY_H&&!!m.road[at(nx,ny)];
+  });
 
 // Breadth-first search to the first tile `accept` likes, moving only through
 // tiles `pass` allows. Returns the steps after `from` ([] when already there),
@@ -750,10 +784,34 @@ export function cityPath(m: CityMap, from: Point, to: Point): Point[] {
   const tx = Math.round(to.x),
     ty = Math.round(to.y);
   if (!walkable(m, tx, ty)) return [];
-  return (
-    search(from, (x, y) => x === tx && y === ty, (x, y) => walkable(m, x, y)) ??
-    []
-  );
+  // Prefer the paved, walkable land beside streets. A road crossing is still
+  // possible when a destination or the connected city requires one.
+  const sx = Math.round(from.x), sy = Math.round(from.y);
+  if (!walkable(m,sx,sy)) return [];
+  const start=at(sx,sy), goal=at(tx,ty);
+  if(start===goal) return [];
+  const cost=new Float64Array(CITY_W*CITY_H).fill(Infinity);
+  const prev=new Int32Array(CITY_W*CITY_H).fill(-1);
+  const heap: [number,number][]=[];
+  const push=(item:[number,number])=>{let i=heap.length;heap.push(item);while(i>0){const p=(i-1)>>1;if(heap[p][0]<=item[0])break;heap[i]=heap[p];i=p;}heap[i]=item;};
+  const pop=()=>{const first=heap[0],last=heap.pop()!;if(heap.length){let i=0;while(i*2+1<heap.length){let child=i*2+1;if(child+1<heap.length&&heap[child+1][0]<heap[child][0])child++;if(heap[child][0]>=last[0])break;heap[i]=heap[child];i=child;}heap[i]=last;}return first;};
+  cost[start]=0;push([0,start]);
+  while(heap.length){
+    const [distance,cell]=pop();if(distance!==cost[cell])continue;
+    if(cell===goal)break;
+    const x=cell%CITY_W,y=(cell-x)/CITY_W;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy;if(!walkable(m,nx,ny))continue;
+      const next=at(nx,ny),road=!!m.road[next];
+      const nextCost=distance+(road?12:isSidewalk(m,nx,ny)?1:2);
+      if(nextCost>=cost[next])continue;
+      cost[next]=nextCost;prev[next]=cell;push([nextCost,next]);
+    }
+  }
+  if(prev[goal]<0)return [];
+  const route:Point[]=[];
+  for(let cell=goal;cell!==start;cell=prev[cell])route.push({x:cell%CITY_W,y:Math.floor(cell/CITY_W)});
+  return route.reverse();
 }
 /** Driving route along roads only; null when the roads don't connect. */
 export function roadPath(m: CityMap, from: Point, to: Point): Point[] | null {

@@ -47,6 +47,15 @@ for (let angle = 0; angle < 4; angle++) {
   );
 }
 assert.equal(NEIGHBORHOODS.length, 6, "six neighborhoods");
+for (const [id, x, y] of [
+  ["centre-ville", 55, 4], ["sandaga", 31, 39],
+  ["plateau", 56, 39], ["almadies", 15, 4],
+  ["yoff", 82, 4], ["grand-theatre", 97, 39],
+]) {
+  const district = DISTRICTS.find((entry) => entry.id === id);
+  assert.ok(district?.props.some((prop) => prop.kind === "block" && prop.x === x && prop.y === y),
+    `${id} secondary art must map to an authored block footprint`);
+}
 const ids = new Set();
 for (const d of DISTRICTS)
   for (const place of d.places) {

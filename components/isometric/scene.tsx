@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Application, Container, Graphics, Text } from "pixi.js";
+import { Application, Assets, Container, Graphics, Sprite, Text, type Texture } from "pixi.js";
 import {
   footprint,
   furnitureApproach,
@@ -27,6 +27,7 @@ import {
   WALK_SPEED,
   isWater,
   isBeach,
+  isSidewalk,
   COAST_NORTH,
   COAST_EAST,
   walkable as canWalk,
@@ -73,6 +74,7 @@ import {
 import { homeTheme, SHOWROOM_THEME, type WindowView } from "@/lib/home-theme";
 import { currentHour, dayPhase, lighting, worldTint } from "@/lib/daytime";
 import { renderQuality } from "@/lib/render-quality";
+import { damping, wheelZoom } from "@/lib/camera-motion";
 import { socialApproachPoints, sociallyClose } from "@/lib/player-social";
 import { nearestContext, streetEvent, type StreetContext } from "@/lib/street-life";
 
@@ -144,6 +146,86 @@ export default function IsometricScene(props: Props) {
     let disposed = false,
       ready = false;
     const app = new Application();
+    type ArtView = { file: string; baseX: number; baseY: number };
+    type LandmarkArt = ArtView & { coverage: number; views?: Partial<Record<1 | 2 | 3, ArtView>> };
+    const landmarkTextures: Record<string, Partial<Record<0 | 1 | 2 | 3, Texture>>> = {};
+    // Artwork is authored with its ground contact around 87% down the image.
+    // Anchor that contact to the *centre* of the world footprint, not its
+    // front edge; the latter displaced façades into the adjacent street.
+    const landmarkArt: Record<string, LandmarkArt> = {
+      "sandaga-market": { file: "sandaga-market-v1.webp", coverage: .9, baseX: .56, baseY: .87,
+        views: {
+          1: { file: "sandaga-market-angle1.webp", baseX: .52, baseY: .87 },
+          2: { file: "sandaga-market-angle2.webp", baseX: .52, baseY: .87 },
+          3: { file: "sandaga-market-angle3.webp", baseX: .52, baseY: .87 },
+        },
+      },
+      "tour-diallo": { file: "plateau-office-v1.webp", coverage: .94, baseX: .53, baseY: .87,
+        views: {
+          1: { file: "plateau-office-angle1.webp", baseX: .51, baseY: .88 },
+          2: { file: "plateau-office-angle2.webp", baseX: .51, baseY: .88 },
+          3: { file: "plateau-office-angle3.webp", baseX: .51, baseY: .88 },
+        },
+      },
+      "la-pointe": { file: "almadies-villa-v1.webp", coverage: .88, baseX: .52, baseY: .88,
+        views: {
+          1: { file: "almadies-villa-angle1.webp", baseX: .51, baseY: .88 },
+          2: { file: "almadies-villa-angle2.webp", baseX: .51, baseY: .88 },
+          3: { file: "almadies-villa-angle3.webp", baseX: .51, baseY: .88 },
+        },
+      },
+      cafe: { file: "centre-cafe-v1.webp", coverage: .86, baseX: .59, baseY: .87, views: {
+        1: { file: "centre-cafe-angle1.webp", baseX: .51, baseY: .87 },
+        2: { file: "centre-cafe-angle2.webp", baseX: .51, baseY: .87 },
+        3: { file: "centre-cafe-angle3.webp", baseX: .51, baseY: .87 },
+      } },
+      "fish-market": { file: "yoff-fish-market-v1.webp", coverage: .88, baseX: .51, baseY: .86, views: {
+        1: { file: "yoff-fish-market-angle1.webp", baseX: .51, baseY: .87 },
+        2: { file: "yoff-fish-market-angle2.webp", baseX: .51, baseY: .87 },
+        3: { file: "yoff-fish-market-angle3.webp", baseX: .51, baseY: .87 },
+      } },
+      "grand-theatre": { file: "grand-theatre-v1.webp", coverage: .88, baseX: .59, baseY: .87, views: {
+        1: { file: "grand-theatre-angle1.webp", baseX: .51, baseY: .87 },
+        2: { file: "grand-theatre-angle2.webp", baseX: .51, baseY: .87 },
+        3: { file: "grand-theatre-angle3.webp", baseX: .51, baseY: .87 },
+      } },
+    };
+    const districtTextures: Partial<Record<NeighborhoodId, Partial<Record<0 | 1 | 2 | 3, Texture>>>> = {};
+    const districtArt: Record<NeighborhoodId, LandmarkArt> = {
+      sandaga: {file:"sandaga-home-v1.webp",coverage:.82,baseX:.51,baseY:.88,views:{
+        1:{file:"sandaga-home-angle1.webp",baseX:.51,baseY:.88},2:{file:"sandaga-home-angle2.webp",baseX:.51,baseY:.88},3:{file:"sandaga-home-angle3.webp",baseX:.51,baseY:.88}}},
+      plateau: {file:"plateau-residence-v1.webp",coverage:.82,baseX:.52,baseY:.88,views:{
+        1:{file:"plateau-residence-angle1.webp",baseX:.51,baseY:.88},2:{file:"plateau-residence-angle2.webp",baseX:.51,baseY:.88},3:{file:"plateau-residence-angle3.webp",baseX:.51,baseY:.88}}},
+      yoff: {file:"yoff-compound-v1.webp",coverage:.82,baseX:.54,baseY:.87,views:{
+        1:{file:"yoff-compound-angle1.webp",baseX:.51,baseY:.87},2:{file:"yoff-compound-angle2.webp",baseX:.51,baseY:.87},3:{file:"yoff-compound-angle3.webp",baseX:.51,baseY:.87}}},
+      almadies: {file:"almadies-home-v1.webp",coverage:.82,baseX:.51,baseY:.86,views:{
+        1:{file:"almadies-home-angle1.webp",baseX:.51,baseY:.87},2:{file:"almadies-home-angle2.webp",baseX:.51,baseY:.87},3:{file:"almadies-home-angle3.webp",baseX:.51,baseY:.87}}},
+      "centre-ville": {file:"centre-townhouse-v1.webp",coverage:.8,baseX:.59,baseY:.87,views:{
+        1:{file:"centre-townhouse-angle1.webp",baseX:.51,baseY:.87},2:{file:"centre-townhouse-angle2.webp",baseX:.51,baseY:.87},3:{file:"centre-townhouse-angle3.webp",baseX:.51,baseY:.87}}},
+      "grand-theatre": {file:"theatre-residence-v1.webp",coverage:.92,baseX:.51,baseY:.87,views:{
+        1:{file:"theatre-residence-angle1.webp",baseX:.51,baseY:.87},2:{file:"theatre-residence-angle2.webp",baseX:.51,baseY:.87},3:{file:"theatre-residence-angle3.webp",baseX:.51,baseY:.87}}},
+    };
+    // A second authored building in each district breaks up the repeated
+    // procedural blocks without altering their walkable footprints.
+    const secondaryLots: Partial<Record<NeighborhoodId, string>> = {
+      "centre-ville": "55,4", sandaga: "31,39", plateau: "56,39",
+      almadies: "15,4", yoff: "82,4", "grand-theatre": "97,39",
+    };
+    const secondaryTextures: Partial<Record<NeighborhoodId, Partial<Record<0 | 1 | 2 | 3, Texture>>>> = {};
+    const secondaryArt: Record<NeighborhoodId, LandmarkArt> = {
+      sandaga: {file:"sandaga-secondary-v1.webp",coverage:.83,baseX:.51,baseY:.97,views:{
+        1:{file:"sandaga-secondary-angle1.webp",baseX:.51,baseY:.97},2:{file:"sandaga-secondary-angle2.webp",baseX:.51,baseY:.97},3:{file:"sandaga-secondary-angle3.webp",baseX:.51,baseY:.97}}},
+      plateau: {file:"plateau-secondary-v1.webp",coverage:.83,baseX:.51,baseY:.97,views:{
+        1:{file:"plateau-secondary-angle1.webp",baseX:.51,baseY:.97},2:{file:"plateau-secondary-angle2.webp",baseX:.51,baseY:.97},3:{file:"plateau-secondary-angle3.webp",baseX:.51,baseY:.97}}},
+      yoff: {file:"yoff-secondary-v1.webp",coverage:.83,baseX:.51,baseY:.97,views:{
+        1:{file:"yoff-secondary-angle1.webp",baseX:.51,baseY:.97},2:{file:"yoff-secondary-angle2.webp",baseX:.51,baseY:.97},3:{file:"yoff-secondary-angle3.webp",baseX:.51,baseY:.97}}},
+      almadies: {file:"almadies-secondary-v1.webp",coverage:.83,baseX:.51,baseY:.97,views:{
+        1:{file:"almadies-secondary-angle1.webp",baseX:.51,baseY:.97},2:{file:"almadies-secondary-angle2.webp",baseX:.51,baseY:.97},3:{file:"almadies-secondary-angle3.webp",baseX:.51,baseY:.97}}},
+      "centre-ville": {file:"centre-secondary-v1.webp",coverage:.83,baseX:.51,baseY:.97,views:{
+        1:{file:"centre-secondary-angle1.webp",baseX:.51,baseY:.97},2:{file:"centre-secondary-angle2.webp",baseX:.51,baseY:.97},3:{file:"centre-secondary-angle3.webp",baseX:.51,baseY:.97}}},
+      "grand-theatre": {file:"theatre-secondary-v1.webp",coverage:.83,baseX:.51,baseY:.97,views:{
+        1:{file:"theatre-secondary-angle1.webp",baseX:.51,baseY:.97},2:{file:"theatre-secondary-angle2.webp",baseX:.51,baseY:.97},3:{file:"theatre-secondary-angle3.webp",baseX:.51,baseY:.97}}},
+    };
     const el = host.current;
     const world = new Container(),
       ground = new Container(),
@@ -165,9 +247,22 @@ export default function IsometricScene(props: Props) {
     let follow = true,
       zoom = props.zoom,
       targetZoom = props.zoom;
+    let manualCamera = false;
+    let walkingSpeed = 0;
     let lastContextId = "";
     let facing: Point = { x: 0, y: 1 };
     const buildings: Container[] = [];
+    const buildingFrontY = new WeakMap<Container, number>();
+    function trackBuilding(c: Container, lot: Footprint) {
+      buildings.push(c);
+      const corners = [
+        project({x:lot.x,y:lot.y},angle),
+        project({x:lot.x+lot.w,y:lot.y},angle),
+        project({x:lot.x,y:lot.y+lot.d},angle),
+        project({x:lot.x+lot.w,y:lot.y+lot.d},angle),
+      ];
+      buildingFrontY.set(c,Math.max(...corners.map(point=>point.y)));
+    }
     // Per-frame updates for animated props (trees, flags, waves, boats);
     // rebuilt with the scene.
     const animated: ((t: number) => void)[] = [];
@@ -457,7 +552,7 @@ export default function IsometricScene(props: Props) {
       }
       g.zIndex = project({ x: p.x + 0.5, y: p.y + 0.5 }, angle).y + 4;
     }
-    function tree(x: number, y: number, palm = false) {
+    function tree(x: number, y: number, palm = false, baobab = false) {
       const c = new Container(),
         p = project({ x, y }, angle);
       c.zIndex = p.y;
@@ -466,23 +561,43 @@ export default function IsometricScene(props: Props) {
       const shadow = new Graphics(),
         g = new Graphics();
       c.addChild(shadow, g);
+      // Stable silhouette variation, independent of camera rotation.
+      const variety = Math.abs(Math.sin(x * 12.9898 + y * 78.233));
+      g.scale.set(.82 + variety * .3, .86 + variety * .32);
       shadow.ellipse(18, 7, 28, 9).fill({ color: "#243e28", alpha: 0.15 });
       // Two-tone tapered trunk reads as illustrated bark instead of a flat line.
-      g.moveTo(0, 0).lineTo(-3, -57).stroke({ width: palm ? 8 : 9, color: "#7f5b38" });
+      g.moveTo(0, 0).lineTo(-3, -57).stroke({ width: baobab ? 21 : palm ? 8 : 9, color: "#7f5b38" });
       g.moveTo(-2, -2).lineTo(-5, -57).stroke({ width: 3, color: "#c1965e", alpha: .8 });
-      if (palm) {
+      if (baobab) {
+        for (const [dx,dy] of [[-32,-75],[28,-78],[-11,-94],[12,-96]] as const)
+          g.moveTo(-3,-54).quadraticCurveTo(dx*.48,-79,dx,dy)
+            .stroke({width:8,color:"#775334",cap:"round"});
+        for (const [dx,dy,rx,ry,color] of [
+          [-27,-76,22,14,"#5d7941"],[26,-78,24,15,"#53733d"],
+          [-10,-92,25,17,"#759553"],[15,-96,22,15,"#668747"],
+        ] as const) g.ellipse(dx,dy,rx,ry).fill(color);
+        g.moveTo(-14,-10).lineTo(-16,-31).moveTo(8,-8).lineTo(10,-29)
+          .stroke({width:2,color:"#bc915a",alpha:.7});
+      } else if (palm) {
         for (let ring=0;ring<5;ring++)
           g.moveTo(-7,-8-ring*10).lineTo(2,-12-ring*10).stroke({width:1.4,color:"#5f432d",alpha:.5});
         for (let i = 0; i < 7; i++) {
           const a = (i * Math.PI * 2) / 7;
+          const tipX=Math.cos(a)*42,tipY=-46+Math.sin(a)*15;
           g.moveTo(-3, -57)
             .quadraticCurveTo(
               Math.cos(a) * 24,
               -82 + Math.sin(a) * 8,
-              Math.cos(a) * 42,
-              -46 + Math.sin(a) * 15,
+              tipX,
+              tipY,
             )
             .stroke({ width: 7, color: i % 2 ? "#537c46" : "#72944f" });
+          for(let leaflet=1;leaflet<=3;leaflet++){
+            const t=leaflet/4,lx=-3+(tipX+3)*t,ly=-57+(tipY+57)*t-12*Math.sin(t*Math.PI);
+            g.moveTo(lx,ly).lineTo(lx+Math.cos(a+1.1)*13,ly+Math.sin(a+1.1)*9)
+              .moveTo(lx,ly).lineTo(lx+Math.cos(a-1.1)*13,ly+Math.sin(a-1.1)*9)
+              .stroke({width:2.5,color:i%2?"#608a4a":"#789d55",cap:"round"});
+          }
         }
         g.circle(-10,-59,5).fill("#7a5a31").circle(3,-62,5).fill("#8d6635").circle(-2,-54,4).fill("#6c4d2a");
       } else
@@ -512,10 +627,36 @@ export default function IsometricScene(props: Props) {
         g.skew.x = Math.sin(t * 1.3 + seed) * reach;
       });
     }
-    function streetDetail(kind: "produce"|"fish"|"planter"|"bollard"|"utility"|"cafe"|"poster"|"fabric"|"net"|"terrace"|"drum"|"garden"|"guard"|"laundry"|"shade"|"news"|"rope"|"flower", x:number, y:number, color:string="#cf7b3f") {
+    type StreetDetailKind = "produce"|"fish"|"planter"|"bollard"|"utility"|"cafe"|"poster"|"fabric"|"net"|"terrace"|"drum"|"garden"|"guard"|"laundry"|"shade"|"news"|"rope"|"flower"|"mango-cart"|"tailor"|"ceramic"|"event-lights";
+    function streetDetail(kind: StreetDetailKind, x:number, y:number, color:string="#cf7b3f") {
       const c=new Container(),p=project({x:x+.5,y:y+.5},angle),g=new Graphics();
       c.zIndex=p.y+2;objects.addChild(c);c.addChild(g);
-      if(kind==="produce"){
+      if(kind==="mango-cart"){
+        box(c,x+.04,y+.16,.92,.6,18,["#d8b37b","#795038","#a56a43"]);
+        for(let i=0;i<11;i++)g.circle(p.x-14+(i%4)*9,p.y-24-Math.floor(i/4)*6,4)
+          .fill(i%3===0?"#7b9e46":i%2?"#e3b337":"#ef9b2d");
+        for(const dx of [-15,15])g.circle(p.x+dx,p.y+2,5).fill("#383c35").circle(p.x+dx,p.y+2,2).fill("#c8ad77");
+        g.moveTo(p.x+25,p.y-14).lineTo(p.x+32,p.y-20).stroke({width:3,color:"#765038"});
+      }else if(kind==="tailor"){
+        box(c,x+.12,y+.28,.76,.46,12,["#c69c6c","#7b553c","#a2734f"]);
+        for(let i=0;i<4;i++)g.roundRect(p.x-17+i*10,p.y-35,8,22,2)
+          .fill(["#c95346","#e3b043","#318879","#4c71a5"][i])
+          .stroke({width:1,color:"#f3dca9"});
+        g.moveTo(p.x-20,p.y-37).lineTo(p.x+20,p.y-37).stroke({width:3,color:"#6a4934"});
+      }else if(kind==="ceramic"){
+        for(const [i,dx] of [-15,0,15].entries()){
+          const height=18+(i%2)*7;
+          g.poly([p.x+dx-6,p.y-height,p.x+dx+6,p.y-height,p.x+dx+9,p.y-3,p.x+dx-9,p.y-3])
+            .fill(i===1?"#4e8b93":i===2?"#bd7b53":"#d9aa69");
+          g.ellipse(p.x+dx,p.y-height,6,2).fill("#f1d4a4");
+          g.moveTo(p.x+dx-6,p.y-10).lineTo(p.x+dx+6,p.y-10).stroke({width:2,color:"#f1d4a4"});
+        }
+      }else if(kind==="event-lights"){
+        g.moveTo(p.x-24,p.y).lineTo(p.x-24,p.y-52).lineTo(p.x+24,p.y-52)
+          .lineTo(p.x+24,p.y).stroke({width:3,color:"#755743"});
+        for(let i=0;i<7;i++)g.circle(p.x-21+i*7,p.y-49,3)
+          .fill(i%3===0?"#eac05d":i%2?"#d7808d":"#f3dda9");
+      }else if(kind==="produce"){
         box(c,x+.08,y+.12,.82,.68,10,["#af7845","#754724","#925f35"]);
         for(let i=0;i<9;i++) g.circle(p.x-11+(i%3)*8,p.y-14-Math.floor(i/3)*5,4).fill(i%3===0?"#6e9b43":i%2?"#e8aa27":"#d76b38");
       }else if(kind==="fish"){
@@ -600,38 +741,41 @@ export default function IsometricScene(props: Props) {
     }
     /** Walls, stepped roof and one band of projected windows per storey. */
     function building(c: Container, r: Footprint, h: number, color: string) {
+      const hood = districtAt({x:r.x+r.w/2,y:r.y+r.d/2}).id;
+      const roofs: Record<NeighborhoodId,[string,string,string]> = {
+        "centre-ville":["#eadfc0","#b99d77","#d2b98f"],
+        sandaga:["#e0bd91","#aa7955","#c99569"],
+        plateau:["#d9dbd4","#8d9692","#b5b9ae"],
+        almadies:["#f0e5cf","#b6afa1","#dbd2bb"],
+        yoff:["#dccca9","#a78665","#c4ac81"],
+        "grand-theatre":["#dfd0c2","#a68d94","#c5aeb0"],
+      };
+      const roof=roofs[hood];
+      const roofProfile=Math.abs(Math.round(r.x*11+r.y*7+r.w*3+r.d))%4;
+      const roofTop=(Math.floor(r.x*3+r.y*5)%3===0)?shade(roof[0],.94):roof[0];
       box(c, r.x + 0.3, r.y + 0.3, r.w, r.d, 2, [
         "#bda982",
         "#bda982",
         "#bda982",
       ]);
       box(c, r.x, r.y, r.w, r.d, h, ["#f4e3bf", color, shade(color, 0.88)]);
-      box(
-        c,
-        r.x - 0.15,
-        r.y - 0.15,
-        r.w + 0.3,
-        r.d + 0.3,
-        h + 4,
-        ["#e9d6b3", "#c6ab83", "#d6bc94"],
-        h,
-      );
-      box(
-        c,
-        r.x + 0.5,
-        r.y + 0.5,
-        r.w - 1,
-        r.d - 1,
-        h + 11,
-        ["#e6d3b0", "#d8bf99", "#b89c76"],
-        h + 4,
-      );
+      const overhang=roofProfile===1?.04:roofProfile===3?.3:.15;
+      box(c,r.x-overhang,r.y-overhang,r.w+overhang*2,r.d+overhang*2,
+        h+(roofProfile===2?7:4),[roofTop,roof[1],roof[2]],h);
+      if(roofProfile!==1){
+        const inset=roofProfile===3?.75:.5;
+        box(c,r.x+inset,r.y+inset,r.w-inset*2,r.d-inset*2,
+          h+(roofProfile===2?16:11),
+          [shade(roofTop,.98),shade(roof[1],.94),shade(roof[2],.93)],h+4);
+      }
       const storeys = Math.max(1, Math.floor((h - 18) / 42));
       // About two thirds of the windows light up after dark; the panes sit
       // just in front of their building in the depth order.
       const lit = new Graphics();
       lit.zIndex = c.zIndex + 0.5;
       objects.addChild(glowing(lit));
+      const sideDetails = new Graphics();
+      c.addChild(sideDetails);
       for (let s = 0; s < storeys; s++) {
         const bottom = 23 + s * 42,
           top = Math.min(bottom + 35, h - 6);
@@ -663,6 +807,24 @@ export default function IsometricScene(props: Props) {
               ],
               "#ffd98a",
             );
+        }
+        // The visible return wall needs openings too; blank side faces made
+        // even tall buildings read as extruded blocks at the isometric angle.
+        for(let j=1;j<r.d;j+=1.35){
+          const a=project({x:r.x+r.w+.018,y:r.y+j},angle),
+            b=project({x:r.x+r.w+.018,y:r.y+Math.min(j+.54,r.d-.12)},angle);
+          poly(sideDetails,[
+            {x:a.x,y:a.y-bottom},{x:b.x,y:b.y-bottom},
+            {x:b.x,y:b.y-top},{x:a.x,y:a.y-top},
+          ],(j+s+r.x)%3<1?"#64828a":"#3f6871");
+          sideDetails.moveTo(a.x,a.y-top).lineTo(b.x,b.y-top)
+            .moveTo(a.x,a.y-bottom).lineTo(b.x,b.y-bottom)
+            .stroke({width:2,color:"#ead8b4"});
+          if((Math.floor(j)+s+r.y)%3!==0)
+            poly(lit,[
+              {x:a.x,y:a.y-bottom},{x:b.x,y:b.y-bottom},
+              {x:b.x,y:b.y-top},{x:a.x,y:a.y-top},
+            ],"#ffd98a");
         }
       }
       // Deterministic balconies, AC units and rooftop dishes give every mass
@@ -706,7 +868,7 @@ export default function IsometricScene(props: Props) {
       const awningA=project({x:doorX-.14,y:r.y+r.d+.12},angle),
         awningB=project({x:doorX+doorW+.14,y:r.y+r.d+.12},angle);
       facade.moveTo(awningA.x,awningA.y-39).lineTo(awningB.x,awningB.y-39)
-        .stroke({width:7,color:(r.x+r.y)%2?"#b75d45":"#3f7d70"});
+        .stroke({width:roofProfile===1?12:7,color:(r.x+r.y)%2?"#b75d45":"#3f7d70"});
 
       // A short stoop grounds the facade and creates the same readable
       // threshold seen in dense life-simulation neighborhoods.
@@ -737,7 +899,7 @@ export default function IsometricScene(props: Props) {
           }
         }
       }
-      if (h >= 52 && r.w >= 4) {
+      if (h >= 52 && r.w >= 4 && roofProfile!==1) {
         for (let s = 0; s < storeys; s += 2) {
           const z = Math.min(h - 12, 31 + s * 42),
             a = project({ x: r.x + .55, y: r.y + r.d + .08 }, angle),
@@ -1870,6 +2032,10 @@ export default function IsometricScene(props: Props) {
           }
           return chunk;
         };
+        const sidewalkColor: Record<NeighborhoodId,string> = {
+          "centre-ville":"#dfd3b5", sandaga:"#dcc6a0", plateau:"#d1cfc4",
+          almadies:"#e8d8bd", yoff:"#dccaa7", "grand-theatre":"#dbd0be",
+        };
         for (let x = 0; x < CITY_W; x++)
           for (let y = 0; y < CITY_H; y++) {
             const d = districtOf(x, y);
@@ -1878,7 +2044,9 @@ export default function IsometricScene(props: Props) {
             const boulevard = road && BOULEVARDS.some((r) => within(r, x, y));
             // Later zones are drawn on top of earlier ones (e.g. park paths).
             const zone = [...d.zones].reverse().find((z) => within(z, x, y));
-            const alt = (x + y) % 3 === 0 ? 1 : 0;
+            // Broad, quiet surfaces replace the distracting checkerboard.
+            const alt = (x * 17 + y * 31) % 29 === 0 ? 1 : 0;
+            const nearStreet = !water && !isBeach(x,y) && isSidewalk(city,x,y);
             floor(
               chunkAt(x, y),
               x,
@@ -1895,6 +2063,8 @@ export default function IsometricScene(props: Props) {
                     ? d.road
                     : isBeach(x, y)
                       ? ["#f2e3bd", "#efddb2"][alt]
+                      : nearStreet
+                        ? sidewalkColor[d.id]
                       : zone
                         ? zone.colors[alt]
                         : d.ground[alt],
@@ -1902,14 +2072,17 @@ export default function IsometricScene(props: Props) {
             if (!water) {
               const atRoad=(nx:number,ny:number)=>nx>=0&&ny>=0&&nx<CITY_W&&ny<CITY_H&&!!city.road[ny*CITY_W+nx];
               if (road) {
-                const horizontal=atRoad(x-1,y)||atRoad(x+1,y),vertical=atRoad(x,y-1)||atRoad(x,y+1);
+                const bands = [...d.roads, ...BOULEVARDS];
+                const covers = (r: {x:number;y:number;w:number;d:number}) => x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.d;
+                const horizontal = bands.find(r=>r.w>r.d&&covers(r));
+                const vertical = bands.find(r=>r.d>r.w&&covers(r));
                 // Restrained lane dashes keep roads readable without turning
                 // every junction into a field of zebra stripes. Crosswalks
                 // belong to authored landmark intersections instead.
-                if(horizontal&&!vertical&&x%4===0)
-                  floor(chunkAt(x,y),x+.24,y+.475,.52,.05,"#ddd6c4");
-                if(vertical&&!horizontal&&y%4===0)
-                  floor(chunkAt(x,y),x+.475,y+.24,.05,.52,"#ddd6c4");
+                if(horizontal&&!vertical&&x%4===0&&y===Math.floor(horizontal.y+horizontal.d/2))
+                  floor(chunkAt(x,y),x+.18,horizontal.y+horizontal.d/2,.64,.045,"#ddd6c4");
+                if(vertical&&!horizontal&&y%4===0&&x===Math.floor(vertical.x+vertical.w/2))
+                  floor(chunkAt(x,y),vertical.x+vertical.w/2,y+.18,.045,.64,"#ddd6c4");
                 // Patched asphalt and occasional drains stop the carriageway
                 // reading as a perfectly flat ribbon while staying subtle.
                 if((x*13+y*7)%31===0)
@@ -1917,6 +2090,16 @@ export default function IsometricScene(props: Props) {
                 if((x*5+y*17)%37===0)
                   floor(chunkAt(x,y),x+.08,y+.08,.36,.07,"#4c5351");
               } else if (!isBeach(x,y)) {
+                if(nearStreet){
+                  // Full-width paving, with expansion joints and a clear kerb.
+                  const joint=d.id==="plateau"?"#a9aaa5":d.id==="yoff"?"#c4b28f":"#bcb49f";
+                  floor(chunkAt(x,y),x+.02,y+.02,.96,.018,joint);
+                  floor(chunkAt(x,y),x+.02,y+.02,.018,.96,joint);
+                  if(d.id==="plateau"&&(x+y)%3===0)
+                    floor(chunkAt(x,y),x+.22,y+.47,.56,.025,"#aaaead");
+                  if(d.id==="sandaga"&&(x*7+y)%5===0)
+                    floor(chunkAt(x,y),x+.15,y+.76,.24,.035,"#b99a6c");
+                }
                 // Pale raised-looking curb/sidewalk inset along every street edge.
                 const curb=d.id==="plateau"?"#d8d3c7":d.id==="almadies"?"#eadfc4":d.id==="sandaga"?"#d4b27c":"#d9c9aa";
                 if(atRoad(x-1,y)) floor(chunkAt(x,y),x,y+.05,.13,.9,curb);
@@ -1925,10 +2108,22 @@ export default function IsometricScene(props: Props) {
                 if(atRoad(x,y+1)) floor(chunkAt(x,y),x+.05,y+.87,.9,.13,curb);
                 // Local paving language: Plateau granite, Almadies blue-grey
                 // accents, Sandaga ochre dust, park stone and Yoff sand.
-                if((x*11+y*19)%23===0){
+                if(!nearStreet&&(x*11+y*19)%23===0){
                   const paving=d.id==="plateau"?"#bbb8af":d.id==="almadies"?"#b8cbc5":d.id==="sandaga"?"#bd9163":d.id==="yoff"?"#cfb184":d.id==="grand-theatre"?"#c6b4bd":"#b9ae88";
                   floor(chunkAt(x,y),x+.25,y+.26,.5,.045,paving);
                   floor(chunkAt(x,y),x+.25,y+.7,.5,.045,paving);
+                }
+                if(zone&&!nearStreet&&!city.solid[y*CITY_W+x]){
+                  if(d.id==="plateau"&&((x+y)%3===0)){
+                    floor(chunkAt(x,y),x+.08,y+.08,.84,.025,"#b5b2a9");
+                    floor(chunkAt(x,y),x+.08,y+.08,.025,.84,"#b5b2a9");
+                  }else if(d.id==="grand-theatre"&&(x+y)%4===0){
+                    floor(chunkAt(x,y),x+.18,y+.18,.64,.035,"#b59aa4");
+                  }else if(d.id==="sandaga"&&(x*3+y)%6===0){
+                    floor(chunkAt(x,y),x+.2,y+.36,.32,.06,"#a7835d");
+                  }else if((d.id==="almadies"||d.id==="yoff")&&(x+y)%5===0){
+                    floor(chunkAt(x,y),x+.36,y+.55,.14,.035,"#b9ac88");
+                  }
                 }
                 // Sparse aggregate marks stop large lots reading as flat color fields.
                 if((x*17+y*11)%19===0) floor(chunkAt(x,y),x+.68,y+.22,.08,.06,shade(d.ground[0],.82));
@@ -2046,6 +2241,11 @@ export default function IsometricScene(props: Props) {
           art.poly([sx-5,sy-30,sx,sy-38,sx+5,sy-30,sx,sy-22]).fill(item.color);
           for(let shell=0;shell<3;shell++)art.circle(p.x-30+shell*13,p.y+10+(shell%2)*3,2).stroke({color:"#c89561",width:1});
         }
+        const illustratedLots = new Set(DISTRICTS.map((district) => {
+          const closest=district.props.filter((prop)=>prop.kind==="block"&&prop.w>=4&&prop.d>=4)
+            .sort((a,b)=>Math.hypot(a.x-district.spawn.x,a.y-district.spawn.y)-Math.hypot(b.x-district.spawn.x,b.y-district.spawn.y))[0];
+          return closest?`${closest.x},${closest.y}`:"";
+        }));
         for (const prop of DISTRICTS.flatMap((d) => d.props)) {
           const { x, y, w, d } = prop;
           const color = prop.color ?? "#d0c8a7";
@@ -2073,11 +2273,46 @@ export default function IsometricScene(props: Props) {
           }
           else if (prop.kind === "block") {
             const c=new Container();
-            c.zIndex=project({x:x+w/2,y:y+d/2},angle).y+24;objects.addChild(c);buildings.push(c);
-            building(c,prop,prop.h??58,color);
-            // Roof life: water tank and a shaded terrace lip.
-            box(c,x+w*.62,y+d*.18,Math.min(1,w*.22),Math.min(1,d*.22),(prop.h??58)+18,["#343d3b","#202827","#2b3331"],prop.h??58);
-            box(c,x+.15,y+.15,w-.3,d-.3,(prop.h??58)+4,[shade(color,1.08),shade(color,.76),shade(color,.9)],prop.h??58);
+            c.zIndex=project({x:x+w/2,y:y+d/2},angle).y+24;objects.addChild(c);trackBuilding(c,prop);
+            const hood = districtAt(prop).id;
+            const angleView=angle as 0 | 1 | 2 | 3;
+            const primary=illustratedLots.has(`${x},${y}`);
+            const secondary=secondaryLots[hood]===`${x},${y}`;
+            const art=secondary?secondaryArt[hood]:districtArt[hood];
+            const views=secondary?secondaryTextures[hood]:districtTextures[hood];
+            const ownTexture=(primary||secondary)?views?.[angleView]:undefined;
+            const texture=ownTexture??((primary||secondary)?views?.[0]:undefined);
+            if(texture){
+              const foot=project({x:x+w/2,y:y+d/2},angle);
+              const house=new Sprite(texture);
+              const view=ownTexture&&angleView!==0?art.views?.[angleView]:undefined;
+              house.anchor.set(view?.baseX??art.baseX,view?.baseY??art.baseY);
+              house.position.set(foot.x,foot.y);
+              const scale=(w+d)*32*art.coverage/texture.width;
+              // Only mirror the original if a view has failed to load. Authored
+              // side and rear façades must keep their own orientation.
+              house.scale.set(!ownTexture&&angle%2?-scale:scale,scale);
+              c.addChild(house);
+              continue;
+            }
+            const localBase = hood === "plateau" ? 116 : hood === "sandaga" ? 76 : hood === "yoff" ? 70 : hood === "almadies" ? 92 : hood === "grand-theatre" ? 94 : 86;
+            // Respect the authored small / medium / tall lot heights. A
+            // single district minimum made every block the same height.
+            const authoredHeight=prop.h??localBase;
+            const height=Math.max(48,Math.round(authoredHeight*(hood==="plateau"?1.25:1.08))+((x*7+y*3)%3)*6);
+            building(c,prop,height,color);
+            const roofType = Math.abs((x * 13 + y * 7) % 4);
+            if (roofType === 0) {
+              // A light pergola breaks the skyline without another solid box.
+              for (let slat=0;slat<3;slat++)
+                box(c,x+.5+slat*.55,y+.6,w*.52,.12,height+19,["#d6b989","#8d6747","#ad8054"],height+13);
+            } else if (roofType === 1) {
+              box(c,x+w*.62,y+d*.18,Math.min(1,w*.22),Math.min(1,d*.22),height+18,["#343d3b","#202827","#2b3331"],height);
+            } else if (roofType === 2 && w>=5 && d>=4) {
+              box(c,x+w*.52,y+d*.24,w*.32,d*.36,height+24,["#e2d5b9",shade(color,.78),shade(color,.92)],height+8);
+            }
+            if (hood === "plateau" && w >= 4 && d >= 4 && roofType === 3)
+              box(c,x+.7,y+.7,w-1.4,d-1.4,height+26,["#d6deda","#668c93","#466a74"],height+11);
           }
           else if (prop.kind === "kiosk" || prop.kind === "vendor") {
             const c=new Container(),p=project({x:x+.5,y:y+.5},angle),accent=prop.color??"#2d8a6e";
@@ -2189,7 +2424,7 @@ export default function IsometricScene(props: Props) {
             const c = new Container(), center = project({ x: x + w / 2, y: y + d / 2 }, angle);
             c.zIndex = center.y + 38;
             objects.addChild(c);
-            buildings.push(c);
+            trackBuilding(c,prop);
             box(c, x - .8, y - .5, w + 1.6, d + 1, 7, ["#d9c9a5", "#a99a7c", "#c0af8d"]);
             box(c, x - .45, y - .2, w + .9, d + .4, 15, ["#eee0bd", "#b9aa8b", "#d0bea0"], 7);
             box(c, x, y, w, d, 29, ["#c5b18b", "#8d8067", "#aa9878"], 15);
@@ -2254,17 +2489,35 @@ export default function IsometricScene(props: Props) {
             const c = new Container();
             c.zIndex = project({ x: x + w / 2, y: y + d / 2 }, angle).y + 25;
             objects.addChild(c);
-            buildings.push(c);
+            trackBuilding(c,prop);
             building(c, prop, prop.h ?? 110, color);
           }
         }
         for (const place of places()) {
+          if(place.kind !== "activity" && place.kind !== "landmark") {
+            const districtStyle=districtAt(place);
+            // A paved apron visually separates each building from its street.
+            for(let lx=Math.floor(place.x)-1;lx<place.x+place.w+1;lx++)
+              for(let ly=Math.floor(place.y)-1;ly<place.y+place.d+2;ly++) {
+                if(lx<0||ly<0||lx>=CITY_W||ly>=CITY_H||isWater(lx,ly)||isBeach(lx,ly)||city.road[ly*CITY_W+lx]||!canWalk(city,lx,ly))continue;
+                const planted=(lx<place.x||lx>=place.x+place.w)&&ly<place.y+place.d && districtStyle.id!=="sandaga";
+                floor(chunkAt(lx,ly),lx,ly,1,1,planted?"#a1aa78":districtStyle.id==="plateau"?"#c9c7ba":"#e2cfac");
+                if(planted){
+                  for(let blade=0;blade<3;blade++)floor(chunkAt(lx,ly),lx+.15+blade*.23,ly+.18+(blade%2)*.31,.035,.19,"#7d915d");
+                } else {
+                  floor(chunkAt(lx,ly),lx+.03,ly+.03,.94,.02,"#c4b99f");
+                }
+              }
+          }
           const c = new Container(),
             p = project(
               { x: place.x + place.w / 2, y: place.y + place.d / 2 },
               angle,
             );
-          const h = place.h ?? 76;
+          const neighborhoodStyle=districtAt(place).id;
+          const districtHeight=neighborhoodStyle === "plateau" ? 126 : neighborhoodStyle === "sandaga" ? 90 : neighborhoodStyle === "almadies" ? 104 : neighborhoodStyle === "yoff" ? 80 : 96;
+          const heightAccent=Math.abs(Math.round(place.x*5+place.y*3+place.w))%3;
+          const h = place.h ?? (place.kind === "home" ? 96 : districtHeight+heightAccent*12);
           c.zIndex = p.y + 25;
           objects.addChild(c);
           if (place.kind === "activity") {
@@ -2294,11 +2547,27 @@ export default function IsometricScene(props: Props) {
             c.on("pointertap", () => goTo(place));
             continue;
           }
-          buildings.push(c);
-          building(c, place, h, place.color);
+          trackBuilding(c,place);
+          const angleView = angle as 0 | 1 | 2 | 3;
+          const ownTexture = landmarkTextures[place.id]?.[angleView];
+          const landmarkTexture = ownTexture ?? landmarkTextures[place.id]?.[0];
+          if (landmarkTexture) {
+            // A genuinely authored camera view wins; missing views use the
+            // original camera-facing art so a failed download never drops the
+            // building back to a plain procedural block.
+            const art = landmarkArt[place.id];
+            const view = ownTexture && angleView !== 0 ? art.views?.[angleView] ?? art : art;
+            const landmark = new Sprite(landmarkTexture);
+            const foot = project({x:place.x+place.w/2,y:place.y+place.d/2},angle);
+            landmark.anchor.set(view.baseX,view.baseY);
+            landmark.position.set(foot.x,foot.y);
+            const scale=(place.w+place.d)*32*art.coverage/landmarkTexture.width;
+            landmark.scale.set(ownTexture || angle%2===0 ? scale : -scale,scale);
+            c.addChild(landmark);
+          } else building(c, place, h, place.color);
           // Landmark/shop silhouettes are authored on top of the shared shell
           // so important destinations no longer resemble ordinary blocks.
-          if(place.id==="cafe"){
+          if(place.id==="cafe" && !landmarkTexture){
             box(c,place.x+.35,place.y+.35,place.w-.7,place.d-.7,h+18,["#465648","#2d3931","#39483d"],h+8);
             const rail=new Graphics();c.addChild(rail);
             const a=project({x:place.x+.3,y:place.y+place.d+.04},angle),b=project({x:place.x+place.w-.3,y:place.y+place.d+.04},angle);
@@ -2307,7 +2576,7 @@ export default function IsometricScene(props: Props) {
           }else if(place.id==="fashion"){
             box(c,place.x+.2,place.y+place.d+.02,place.w-.4,.22,58,["#9dd0d0","#4e7780","#75a7aa"],12);
             box(c,place.x+.25,place.y+.25,place.w-.5,place.d-.5,h+16,["#ede4cf",shade(place.color,.72),shade(place.color,.9)],h+7);
-          }else if(place.id==="tour-diallo"){
+          }else if(place.id==="tour-diallo" && !landmarkTexture){
             box(c,place.x+.45,place.y+.45,place.w-.9,place.d-.9,h+28,["#dde1dd","#526b7b","#718794"],h+12);
             box(c,place.x+place.w*.28,place.y+place.d*.28,place.w*.44,place.d*.44,h+43,["#c5d0cf","#405a69","#617985"],h+28);
           }else if(place.id==="palais-presidentiel"){
@@ -2320,7 +2589,7 @@ export default function IsometricScene(props: Props) {
           const entry=entrance(place),doorPoint=project({x:entry.x,y:entry.y},angle),doorFx=new Graphics();
           c.addChild(doorFx);
           let doorOpen=0;
-          animated.push(()=>{
+          if (!landmarkTexture) animated.push(()=>{
             const near=!interior&&Math.hypot(position.current.x-entry.x,position.current.y-entry.y)<4.6;
             doorOpen+=(Number(near)-doorOpen)*.16;
             const glow=.12+doorOpen*.55,wing=13*(1-doorOpen);
@@ -2374,7 +2643,8 @@ export default function IsometricScene(props: Props) {
           }
         }
         for (const d of DISTRICTS) {
-          for (const [x, y, palm] of d.trees) tree(x, y, palm);
+          for (const [x, y, palm] of d.trees)
+            tree(x, y, palm, !palm && (d.id==="centre-ville"||d.id==="grand-theatre") && (x+y)%3===0);
           for (const [name, x, y] of d.labels) {
             const p = project({ x, y }, angle);
             const landmarkLabel = label(ground, name, p.x, p.y - 8, 12, "#706047");
@@ -2386,21 +2656,58 @@ export default function IsometricScene(props: Props) {
           districtLabel.alpha = 0.55;
           worldLabels.push(districtLabel);
         }
-        const details: Array<["produce"|"fish"|"planter"|"bollard"|"utility"|"cafe"|"poster"|"fabric"|"net"|"terrace"|"drum"|"garden"|"guard"|"laundry"|"shade"|"news"|"rope"|"flower",number,number,string?]> = [
+        const details: Array<[StreetDetailKind,number,number,string?]> = [
           // Centre-ville: civic planting, café furniture and clean street furniture.
-          ["planter",48,9],["planter",57,25],["cafe",50,10,"#bd6b4b"],["bollard",46,21,"#55715e"],["utility",68,27],["garden",41,18],["garden",66,18],["terrace",61,8,"#d68a57"],["shade",45,27,"#4f7d62"],["flower",63,28],["laundry",68,11],
+          ["planter",48,9],["planter",57,25],["cafe",50,10,"#bd6b4b"],["bollard",46,21,"#55715e"],["utility",68,27],["garden",41,18],["garden",66,18],["terrace",61,8,"#d68a57"],["shade",45,27,"#4f7d62"],["flower",63,28],["laundry",68,11],["ceramic",61,27],
           // Sandaga: dense, colourful goods spill onto the market edges.
-          ["produce",7,62],["produce",20,66],["produce",29,60],["utility",32,52],["bollard",10,48,"#d2a32c"],["poster",31,66,"#2d8a6e"],["fabric",15,60],["fabric",28,51],["fabric",6,55],["produce",17,55],["shade",11,64,"#d35945"],["laundry",29,68],["news",23,52,"#e1a72e"],["flower",4,67],
+          ["produce",7,62],["produce",20,66],["produce",29,60],["utility",32,52],["bollard",10,48,"#d2a32c"],["poster",31,66,"#2d8a6e"],["fabric",15,60],["fabric",28,51],["fabric",6,55],["produce",17,55],["shade",11,64,"#d35945"],["laundry",29,68],["news",23,52,"#e1a72e"],["flower",4,67],["mango-cart",12,60],["mango-cart",24,62],["tailor",27,53],
           // Plateau: restrained civic planters, security bollards and campaign posters.
           ["planter",49,54],["planter",65,53],["bollard",59,58,"#b99745"],["bollard",62,58,"#b99745"],["poster",68,51,"#386c58"],["utility",42,65],["guard",65,52,"#315645"],["guard",68,55,"#315645"],["garden",54,61],["news",47,62,"#3f6d72"],["shade",56,67,"#d5c39b"],["flower",69,63],
           // Almadies: terrace seating and palms along the ocean-facing streets.
-          ["cafe",16,16,"#3f8792"],["cafe",29,22,"#d06b4d"],["planter",22,28],["bollard",17,20,"#e6b332"],["terrace",8,20,"#db8a4d"],["terrace",26,9,"#4a98a4"],["garden",6,27],["flower",30,27],["shade",13,22,"#3d8993"],["laundry",6,31],
+          ["cafe",16,16,"#3f8792"],["cafe",29,22,"#d06b4d"],["planter",22,28],["bollard",17,20,"#e6b332"],["terrace",8,20,"#db8a4d"],["terrace",26,9,"#4a98a4"],["garden",6,27],["flower",30,27],["shade",13,22,"#3d8993"],["laundry",6,31],["ceramic",28,17],
           // Yoff: fish trays and working waterfront equipment.
           ["fish",88,9],["fish",96,24],["utility",83,29],["produce",78,20],["bollard",91,31,"#3b8191"],["net",86,18],["net",101,27],["fish",80,8],["rope",91,19],["rope",103,13],["laundry",77,31],["shade",98,31,"#418b91"],
           // Grand Théâtre: event posters and formal approach furniture.
-          ["poster",84,50,"#955b88"],["poster",102,56,"#b86486"],["planter",82,62],["planter",102,61],["bollard",94,57,"#8c6b9c"],["drum",88,58],["drum",100,48],["garden",96,63],["shade",78,55,"#8f557e"],["news",104,64,"#a05c83"],["flower",76,66],
+          ["poster",84,50,"#955b88"],["poster",102,56,"#b86486"],["planter",82,62],["planter",102,61],["bollard",94,57,"#8c6b9c"],["drum",88,58],["drum",100,48],["garden",96,63],["shade",78,55,"#8f557e"],["news",104,64,"#a05c83"],["flower",76,66],["event-lights",89,62],["event-lights",99,54],
         ];
         for(const [kind,x,y,color] of details) streetDetail(kind,x,y,color);
+        // Landscape pockets occupy unused block interiors, never entrances,
+        // circulation corridors, shoreline or future home lots. Static ground
+        // and a capped number of crowns keep the mobile scene economical.
+        const reserved = DISTRICTS.flatMap(d => [...d.places, d.home, ...d.props]);
+        const clearPocket = (x:number,y:number) => {
+          for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++) {
+            const nx=x+dx,ny=y+dy;
+            if(!canWalk(city,nx,ny)||isBeach(nx,ny)||city.road[ny*CITY_W+nx]) return false;
+          }
+          return !reserved.some(r=>x>=r.x-2&&x<r.x+r.w+2&&y>=r.y-2&&y<r.y+r.d+3);
+        };
+        for(const d of DISTRICTS) {
+          let planted = 0;
+          const coastal=d.id==="almadies"||d.id==="yoff";
+          for(let y=d.bounds.y+7;y<d.bounds.y+33;y+=4)
+            for(let x=d.bounds.x+3;x<d.bounds.x+33;x+=4) {
+              if(planted>=(coastal?3:7)||(x*11+y*7)%4===0||!clearPocket(x,y)||d.trees.some(([tx,ty])=>Math.hypot(tx-x,ty-y)<(coastal?6:4))) continue;
+              planted++;
+              const lawn=d.id==="yoff"?"#c8bc88":d.id==="sandaga"?"#baad7a":"#9da978";
+              floor(chunkAt(x,y),x-.5,y-.5,2,2,lawn);
+              tree(x+.5,y+.5,d.id==="almadies"||d.id==="yoff");
+              if(planted%3===0) streetDetail("flower",x+1,y+.8,"#cc8555");
+            }
+          // A second, sparse planting rhythm sits one tile behind the curb.
+          // This leaves the one-tile pavement free for pathfinding and people.
+          let avenueTrees = 0;
+          for(let y=d.bounds.y+4;y<d.bounds.y+33;y+=5)
+            for(let x=d.bounds.x+4;x<d.bounds.x+33;x+=5) {
+              if(avenueTrees>=(coastal?2:5)||(x*3+y*13)%3===0||!canWalk(city,x,y)||isBeach(x,y)||isSidewalk(city,x,y))continue;
+              if(![[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>isSidewalk(city,x+dx,y+dy)))continue;
+              if(reserved.some(r=>x>=r.x-1&&x<r.x+r.w+1&&y>=r.y-1&&y<r.y+r.d+2))continue;
+              if(d.trees.some(([tx,ty])=>Math.hypot(tx-x,ty-y)<(coastal?6:4)))continue;
+              avenueTrees++;
+              floor(chunkAt(x,y),x+.08,y+.08,.84,.84,d.id==="plateau"?"#aab598":"#a7b17e");
+              tree(x+.5,y+.5,d.id==="almadies"||d.id==="yoff"||d.id==="sandaga");
+            }
+        }
         // A small, capped traffic layer makes the connected city feel inhabited.
         // Cars use the same premium silhouettes as player-owned vehicles and
         // travel only on the seam boulevards, preserving all navigation tiles.
@@ -2626,6 +2933,7 @@ export default function IsometricScene(props: Props) {
       if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7)
         dragged = true;
       if (dragged) {
+        manualCamera = true;
         follow = false;
         pan.x += e.clientX - previous.x;
         pan.y += e.clientY - previous.y;
@@ -2812,10 +3120,7 @@ export default function IsometricScene(props: Props) {
     };
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      targetZoom = Math.max(
-        0.72,
-        Math.min(2, targetZoom - e.deltaY * 0.001),
-      );
+      targetZoom = wheelZoom(targetZoom, e.deltaY, e.deltaMode);
     };
     let playerActor: CharacterRig | null = null;
     const peerActors: Container[] = [];
@@ -2831,6 +3136,37 @@ export default function IsometricScene(props: Props) {
           autoDensity: true,
           preference: "webgl",
         });
+        await Promise.all(Object.entries(landmarkArt).flatMap(([id, art]) =>
+          ([0, 1, 2, 3] as const).flatMap((view) => {
+            const file = view === 0 ? art.file : art.views?.[view]?.file;
+            if (!file) return [];
+            return [(async () => {
+              try {
+                (landmarkTextures[id] ??= {})[view] = await Assets.load(`/art/${file}`);
+              } catch { /* The base art or procedural shell remains available. */ }
+            })()];
+          }),
+        ));
+        await Promise.all((Object.entries(districtArt) as [NeighborhoodId, LandmarkArt][]).flatMap(([id,art])=>
+          ([0,1,2,3] as const).flatMap((view)=>{
+            const file=view===0?art.file:art.views?.[view]?.file;
+            if(!file) return [];
+            return [(async()=>{
+              try { (districtTextures[id]??={})[view]=await Assets.load(`/art/${file}`); }
+              catch { /* Base art or the procedural building remains available. */ }
+            })()];
+          }),
+        ));
+        await Promise.all((Object.entries(secondaryArt) as [NeighborhoodId, LandmarkArt][]).flatMap(([id,art])=>
+          ([0,1,2,3] as const).flatMap((view)=>{
+            const file=view===0?art.file:art.views?.[view]?.file;
+            if(!file) return [];
+            return [(async()=>{
+              try { (secondaryTextures[id]??={})[view]=await Assets.load(`/art/${file}`); }
+              catch { /* Procedural building remains available if artwork is absent. */ }
+            })()];
+          }),
+        ));
         if (disposed) {
           app.destroy(true, { children: true });
           return;
@@ -2908,6 +3244,7 @@ export default function IsometricScene(props: Props) {
           }
           if (focus !== state.focus) {
             focus = state.focus;
+            manualCamera = false;
             follow = true;
             pan.x = pan.y = 0;
             const p = project(position.current, angle);
@@ -3217,7 +3554,8 @@ export default function IsometricScene(props: Props) {
               dx = t.x - p.x,
               dy = t.y - p.y,
               d = Math.hypot(dx, dy),
-              step = dt * WALK_SPEED;
+              desiredSpeed = path.length === 1 ? Math.min(WALK_SPEED, Math.max(.65, Math.sqrt(2 * 12 * d))) : WALK_SPEED,
+              step = dt * (walkingSpeed += (desiredSpeed - walkingSpeed) * damping(12, dt));
             facing = { x: dx, y: dy };
             if (d <= step) {
               position.current = { ...t };
@@ -3262,11 +3600,12 @@ export default function IsometricScene(props: Props) {
                 y: p.y + (dy / d) * step,
               };
           }
+          if (!walking) walkingSpeed = 0;
           const p = project(position.current, angle);
           const socialPeer = state.socialPeerId
             ? state.peers.find((peer) => peer.id === state.socialPeerId) ?? null
             : null;
-          if (follow) {
+          if (follow && !manualCamera) {
             // Keep both people comfortably framed without overriding the
             // zoom level chosen by the player.
             const peerPoint = socialPeer
@@ -3280,13 +3619,14 @@ export default function IsometricScene(props: Props) {
               : stopPoint
                 ? {x:(p.x+stopPoint.x)/2,y:(p.y+stopPoint.y)/2-16}
               : p;
-            camera.x += (cameraTarget.x - camera.x) * Math.min(1, dt * 7);
-            camera.y += (cameraTarget.y - camera.y) * Math.min(1, dt * 7);
+            const blend = damping(peerPoint ? 4.6 : 7, dt);
+            camera.x += (cameraTarget.x - camera.x) * blend;
+            camera.y += (cameraTarget.y - camera.y) * blend;
             pan.x = pan.y = 0;
           }
           // Ease between framing states rather than snapping. This keeps
           // wheel, pinch and button zoom equally responsive and physical.
-          zoom += (targetZoom - zoom) * Math.min(1, dt * 12);
+          zoom += (targetZoom - zoom) * damping(12, dt);
           world.scale.set(zoom);
           // At navigation zoom, remove the cloud of labels and let the map
           // read through silhouettes. Names return at playable street zoom.
@@ -3442,6 +3782,7 @@ export default function IsometricScene(props: Props) {
             const b = building.getLocalBounds();
             const obscures =
               building.zIndex > p.y &&
+              p.y < (buildingFrontY.get(building) ?? Infinity) - 8 &&
               p.x > b.minX &&
               p.x < b.maxX &&
               p.y - 30 > b.minY &&
