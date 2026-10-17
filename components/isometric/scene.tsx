@@ -1385,6 +1385,7 @@ export default function IsometricScene(props: Props) {
             objects.addChild(c);
             buildings.push(c);
             building(c, prop, prop.h ?? 110, color, "glass");
+            c.cacheAsTexture({ resolution: 1, antialias: true });
           }
         }
         for (const place of places()) {
@@ -1399,6 +1400,7 @@ export default function IsometricScene(props: Props) {
           buildings.push(c);
           building(c, place, h, place.color,place.architecture);
           cityShopSign(c,place.name,p.x,p.y-h+(place.kind==='home'?-24:28),place.color);
+          c.cacheAsTexture({ resolution: 1, antialias: true });
           c.eventMode = "static";
           c.cursor = "pointer";
           c.on("pointertap", () => goTo(place));
@@ -1832,14 +1834,19 @@ export default function IsometricScene(props: Props) {
       zoom = Math.max(0.4, Math.min(2, zoom - e.deltaY * 0.001));
     };
     let playerActor: CharacterRig | null = null;
-    const peerActors: Container[] = [];
+    const peerActors = new Map<string, { rig: CharacterRig; peer: OnlinePlayer }>();
+    const syncVisibility = () => {
+      if (!ready || disposed) return;
+      if (document.hidden) app.stop();
+      else { lightClock = 1; app.start(); }
+    };
     (async () => {
       try {
         await app.init({
           resizeTo: el,
           background: "#ead8b8",
           antialias: true,
-          resolution: Math.min(devicePixelRatio, 2),
+          resolution: Math.min(devicePixelRatio, 1.5),
           autoDensity: true,
           preference: "webgl",
         });
@@ -1856,18 +1863,20 @@ export default function IsometricScene(props: Props) {
         el.addEventListener("pointercancel", pointerUp);
         el.addEventListener("wheel", wheel, { passive: false });
         let oldInventory = "";
-        app.ticker.maxFPS = 60;
+        let inventory = "", sceneInputs: unknown[] = [];
+        app.ticker.maxFPS = matchMedia("(pointer: coarse)").matches ? 30 : 45;
         app.ticker.add((ticker) => {
           const state = current.current,
             dt = Math.min(ticker.deltaMS / 1000, 0.05);
           phase += dt;
-          const inventory =
-            state.player.inventory.join(",") +
-            JSON.stringify(state.layout) +
-            JSON.stringify(state.player.homeLights) +
-            state.player.home +
-            dayPhase(currentHour()) +
-            state.activeFurniture;
+          const day = dayPhase(currentHour());
+          if (state.player.inventory !== sceneInputs[0] || state.layout !== sceneInputs[1] ||
+              state.player.homeLights !== sceneInputs[2] || state.player.home !== sceneInputs[3] ||
+              day !== sceneInputs[4] || state.activeFurniture !== sceneInputs[5]) {
+            sceneInputs = [state.player.inventory, state.layout, state.player.homeLights, state.player.home, day, state.activeFurniture];
+            inventory = state.player.inventory.join(",") + JSON.stringify(state.layout) +
+              JSON.stringify(state.player.homeLights) + state.player.home + day + state.activeFurniture;
+          }
           if (state.editing !== previousEditing) {
             path = [];
             pending = null;
@@ -1914,7 +1923,7 @@ export default function IsometricScene(props: Props) {
             angle = state.angle;
             oldInventory = inventory;
             playerActor = null;
-            peerActors.length = 0;
+            peerActors.clear();
             rebuild();
             focus = -1;
           }
@@ -2357,8 +2366,8 @@ export default function IsometricScene(props: Props) {
           }
           // Avatar geometry updates at 20 Hz; static city geometry is retained.
           report += dt;
-          if (report > 0.05) {
-            report = 0;
+          if (report >= 0.05) {
+            report %= 0.05;
             if (!playerActor) {
               playerActor = new CharacterRig(interior ? 1 : CITY_CHARACTER_SCALE);
               playerActor.tint = worldColor;
@@ -2465,7 +2474,7 @@ export default function IsometricScene(props: Props) {
                 waving ? "wave" : "none",
               );
             }
-            peerActors.splice(0).forEach((p) => p.destroy({ children: true }));
+            const present = new Set<string>();
             if (!interior || shopInterior)
               for (const peer of state.peers) {
                 if (
@@ -2475,9 +2484,31 @@ export default function IsometricScene(props: Props) {
                   peer.position_z < CITY_H
                 )
                   {
-                    const actor = person(
-                      { x: peer.position_x, y: peer.position_z },
-                      {
+                    present.add(peer.id);
+                    const point = { x: peer.position_x, y: peer.position_z };
+                    const screen = project(point, angle);
+                    let record = peerActors.get(peer.id);
+                    if (!onScreen(screen.x, screen.y, 120)) {
+                      if (record) record.rig.visible = false;
+                      continue;
+                    }
+                    if (!record) {
+                      const rig = new CharacterRig(interior ? 1 : CITY_CHARACTER_SCALE);
+                      rig.tint = worldColor;
+                      rig.eventMode = "static";
+                      rig.cursor = "pointer";
+                      rig.on("pointertap", event => {
+                        event.stopPropagation();
+                        const live = peerActors.get(peer.id)?.peer;
+                        if (live) goPeer(live);
+                      });
+                      objects.addChild(rig);
+                      record = { rig, peer };
+                      peerActors.set(peer.id, record);
+                    }
+                    record.peer = peer;
+                    record.rig.visible = true;
+                    record.rig.update(point, angle, {
                         skinTone: peer.skin_tone,
                         hairStyle: peer.hair_style,
                         hairColor: peer.hair_color,
@@ -2485,21 +2516,16 @@ export default function IsometricScene(props: Props) {
                         height: peer.height,
                         outfit: peer.outfit,
                         outfitColor: peer.outfit_color,
-                      },
-                      peer.username,
-                      false,
-                    );
-                    actor.eventMode = "static";
-                    actor.cursor = "pointer";
-                    actor.on("pointertap", (event) => {
-                      event.stopPropagation();
-                      goPeer(peer);
-                    });
-                    peerActors.push(actor);
+                      }, peer.username, phase, "idle");
                   }
               }
+            for (const [id, record] of peerActors) if (!present.has(id)) {
+              record.rig.destroy({ children: true }); peerActors.delete(id);
+            }
           }
         });
+        document.addEventListener("visibilitychange", syncVisibility);
+        syncVisibility();
       } catch (e) {
         if (!disposed)
           setError(
@@ -2517,6 +2543,7 @@ export default function IsometricScene(props: Props) {
       el.removeEventListener("pointerup", pointerUp);
       el.removeEventListener("pointercancel", pointerUp);
       el.removeEventListener("wheel", wheel);
+      document.removeEventListener("visibilitychange", syncVisibility);
       if (ready) app.destroy(true, { children: true });
     };
   }, []);
