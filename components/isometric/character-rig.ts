@@ -1,5 +1,6 @@
 import { Container, Graphics, Text } from "pixi.js";
 import { characterBody } from "@/lib/character-body";
+import { boubouHeadwrap } from "@/lib/boubou-body";
 import { characterFace } from "@/lib/character-face";
 import { characterDirection } from "@/lib/character-direction";
 import { characterRearHead } from "@/lib/character-rear-head";
@@ -124,7 +125,7 @@ export class CharacterRig extends Container {
     const blink = sleeping || Math.sin(time * 0.7) > 0.995;
     // Heads move with their parent; only changing features need new paths.
     // Long hair retains its original animated strand geometry.
-    const headKey = [back, side, sign, rearTurn, skin, hair, style, accessory, facialHair, appearance.eyeShape, blink,
+    const headKey = [back, side, sign, rearTurn, skin, hair, style, accessory, facialHair, appearance.eyeShape, outfit, blink,
       style === 'braids' || style === 'dreads' ? time : 0].join('|');
     const redrawHead = this.headKey !== headKey;
     this.headKey = headKey;
@@ -197,12 +198,12 @@ export class CharacterRig extends Container {
     const handX = ax(60 + sign * 7), handY = ay(100 - sip * 42);
     // Idle breathing uses transforms, so settled bodies can keep their paths.
     const bodyKey = pose === 'idle' && this.walkingBlend < .001 && seat < .001 && gestureAmount < .001
-      ? [skin, shirt, outfit, accessory, back, sign, build].join('|') : '';
+      ? [skin, shirt, outfit, accessory, back, side, sign, build].join('|') : '';
     const redrawBody = !bodyKey || bodyKey !== this.bodyKey;
     this.bodyKey = bodyKey;
     if (redrawBody) {
     g.clear();
-    for (const shape of characterBody({skin, cloth: shirt, outfit, back, stride: stride / S, seat, facing: sign, eating, sip, build, action, actionPhase:time*5, gesture: gestureAmount > 0.01 ? (waving ? "wave" : "phone") : "none", gestureAmount, wavePhase: this.wavePhase})) {
+    for (const shape of characterBody({skin, cloth: shirt, outfit, back, side, stride: stride / S, seat, facing: sign, eating, sip, build, action, actionPhase:time*5, gesture: gestureAmount > 0.01 ? (waving ? "wave" : "phone") : "none", gestureAmount, wavePhase: this.wavePhase})) {
       for (const c of shape.commands) {
         if (c[0] === "M") g.moveTo(ax(c[1]), ay(c[2]));
         else if (c[0] === "L") g.lineTo(ax(c[1]), ay(c[2]));
@@ -338,6 +339,16 @@ export class CharacterRig extends Container {
         .closePath()
         .fill("#2a1810");
       if (side && !back) g.roundRect(sign > 0 ? 6 : -20, ay(22), 14, 3, 1.5).fill("#2a1810");
+    }
+    for (const shape of boubouHeadwrap(outfit, side, back, sign)) {
+      for (const c of shape.commands) {
+        if (c[0] === 'M') g.moveTo(ax(c[1]), ay(c[2]));
+        else if (c[0] === 'L') g.lineTo(ax(c[1]), ay(c[2]));
+        else if (c[0] === 'Q') g.quadraticCurveTo(ax(c[1]), ay(c[2]), ax(c[3]), ay(c[4]));
+        else g.closePath();
+      }
+      if (shape.fill !== 'none') g.fill({color:shape.fill, alpha:shape.alpha});
+      if (shape.stroke !== 'none') g.stroke({color:shape.stroke, width:shape.width*S, alpha:shape.alpha, cap:'round', join:'round'});
     }
     }
     g=this.actionInk;

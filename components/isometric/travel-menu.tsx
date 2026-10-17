@@ -16,7 +16,7 @@ import {
   type RideKind,
   type RidePlan,
 } from "@/lib/isometric-world";
-import type { Vehicle } from "@/lib/garage";
+import { fuelUsed, type Vehicle } from "@/lib/garage";
 import { activitiesAt } from "@/lib/city-activities";
 
 export type Trip = {
@@ -30,9 +30,9 @@ export type Trip = {
 const SPEED = RIDE_SPEED;
 // Rough door-to-door time in seconds, for comparing options.
 const seconds = (tiles: number, speed: number) => Math.max(1, Math.round(tiles / speed));
-const tripTime = (p: RidePlan, walkingMultiplier: number) =>
+const tripTime = (p: RidePlan, walkingMultiplier: number, car?: Vehicle) =>
   seconds(p.walk.length + p.finish.length, WALK_SPEED * walkingMultiplier) +
-  seconds(p.route.length, SPEED[p.kind]) +
+  seconds(p.route.length, p.kind === 'car' && car ? car.speed : SPEED[p.kind]) +
   (p.kind === "car" ? 0 : 3);
 
 export function TravelMenu({
@@ -170,7 +170,7 @@ export function TravelMenu({
             </button>
             {ownsCar && activeCar ? (
               <button
-                disabled={busy || !car || fuel <= 0 || condition <= 0}
+                disabled={busy || !car || fuel < fuelUsed(car?.route.length ?? 0, activeCar) || condition <= 0}
                 onClick={() => car && onRide(car, trip)}
                 className={option}
               >
@@ -180,7 +180,7 @@ export function TravelMenu({
                 </span>
                 <span className="text-right text-sm">
                   Gratuit
-                  {car && <small className="block text-white/60">~{tripTime(car, walkingMultiplier)} s</small>}
+                  {car && <small className="block text-white/60">~{tripTime(car, walkingMultiplier, activeCar)} s · {fuelUsed(car.route.length, activeCar)} % carburant</small>}
                 </span>
               </button>
             ) : (

@@ -4,7 +4,8 @@ import { businessInterior, type BusinessId, type InteriorFixture } from '@/lib/b
 import type { VenueConfig } from '@/lib/venues';
 import { businessIdentity } from '@/lib/business-identity';
 import { drawBusinessSymbol } from './business-landmarks';
-import { VEHICLES } from '@/lib/garage';
+import { vehicle } from '@/lib/garage';
+import { drawCar } from './vehicle-rig';
 
 type Tools = {
   box: (parent:Container,x:number,y:number,w:number,d:number,h:number,colors:string[],base?:number)=>void;
@@ -102,7 +103,7 @@ export function renderBusinessInterior(ground:Container, objects:Container, conf
     const c=new Container(); objects.addChild(c);
     c.zIndex=project({x:f.x+f.w/2,y:f.y+f.d/2},angle).y;
     const {x,y,w:fw,d:fd}=f;
-    const model=f.id ? VEHICLES.find(v=>v.id===f.id) : undefined;
+    const model=f.kind==='car' ? vehicle(f.id) : undefined;
     const color=f.color??(model ? tools.vehicleColors?.[model.id]??model.color : index%2?room.trim:room.accent);
     const b=(dx:number,dy:number,width:number,depth:number,height:number,col=color,base=0)=>slab(c,x+dx,y+dy,width,depth,height,col,base);
     const g=new Graphics();
@@ -216,9 +217,7 @@ export function renderBusinessInterior(ground:Container, objects:Container, conf
       }
       case 'bed':b(0,0,fw,fd,18,room.trim);b(.08,.12,fw-.16,fd-.2,30,'#efe3cc',18);b(.1,1,fw-.2,fd-1.2,33,color,30);b(.15,.2,fw-.3,.65,36,'#fff1dd',30);break;
       case 'car':
-        for(const dx of [.15,fw-.5])for(const dy of [.1,fd-.4])b(dx,dy,.35,.32,19,'#273843');
-        b(0,0,fw,fd,35,color,12);b(.4,.12,fw-.8,fd-.24,59,'#84aab8',35);
-        b(.5,.16,fw-1,fd-.32,61,color,58); b(.1,.1,.2,fd-.2,29,'#f9d99a',23);break;
+        drawCar(g,model!,model!.color,{x:x+fw/2,y:y+fd/2},{x:1,y:0},angle);break;
       case 'basin':
         b(0,0,fw,fd,34,room.trim);b(.15,.15,fw-.3,fd-.3,41,'#e6edf0',34);
         dot(fw/2,fd/2,42,fw*10,fd*7,'#456b83');b(fw/2,fd-.25,.12,.12,58,'#a7c9cc',41);break;

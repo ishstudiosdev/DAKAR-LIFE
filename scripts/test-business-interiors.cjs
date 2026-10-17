@@ -10,7 +10,7 @@ class ColorMatrixFilter {
   constructor(options){assert.equal(options.clipToViewport,false,'room material bake must preserve pixels beyond a phone viewport');}
   contrast(){} saturate(){} destroy(){}
 }
-for(const name of ['poly','roundRect','rect','ellipse','circle','moveTo','lineTo','quadraticCurveTo','closePath','fill','stroke'])Graphics.prototype[name]=function(...args){
+for(const name of ['clear','poly','roundRect','rect','ellipse','circle','moveTo','lineTo','quadraticCurveTo','closePath','fill','stroke'])Graphics.prototype[name]=function(...args){
   for(const v of args.flat(Infinity))if(typeof v==='number')assert.ok(Number.isFinite(v),`${name}: finite geometry`);
   this.ops.push([name,args]);if(name==='fill'||name==='stroke')this.context.instructions.push(name);return this;
 };

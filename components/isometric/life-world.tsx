@@ -83,8 +83,8 @@ import {
   refuelPrice,
   repairPrice,
   vehicle,
-  vehicleQuote,
 } from "@/lib/garage";
+import { validRoadRide } from "@/lib/vehicle-motion";
 const Scene = dynamic(() => import("./scene"), {
   ssr: false,
   loading: () => (
@@ -244,9 +244,9 @@ export function LifeWorld() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hoodName, inside, shop]);
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 250);
+    const id = setInterval(() => { if(!document.hidden)setNow(Date.now()); }, activity ? 250 : 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [!!activity]);
   useEffect(() => {
     if (activity && activity.effect !== "city" && activity.effect !== "work" && activity.effect !== "style" && !activity.gains) {
       const effect = activity.effect,
@@ -478,10 +478,11 @@ export function LifeWorld() {
   };
   const takeRide = (plan: RidePlan, trip: Trip) => {
     if (actionLock.current || draft !== null || rideStage) return;
+    if(!validRoadRide(city,plan)){notify("Aucune route sûre pour ce trajet.");return;}
     if (plan.kind === "car" && !ownsCar) return;
     if (plan.kind === "car" && activeCar) {
       const fuel = player.vehicleFuel?.[activeCar.id] ?? 100;
-      const used = fuelUsed(plan.route.length);
+      const used = fuelUsed(plan.route.length, activeCar);
       if (fuel < used) {
         notify("Pas assez de carburant. Passe au Garage Mamadou.");
         return;
@@ -502,7 +503,7 @@ export function LifeWorld() {
     leaveBuilding();
     setRideStage({ stage: "walk", kind: plan.kind, label: trip.label });
     requestAnimationFrame(() =>
-      setRide({ ...plan, id: Date.now(), place: trip.place }),
+      setRide({ ...plan, vehicleId: plan.kind === "car" ? activeCar?.id : undefined, id: Date.now(), place: trip.place }),
     );
   };
   const navigate = (p: Place) =>
@@ -512,7 +513,7 @@ export function LifeWorld() {
     const trip={key:p.id,label:p.name,sub:p.role,target:entrance(p),place:p};
     if(clickTravel==='car'&&ownsCar&&activeCar) {
       const plan=planRide(city,tripOrigin(),'car',trip.target);
-      if(plan&&(player.vehicleCondition?.[activeCar.id]??activeCar.condition)>0&&(player.vehicleFuel?.[activeCar.id]??100)>=fuelUsed(plan.route.length)) {takeRide(plan,trip);return;}
+      if(plan&&(player.vehicleCondition?.[activeCar.id]??activeCar.condition)>0&&(player.vehicleFuel?.[activeCar.id]??100)>=fuelUsed(plan.route.length,activeCar)) {takeRide(plan,trip);return;}
       notify('Ce trajet se termine à pied.');
     }
     walkTo(trip);
@@ -1016,20 +1017,13 @@ export function LifeWorld() {
                   fuel={player.vehicleFuel ?? {}}
                   condition={player.vehicleCondition ?? {}}
                   initialSelection={shopSelection}
-                  busy={!!activity}
-                  onBuy={(id, color) => {
-                    const current = latest.current.player;
-                    const quote = vehicleQuote(id, color, current.inventory, current.balance);
-                    if (!quote.ok) { notify(quote.reason); return; }
-                    if (quote.owned) return;
-                    if (buy(id, quote.cost, {
-                      activeVehicle: id,
-                      vehicleColors: { ...current.vehicleColors, [id]: color },
-                      vehicleFuel: { ...current.vehicleFuel, [id]: 100 },
-                      vehicleCondition: { ...current.vehicleCondition, [id]: quote.item.condition },
-                    })) notify(`${quote.item.name} est maintenant dans ton garage.`);
-                  }}
+                  busy={!!activity || game.clothingBusy}
+                  pendingId={player.pendingVehicle?.id}
+                  serials={player.vehicleSerials}
+                  onBuy={async (id) => { await game.purchaseLimitedVehicle(id); }}
                   onSelect={(id, color) => {
+                    if (!latest.current.player.inventory.includes(id)) return;
+                    color = vehicle(id).color;
                     update((current) => ({ activeVehicle: id, vehicleColors: { ...current.vehicleColors, [id]: color } }));
                     notify(`${vehicle(id).name} est prête pour la route.`);
                   }}
@@ -1090,11 +1084,21 @@ export function LifeWorld() {
                 appearance={appearance}
                 inventory={player.inventory}
                 balance={player.balance}
+                busy={game.clothingBusy}
+                pendingId={player.pendingClothing?.id}
+                serials={player.clothingSerials}
                 seller={place.seller || "Awa"}
                 onLeave={() => setPlace(null)}
-                onEquip={(id) => {
+                onEquip={async (id) => {
                   const current = latest.current.player;
                   const quote = clothingQuote(id, current.inventory, current.balance);
+                  if (id.startsWith("boubou-")) {
+                    const owned = current.inventory.includes(id);
+                    if (await game.purchaseLimitedClothing(id)) {
+                      if (!owned) emit({type: "bought-outfit"});
+                    }
+                    return;
+                  }
                   if (!quote.ok) { notify(quote.reason); return; }
                   const look = { outfit: quote.item.outfit, outfitColor: quote.item.outfitColor };
                   if (quote.owned) {

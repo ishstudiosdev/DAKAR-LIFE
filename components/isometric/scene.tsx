@@ -55,6 +55,10 @@ import { HOME_OBJECTS, homeObject, type HomeObject } from "@/lib/home-objects";
 import { SHOP_DISPLAYS } from "@/lib/furniture-shop";
 import {CAFE_FIXTURES} from '@/lib/cafe-teranga';
 import { vehicle, type Vehicle } from "@/lib/garage";
+import { advanceRoadVehicle } from '@/lib/vehicle-motion';
+import { drawCar } from './vehicle-rig';
+import { STREET_CAR_SCALE } from '@/lib/vehicle-mesh';
+import { drawVehicleEffects, type CarTrailPoint } from './vehicle-effects';
 import {createTraffic,advanceTraffic} from '@/lib/city-traffic';
 import {businessIdentity} from '@/lib/business-identity';
 import {drawBusinessSymbol} from './business-landmarks';
@@ -214,6 +218,8 @@ export default function IsometricScene(props: Props) {
       heading: Point;
       route: Point[];
       g: Graphics | null;
+      effects: Graphics | null;
+      trail: CarTrailPoint[];
       stopEngine: (() => void) | null;
       fade: number;
     } | null = null;
@@ -386,6 +392,15 @@ export default function IsometricScene(props: Props) {
      */
     const vehicleDrawings = new WeakMap<Graphics, string>();
     function drawVehicle(g: Graphics, kind: RidePlan["kind"], p: Point, heading: Point, model?:Vehicle) {
+      if (kind === 'car') {
+        const spec = model ?? vehicle(current.current.player.activeVehicle);
+        const changed = drawCar(g, spec, spec.color, {x:0,y:0}, heading, angle);
+        g.scale.set(STREET_CAR_SCALE);
+        if (changed) g.cacheAsTexture({resolution:1,antialias:true});
+        const screen = project({x:p.x+.5,y:p.y+.5},angle);
+        g.position.set(screen.x,screen.y); g.zIndex=screen.y+4;
+        return;
+      }
       const alongX = Math.abs(heading.x) >= Math.abs(heading.y);
       const active = model ?? vehicle(current.current.player.activeVehicle);
       const paint = model ? model.color : current.current.player.vehicleColors?.[active.id] ?? active.color;
@@ -566,7 +581,7 @@ export default function IsometricScene(props: Props) {
       cullables.length = 0;
       pinned.clear();
       for (const r of residents) r.rig = null;
-      if (ride) ride.g = null;
+      if (ride) { ride.g = null; ride.effects = null; }
       shopViews.length = 0;
       exitViews.length = 0;
       furniture.length = 0;
@@ -1796,6 +1811,9 @@ export default function IsometricScene(props: Props) {
           // ─── Rides: walk to the curb, the vehicle drives in, ride, walk on.
           if (state.ride && state.ride.id !== rideId && !interior) {
             rideId = state.ride.id;
+            ride?.stopEngine?.();
+            if(ride?.g){releaseCaches(ride.g);ride.g.destroy();}
+            ride?.effects?.destroy();
             const plan = state.ride;
             path = [...plan.walk];
             pending = pendingHome = pendingShop = null;
@@ -1811,6 +1829,8 @@ export default function IsometricScene(props: Props) {
               heading: { x: 1, y: 0 },
               route: [],
               g: null,
+              effects: null,
+              trail: [],
               stopEngine: null,
               fade: 1,
             };
@@ -1832,22 +1852,18 @@ export default function IsometricScene(props: Props) {
                 ride.g.tint = worldColor;
                 objects.addChild(ride.g);
               }
-              const speed = RIDE_SPEED[ride.plan.kind];
+              const carSpec = vehicle(ride.plan.vehicleId);
+              const speed = ride.plan.kind === 'car' ? carSpec.speed : RIDE_SPEED[ride.plan.kind];
+              for(let i=ride.trail.length-1;i>=0;i--)if((ride.trail[i].life-=dt)<=0)ride.trail.splice(i,1);
               if (ride.route.length) {
-                const t = ride.route[0],
-                  dx = t.x - ride.car.x,
-                  dy = t.y - ride.car.y,
-                  d = Math.hypot(dx, dy),
-                  step = dt * speed;
-                if (d > 0.01) ride.heading = { x: dx, y: dy };
-                if (d <= step) {
-                  ride.car = { ...t };
-                  ride.route.shift();
-                } else
-                  ride.car = {
-                    x: ride.car.x + (dx / d) * step,
-                    y: ride.car.y + (dy / d) * step,
-                  };
+                const step = advanceRoadVehicle(city, ride.car, ride.route, dt, speed);
+                ride.car=step.point;
+                if(step.heading)ride.heading=step.heading;
+                if(step.blocked){ride.route=[];ride.stopEngine?.();ride.stopEngine=null;ride.stage='leave';ride.fade=0;state.onRideStage('done');}
+                if(ride.plan.kind==='car'&&carSpec.topTier&&!reducedMotion){
+                  for(const p of step.traversed)ride.trail.push({...p,life:.25+(carSpec.effectLevel??0)*.1});
+                  if(ride.trail.length>96)ride.trail.splice(0,ride.trail.length-96);
+                }
               } else if (ride.stage === "arrive") {
                 if (ride.plan.kind !== "car") honk();
                 ride.stage = "aboard";
@@ -1875,9 +1891,16 @@ export default function IsometricScene(props: Props) {
                 if (!ride.route.length) ride.fade -= dt * 2;
                 ride.g.alpha = Math.max(0, ride.fade);
               }
-              drawVehicle(ride.g, ride.plan.kind, ride.car, ride.heading);
+              if(ride.plan.kind==='car'&&carSpec.topTier&&!reducedMotion){
+                if(!ride.effects){ride.effects=new Graphics();objects.addChild(ride.effects);}
+                drawVehicleEffects(ride.effects,carSpec,ride.trail,angle,reducedMotion);
+                ride.effects.alpha=Math.max(0,ride.fade);
+              }
+              drawVehicle(ride.g, ride.plan.kind, ride.car, ride.heading,carSpec);
               if (ride.stage === "leave" && ride.fade <= 0) {
+                releaseCaches(ride.g);
                 ride.g.destroy();
+                ride.effects?.destroy();
                 ride = null;
               }
             }
@@ -2182,9 +2205,9 @@ export default function IsometricScene(props: Props) {
               c.minX < view.maxX &&
               c.maxY > view.minY &&
               c.minY < view.maxY;
-          for (const building of buildings) {
+          if(interior)for (const b of occluders) {
+            const building=b.view;
             if (!building.visible) continue;
-            const b = building.getLocalBounds();
             const obscures =
               building.zIndex > p.y &&
               p.x > b.minX &&

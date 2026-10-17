@@ -14,7 +14,8 @@ export function createTraffic(city:CityMap):TrafficCar[] {
     loop.pop();
     for(let j=0;j<2;j++) {
       const start=Math.floor(loop.length*j/2),position={...loop[start]},next=loop[(start+1)%loop.length];
-      cars.push({position,heading:{x:next.x-position.x,y:next.y-position.y},route:loop,cursor:(start+1)%loop.length,speed:2.7+(cars.length%3)*.35,model:VEHICLES[cars.length%VEHICLES.length],wait:0});
+      const models=VEHICLES.filter(car=>car.colorKey==='light-blue');
+      cars.push({position,heading:{x:next.x-position.x,y:next.y-position.y},route:loop,cursor:(start+1)%loop.length,speed:2.7+(cars.length%3)*.35,model:models[cars.length%models.length],wait:0});
     }
   }
   return cars;

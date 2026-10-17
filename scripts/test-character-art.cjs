@@ -121,6 +121,27 @@ assert.equal(actionPresentation('relax',undefined,'iso-sofa').pose,'sit');
 assert.equal(actionPresentation('eat','cafe','cafe-table-1').pose,'dine');
 console.log(`Passed: all 40 missions have sound/pose profiles; ${actionPoses.length} animated actions and scaled silhouettes at four camera angles.`);
 
+const {BOUBOUS}=load('lib/boubou-catalog.ts');
+for(const item of BOUBOUS)for(let angle=0;angle<4;angle++)for(const pose of ['idle','walk',...actionPoses]) {
+  const rig=new CharacterRig();
+  rig.update({x:0,y:0},angle,{outfit:item.id,hairStyle:'short'},'',.1,pose);
+  const first=JSON.stringify(rig.ink.operations);
+  rig.update({x:0,y:0},angle,{outfit:item.id,hairStyle:'short'},'',.4,pose);
+  if(['eat','dine','train','type','fish','wash'].includes(pose))assert.notEqual(JSON.stringify(rig.ink.operations),first,`${item.id}: ${pose} hands animate`);
+}
+const idle=new CharacterRig(),beforeIdle=calls;
+idle.update({x:0,y:0},0,{hairStyle:'afro'},'Idle',.1,'idle');
+const initialCost=calls-beforeIdle,head=idle.headInk.operations,body=idle.ink.operations,shadow=idle.shadow.operations,beforeReuse=calls;
+idle.update({x:0,y:0},0,{hairStyle:'afro'},'Idle',.2,'idle');
+const reuseCost=calls-beforeReuse;
+assert.equal(idle.headInk.operations,head,'unchanged face/hair keeps its paths');
+assert.equal(idle.ink.operations,body,'idle breathing reuses body paths');
+assert.equal(idle.shadow.operations,shadow,'unchanged shadow keeps its paths');
+assert.ok(calls-beforeReuse<initialCost*.1,'idle redraw work falls by more than 90 percent');
+idle.update({x:0,y:0},0,{hairStyle:'afro',outfit:'boubou-ndar-signature'},'Idle',.3,'idle');
+assert.notEqual(idle.headInk.operations,head,'equipping moussor invalidates the head cache');
+console.log(`Passed: all 18 boubou editions keep action poses at four camera angles; idle geometry calls ${initialCost} -> ${reuseCost}.`);
+
 // Optional visual QA: export the rig's actual drawing commands as SVG,
 // then rasterize them without needing a browser or a GPU.
 if (process.argv.includes('--preview')) {

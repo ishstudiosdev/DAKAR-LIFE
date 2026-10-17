@@ -1,6 +1,7 @@
 async(page)=>{
   const errors=[],results=[];page.on('pageerror',e=>errors.push(e.message));
   await page.context().addInitScript(()=>{
+    if(location.protocol!=='http:'&&location.protocol!=='https:')return;
     const NativeDate=Date,offset=NativeDate.parse('2026-10-17T18:00:00Z')-NativeDate.now();
     function GameDate(...args){if(!new.target)return new NativeDate(NativeDate.now()+offset).toString();return args.length?new NativeDate(...args):new NativeDate(NativeDate.now()+offset);}
     Object.setPrototypeOf(GameDate,NativeDate);GameDate.prototype=NativeDate.prototype;GameDate.now=()=>NativeDate.now()+offset;window.Date=GameDate;
@@ -36,7 +37,7 @@ async(page)=>{
   await page.getByRole('button',{name:'Mode de déplacement : marche',exact:true}).click();await page.waitForTimeout(700);
   await page.mouse.click(203,400);
   await page.getByRole('button',{name:'Parler à Rama',exact:true}).waitFor({timeout:90000});
-  if((await save()).vehicleFuel['car-504']>=100)throw Error('Building selection did not drive');
+  if(!((await save()).vehicleFuel['car-edition-sunu-light-blue']<100))throw Error('Building selection did not drive');
   await page.screenshot({path:'output/playwright/city-life-drive-arrival.png'});
   results.push({directWalkEntry:true,directDriveEntry:true,hover:true,purchaseSound:true,seatedEating:true});
   for(const [id,hood,name,mobile]of [

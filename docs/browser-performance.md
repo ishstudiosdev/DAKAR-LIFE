@@ -42,3 +42,33 @@ actors do not allocate a full second character rig. Hover transforms cached
 signs at resolution 1.5. Action sound timers stop when muted/hidden and are
 removed on completion. Scene teardown releases cached textures and renderer
 global pools. No new game dependencies or downloaded animation/audio assets.
+
+The restored car and boubou collections follow the same budget:
+
+- Retain unchanged head, hair and shadow paths; rebuild when appearance,
+  direction or blinking changes. Long hair still animates. Settled idle bodies
+  breathe through transforms. The regression case for an idle afro avatar drops
+  from 416 drawing calls on construction to one on the next unchanged update.
+- Project each sculpted car body/paint/camera/heading once, retain its geometry
+  while driving, and cache moving cars as small textures. All nine models can
+  appear in traffic; the street scale keeps the complete body on asphalt.
+- Render dealership previews only when the model, paint or camera changes,
+  without a second continuous render loop. Clothing previews run at 20 FPS and
+  stop in hidden tabs. Both previews cap resolution at 1.5.
+- Reuse precomputed furniture bounds for interior fading. Update the React
+  clock once per second when idle and four times per second during activities;
+  suspend those clock updates while the tab is hidden.
+
+Production browser checks observed approximately 28 FPS at 1440×900 / DPR 2
+and 30 FPS at 390×844 / DPR 3. These are single test-browser observations, not
+hardware performance guarantees. Resolution caps, hidden pause/resume and
+camera rotation passed without JavaScript errors.
+
+`scripts/check-collections.js` exercises legacy save migration, vehicle and
+boubou checkout, captured edition speed/fuel, rotating/walking previews,
+starting-outfit restoration and hidden preview pause. Checkout responses are
+simulated in an isolated browser context so testing does not consume finite
+stock. Real local stock persistence/concurrency uses temporary-directory
+regression tests; local API availability is checked separately. Production
+checkout retains the existing fail-closed behavior documented in the collection
+notes.

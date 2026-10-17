@@ -8,3 +8,4 @@ output/
 .superpowers/
 tsconfig.tsbuildinfo
 docs/*.png
+.local-data/

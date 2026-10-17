@@ -1,12 +1,15 @@
+import { boubouBody } from './boubou-body';
 /** Shared vector anatomy, in portrait coordinates. Both renderers use this rig. */
 export type BodyCommand = ["M" | "L", number, number] | ["Q", number, number, number, number] | ["Z"];
 export type BodyShape = { commands: BodyCommand[]; fill: string; stroke: string; width: number; alpha: number };
-export function characterBody({skin, cloth, outfit = "streetwear", back = false, stride = 0, seat = 0, facing = 1, eating = false, sip = 0, build = 1, gesture = "none", gestureAmount = 0, wavePhase = 0, action = '', actionPhase = 0}: {
-  skin: string; cloth: string; outfit?: string; back?: boolean; stride?: number; seat?: number; facing?: number; eating?: boolean; sip?: number; build?: number;
+export function characterBody({skin, cloth, outfit = "streetwear", back = false, side = false, stride = 0, seat = 0, facing = 1, eating = false, sip = 0, build = 1, gesture = "none", gestureAmount = 0, wavePhase = 0, action = '', actionPhase = 0}: {
+  skin: string; cloth: string; outfit?: string; back?: boolean; side?: boolean; stride?: number; seat?: number; facing?: number; eating?: boolean; sip?: number; build?: number;
   /** A social gesture layered on any pose: a raised waving hand, or both hands holding a phone at the chest. */
   gesture?: "none" | "wave" | "phone"; gestureAmount?: number; wavePhase?: number;
   action?: string; actionPhase?: number;
 }): BodyShape[] {
+  const boubou = boubouBody({skin, cloth, outfit, back, side, stride, seat, facing, eating, sip, build, gesture, gestureAmount, wavePhase, action, actionPhase});
+  if (boubou) return boubou;
   const shapes: BodyShape[] = [];
   const ink = "#342d2a", trousers = outfit === "business" ? "#30343e" : outfit === "sport" ? "#253d39" : "#42546a";
   const add = (commands: BodyCommand[], fill = "none", stroke = ink, width = 1.1, alpha = 1) => shapes.push({commands, fill, stroke, width, alpha});
