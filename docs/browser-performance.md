@@ -35,3 +35,10 @@ groups at resolution 1. Their material color shader is baked into the shell,
 with no animated or full-screen filters. Only the active room is constructed;
 room caches and the shader are disposed on exit or camera rebuild. Material
 patterns are generated locally, requiring no texture downloads or dependencies.
+
+City life adds twelve retained road-traffic objects and simple silhouette
+overlays. Cars freeze indoors and only visible cars redraw at 20 Hz; hidden
+actors do not allocate a full second character rig. Hover transforms cached
+signs at resolution 1.5. Action sound timers stop when muted/hidden and are
+removed on completion. Scene teardown releases cached textures and renderer
+global pools. No new game dependencies or downloaded animation/audio assets.

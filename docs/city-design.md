@@ -9,7 +9,7 @@ Palette: Atlantic turquoise `#25b9cc`, coral `#ff795b`, mango `#ffbc45`,
 garden green `#69c875`, violet `#a16ed6`, and blue asphalt `#53677c`.
 Existing game typography is retained; signs use clear, compact lettering.
 
-The map has 37 businesses with six architecture types: inhabited terraces,
+The map has 37 indoor businesses and three outdoor beach destinations, with six architecture types: inhabited terraces,
 covered markets, glazed offices, low pavilions, open arenas and civic buildings.
 Roof gardens, pergolas, balconies, cornices, floor bands, awnings and cast shadows
 create depth without textures, asset downloads or a new renderer. All static
