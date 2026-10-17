@@ -414,6 +414,8 @@ export function LifeWorld() {
     if (actionLock.current) return;
     setInside(false);
     setShop(kind);
+    const room = venue(kind);
+    setZoom(Math.max(.4, Math.min(.95, (window.innerWidth - 36) / (32 * (room.width + room.depth)), (window.innerHeight - 230) / (16 * (room.width + room.depth) + 145))));
     setPlace(null);
     setMenu(false);
     setShopSelection(null);

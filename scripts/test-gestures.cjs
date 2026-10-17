@@ -49,6 +49,7 @@ const { CharacterRig } = load("components/isometric/character-rig.ts");
 for (const gesture of ["wave", "phone"]) {
   for (const pose of ["idle", "walk", "sit"]) {
     const rig = new CharacterRig();
+    const retained = [rig.figure, rig.body, rig.shadow, rig.caption];
     let time = 0;
     for (let i = 0; i < 40; i++) {
       time += 0.05;
@@ -62,7 +63,9 @@ for (const gesture of ["wave", "phone"]) {
       rig.update({ x: 2, y: 3 }, 0, { outfit: "boubou" }, "Test", time, pose, false, { x: 0, y: 1 }, "none");
     }
     assert.ok((gesture === "wave" ? rig.waveBlend : rig.phoneBlend) < 0.01, `${gesture} settles away`);
-    assert.equal(rig.children.length, 3, "retained rig containers");
+    assert.deepEqual([rig.figure, rig.body, rig.shadow, rig.caption], retained, "gestures retain the scaled figure, body, shadow and caption");
+    assert.deepEqual(rig.children, [rig.figure, rig.caption], "caption stays outside the scaled figure");
+    assert.deepEqual(rig.figure.children, [rig.shadow, rig.body], "shadow and body share the world scale");
   }
 }
 // Sleeping characters never wave or check their phone.

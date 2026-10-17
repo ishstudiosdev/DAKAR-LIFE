@@ -29,3 +29,9 @@ hooks. Its observations describe the test browser, not a hardware benchmark.
 Run a production build/server, then open an isolated Playwright CLI session and
 run `scripts/check-browser-budget.js` with `run-code --filename=...`.
 New interiors, textures and lighting should fit these same rendering budgets.
+
+Business interiors use a single cached static shell and small cached furniture
+groups at resolution 1. Their material color shader is baked into the shell,
+with no animated or full-screen filters. Only the active room is constructed;
+room caches and the shader are disposed on exit or camera rebuild. Material
+patterns are generated locally, requiring no texture downloads or dependencies.

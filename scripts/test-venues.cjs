@@ -19,11 +19,10 @@ function load(name) {
   return module.exports;
 }
 
-const { VENUES, venue, venueForPlace, venueSelection } = load("venues");
-const { blocked, findPath } = load("isometric-world");
+const { VENUES, venue, venueForPlace, venueSelection, venuePath } = load("venues");
 const configs = Object.values(VENUES);
 
-assert.equal(configs.length, 5);
+assert.equal(configs.length, 37);
 assert.equal(new Set(configs.map((config) => config.placeId)).size, configs.length);
 assert.equal(new Set(configs.map((config) => config.space)).size, configs.length);
 
@@ -32,16 +31,18 @@ for (const config of configs) {
   assert.equal(venueForPlace(config.placeId), config.kind);
   assert.ok(config.stops[config.sellerTarget], `${config.kind} has its seller stop`);
   assert.deepEqual(config.stops.exit, config.exit, `${config.kind} exit is canonical`);
-  assert.equal(blocked(config.spawn.x, config.spawn.y, "shop", config.obstacles), false);
+  const blocked = p => p.x<0||p.y<0||p.x>=config.width||p.y>=config.depth||config.obstacles.some(r=>p.x>=r.x&&p.x<r.x+r.w&&p.y>=r.y&&p.y<r.y+r.d);
+  assert.equal(blocked(config.spawn), false);
   for (const [id, stop] of Object.entries(config.stops)) {
-    assert.equal(blocked(stop.x, stop.y, "shop", config.obstacles), false, `${config.kind}:${id} walkable`);
-    const route = findPath(config.spawn, stop, "shop", config.obstacles);
+    assert.equal(blocked(stop), false, `${config.kind}:${id} walkable`);
+    const route = venuePath(config, config.spawn, stop);
     const alreadyThere = Math.hypot(config.spawn.x - stop.x, config.spawn.y - stop.y) < 0.6;
     assert.ok(route.length || alreadyThere, `${config.kind}:${id} reachable`);
   }
 }
 
-assert.equal(venueForPlace("sandaga-market"), null);
+assert.equal(venueForPlace("sandaga-market"), "sandaga-market");
+assert.equal(venueForPlace("home"), null);
 assert.equal(venueSelection("fashion", "rack-warm"), "iso-outfit-0");
 assert.equal(venueSelection("fashion", "ndeye"), null);
 assert.equal(venueSelection("cafe", "table-1"), "table-1");

@@ -39,6 +39,7 @@ import {
 import type { Player } from "../game-provider";
 import type { OnlinePlayer } from "@/lib/multiplayer";
 import { cityBuilding, cityShopSign } from "./city-building";
+import { renderBusinessInterior } from "./business-interior";
 import { CharacterRig, CITY_CHARACTER_SCALE, type CharacterPose } from "./character-rig";
 import { lookFor, spawnResidents, type Resident } from "@/lib/residents";
 import { engine, footstep, honk } from "@/lib/sound";
@@ -52,11 +53,8 @@ import {
 } from "@/lib/social";
 import { HOME_OBJECTS, homeObject, type HomeObject } from "@/lib/home-objects";
 import { SHOP_DISPLAYS } from "@/lib/furniture-shop";
-import { FASHION_FIXTURES } from "@/lib/fashion-shop";
-import { CAFE_FIXTURES } from "@/lib/cafe-teranga";
-import { SALON_FIXTURES } from "@/lib/salon";
-import { GARAGE_FIXTURES, VEHICLES, vehicle } from "@/lib/garage";
-import { venue, type VenueKind } from "@/lib/venues";
+import { vehicle } from "@/lib/garage";
+import { venue, venuePath, type VenueKind } from "@/lib/venues";
 import {
   roomFloorArt,
   wallArt,
@@ -66,7 +64,7 @@ import {
   tableFinish,
   doorArt,
 } from "./home-art";
-import { homeTheme, SHOWROOM_THEME, type WindowView } from "@/lib/home-theme";
+import { homeTheme, type WindowView } from "@/lib/home-theme";
 import { currentHour, dayPhase, lighting, worldTint } from "@/lib/daytime";
 import { socialApproachPoints, sociallyClose } from "@/lib/player-social";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
@@ -555,7 +553,15 @@ export default function IsometricScene(props: Props) {
           child.destroy({ children: true });
       const g = new Graphics();
       ground.addChild(g);
-      if (interior) {
+      if (shopInterior) {
+        renderBusinessInterior(ground, objects, venue(current.current.shopKind), angle, {
+          box,
+          person: (p, name, color) => { person(p, { ...lookFor(name), outfitColor: color }, name, false); },
+          target: (id, view) => { shopViews.push({ id, view }); },
+          occluder: (view) => { buildings.push(view); },
+          vehicleColors: current.current.player.vehicleColors,
+        });
+      } else if (interior) {
         const platform = new Graphics();
         ground.addChildAt(platform, 0);
         for (let i = 4; i > 0; i--) {
@@ -564,14 +570,7 @@ export default function IsometricScene(props: Props) {
             .ellipse(p.x + 8, p.y + 18, 290 + i * 5, 125 + i * 4)
             .fill({ color: "#725936", alpha: 0.024 });
         }
-        // Each rental has its own walls and floor; the showroom keeps its own.
-        const fashionInterior = shopInterior && current.current.shopKind === "fashion";
-        const cafeInterior = shopInterior && current.current.shopKind === "cafe";
-        const salonInterior = shopInterior && current.current.shopKind === "salon";
-        const garageInterior = shopInterior && current.current.shopKind === "garage";
-        const theme = shopInterior
-          ? SHOWROOM_THEME
-          : homeTheme(current.current.player.home);
+        const theme = homeTheme(current.current.player.home);
         const hd = district(current.current.homeHood);
         const windowView: WindowView = {
           sky: lighting(currentHour()).sky,
@@ -600,218 +599,13 @@ export default function IsometricScene(props: Props) {
           box(ground, w.x, w.y, w.w, w.d, 100, theme.wall);
           wallArt(ground, angle, w, theme, windowView);
         });
-        const venueConfig = venue(current.current.shopKind);
-        const shopObstacles = venueConfig.obstacles;
-        for (const rect of shopInterior
-          ? shopObstacles
-          : [
-              { x: 0.4, y: 0.5, w: 2, d: 3 },
-              { x: 7.5, y: 0.5, w: 1.5, d: 1.7 },
-              { x: 7.3, y: 2.45, w: 2.4, d: 0.8 },
-              ...current.current.layout.map(footprint),
-            ])
-          contactShadow(ground, angle, rect);
-        if (garageInterior) {
-          // Garage Mamadou: a clean sales floor beside a working service bay.
-          box(objects, 6.7, 0.6, 2.7, 1.8, 34, ["#879397", "#4e5b60", "#68777c"]);
-          box(objects, 6.82, 0.72, 2.46, 1.56, 39, ["#d5c7aa", "#7b6d58", "#a18f72"], 34);
-          person({ x: 8, y: 0.55 }, { ...lookFor("Mamadou"), outfitColor: "#405b65" }, "Mamadou · mécanicien", false);
-          // Tool wall and hydraulic lift.
-          box(objects, 0.45, 0.3, 3, 0.16, 68, ["#4f5c60", "#303a3e", "#414b4f"]);
-          for (let index = 0; index < 6; index++)
-            box(objects, 0.75 + index * 0.4, 0.34, 0.08, 0.2, 48 + index % 3 * 5, [index % 2 ? "#d0a84f" : "#b85f4d", "#58483b", "#80634b"]);
-          box(objects, 0.5, 0.6, 0.25, 2, 16, ["#d0a84f", "#8f6c31", "#b08a3e"]);
-          box(objects, 2.85, 0.6, 0.25, 2, 16, ["#d0a84f", "#8f6c31", "#b08a3e"]);
-          // Three low-cost showroom cars use the same isometric primitives as road traffic.
-          for (const fixture of GARAGE_FIXTURES.filter((item) => item.id.startsWith("car-"))) {
-            const spec = VEHICLES.find((item) => item.id === fixture.id)!;
-            const paint = current.current.player.vehicleColors?.[spec.id] ?? spec.color;
-            const car = new Graphics();
-            objects.addChild(car);
-            car.zIndex = project({ x: fixture.x + fixture.w / 2, y: fixture.y + fixture.d / 2 }, angle).y + 8;
-            for (const [dx, dy] of [[0.2,0.15],[1.8,0.15],[0.2,1.15],[1.8,1.15]] as const)
-              prism(car, fixture.x + dx, fixture.y + dy, 0.28, 0.28, 6, ["#262827", "#161817", "#202221"]);
-            prism(car, fixture.x, fixture.y, fixture.w, fixture.d, 15, [paint, shade(paint, 0.68), shade(paint, 0.84)], 3);
-            prism(car, fixture.x + 0.48, fixture.y + 0.15, fixture.w - 0.96, fixture.d - 0.3, 28, [paint, "#49636d", "#5c7780"], 15);
-          }
-          const runner = new Graphics();
-          objects.addChild(runner);
-          runner.poly([{x:0.45,y:6.6},{x:9.55,y:6.6},{x:9.55,y:7.5},{x:0.45,y:7.5}].flatMap((point) => { const q = project(point, angle); return [q.x, q.y]; }))
-            .fill({ color: "#516368", alpha: 0.5 }).stroke({ color: "#d1ad58", width: 2 });
-          for (const [id, text] of [["mamadou", "Mamadou · Conseils"], ["car-504", "Sunu 504"], ["car-ndar", "Ndar Compact"], ["car-sahel", "Sahel X7"], ["service", "Atelier · Entretien"], ["exit", "Sortie →"]] as const) {
-            const p = venueConfig.stops[id], q = project(p, angle), view = new Container();
-            view.zIndex = 10000;
-            objects.addChild(view);
-            view.addChild(new Graphics().roundRect(q.x - 58, q.y - (id === "exit" ? 8 : 66), 116, 25, 9).fill({ color: "#fff0cf", alpha: 0.97 }));
-            label(view, text, q.x, q.y - (id === "exit" ? -4 : 54), 10);
-            shopViews.push({ id, view });
-          }
-        } else if (salonInterior) {
-          // Salon Marième: two styling stations, a wash basin, product wall
-          // and reception. Everything is drawn from light Pixi primitives.
-          box(objects, 6.4, 0.7, 3, 1.7, 34, ["#c99373", "#74483c", "#a66752"]);
-          box(objects, 6.52, 0.82, 2.76, 1.45, 39, ["#e8c59f", "#9d6650", "#bd8062"], 34);
-          person({ x: 7.9, y: 0.58 }, { ...lookFor("Marième"), hairStyle: "braids", outfit: "boubou", outfitColor: "#9b594e" }, "Marième · coiffeuse", false);
-          // Shampoo basin and towel shelf.
-          box(objects, 0.6, 0.7, 2.5, 1.8, 31, ["#d9d3c7", "#77756f", "#aaa69d"]);
-          box(objects, 1.2, 1.05, 1.35, 0.82, 38, ["#eef1ec", "#8f9690", "#cbd0ca"], 31);
-          box(objects, 0.45, 0.3, 2.8, 0.18, 64, ["#785244", "#49352f", "#604338"]);
-          ["#d9b264", "#b86d57", "#75968a", "#e5d5b4"].forEach((color, index) =>
-            box(objects, 0.75 + index * 0.58, 0.34, 0.35, 0.28, 53 + index % 2 * 4, [color, shade(color, 0.65), shade(color, 0.82)]),
-          );
-          // Styling chairs, footrests and tall mirrors.
-          for (const fixture of SALON_FIXTURES.filter((item) => item.id.startsWith("chair"))) {
-            box(objects, fixture.x + 0.72, fixture.y + 0.7, 0.56, 0.56, 18, ["#9c724f", "#5e4434", "#7d583f"]);
-            box(objects, fixture.x + 0.38, fixture.y + 0.35, 1.24, 1.05, 35, ["#526a62", "#30473f", "#40584f"], 18);
-            box(objects, fixture.x + 0.48, fixture.y + 0.22, 1.04, 0.34, 61, ["#648077", "#354c44", "#4b655c"], 35);
-            const mirrorAt = project({ x: fixture.x + 1, y: fixture.y - 0.08 }, angle);
-            const mirror = new Graphics();
-            mirror.zIndex = mirrorAt.y + 75;
-            objects.addChild(mirror);
-            mirror.roundRect(mirrorAt.x - 31, mirrorAt.y - 91, 62, 72, 9).fill("#a77a58");
-            mirror.roundRect(mirrorAt.x - 27, mirrorAt.y - 87, 54, 64, 7).fill({ color: "#c7dcda", alpha: 0.9 });
-            mirror.moveTo(mirrorAt.x - 18, mirrorAt.y - 78).lineTo(mirrorAt.x + 12, mirrorAt.y - 49).stroke({ color: "#ffffff", width: 2, alpha: 0.32 });
-          }
-          // A woven runner visually connects reception and the chairs.
-          const rug = new Graphics();
-          objects.addChild(rug);
-          rug.poly([{x:3.25,y:2.7},{x:6.25,y:2.7},{x:6.25,y:7.1},{x:3.25,y:7.1}].flatMap((point) => { const q = project(point, angle); return [q.x, q.y]; }))
-            .fill({ color: "#b96d54", alpha: 0.64 }).stroke({ color: "#dfbd79", width: 2 });
-          for (const [id, text] of [["marieme", "Marième · Conseils"], ["chair", "Fauteuil · Se coiffer"], ["mirror", "Miroir · Aperçu"], ["exit", "Sortie →"]] as const) {
-            const p = venueConfig.stops[id], q = project(p, angle), view = new Container();
-            view.zIndex = 10000;
-            objects.addChild(view);
-            view.addChild(new Graphics().roundRect(q.x - 61, q.y - (id === "exit" ? 8 : 66), 122, 25, 9).fill({ color: "#fff0cf", alpha: 0.97 }));
-            label(view, text, q.x, q.y - (id === "exit" ? -4 : 54), 10);
-            shopViews.push({ id, view });
-          }
-        } else if (cafeInterior) {
-          // Café Teranga: counter, two dining tables, woven rugs and a menu
-          // board. Geometry stays low-cost and shares the venue pathfinder.
-          box(objects, 6.2, 0.7, 3.2, 1.7, 34, ["#d7a166", "#7d5040", "#aa7050"]);
-          box(objects, 6.3, 0.8, 3, 1.5, 39, ["#edc584", "#a66646", "#c08155"], 34);
-          person({ x: 7.8, y: 0.55 }, { ...lookFor("Awa"), outfit: "boubou", outfitColor: "#c45e48" }, "Awa · café", false);
-          // Shelves, jars, coffee pots and a chalk menu behind Awa.
-          box(objects, 5.9, 0.25, 3.4, 0.16, 68, ["#59453a", "#342923", "#46362d"]);
-          for (let i = 0; i < 5; i++)
-            box(objects, 6.2 + i * 0.55, 0.32, 0.26, 0.25, 54 + (i % 2) * 5, [i % 2 ? "#d5a756" : "#8eaa72", "#745639", "#aa7f4b"]);
-          box(objects, 0.55, 0.65, 2.4, 0.12, 66, ["#34483d", "#202d27", "#293a31"]);
-          const menuBoard = project({ x: 1.75, y: 0.72 }, angle), menuInk = new Graphics();
-          menuInk.zIndex = menuBoard.y + 70; objects.addChild(menuInk);
-          for (let i = 0; i < 4; i++) menuInk.moveTo(menuBoard.x - 21, menuBoard.y - 61 + i * 9).lineTo(menuBoard.x + 20 - i * 3, menuBoard.y - 61 + i * 9).stroke({color:"#f0dfb2",width:1.5,alpha:0.8});
-          // Dining tables with stools; one plate appears during a meal.
-          for (const fixture of CAFE_FIXTURES.filter((f) => f.id.startsWith("table"))) {
-            for (const [dx, dy] of [[-0.25,0.65],[fixture.w+0.05,0.65]] as const)
-              box(objects, fixture.x + dx, fixture.y + dy, 0.42, 0.62, 18, ["#4f7c6b", "#315448", "#41685a"]);
-            box(objects, fixture.x + fixture.w / 2 - 0.16, fixture.y + fixture.d / 2 - 0.16, 0.32, 0.32, 27, ["#926446", "#604230", "#79513a"]);
-            const center = project({x: fixture.x + fixture.w / 2, y: fixture.y + fixture.d / 2}, angle), top = new Graphics();
-            top.zIndex = center.y + 29; objects.addChild(top);
-            top.ellipse(center.x, center.y - 29, 42, 19).fill("#d8a269").stroke({color:"#8c5c3e",width:2});
-            top.ellipse(center.x - 7, center.y - 33, 8, 4).fill({color:"#efc884",alpha:0.75});
-            const active = current.current.activeFurniture === `cafe-${fixture.id}`;
-            if (active) {
-              const p = project({x: fixture.x + fixture.w / 2, y: fixture.y + fixture.d / 2}, angle), meal = new Graphics();
-              meal.zIndex = p.y + 31; objects.addChild(meal);
-              meal.ellipse(p.x, p.y - 31, 14, 7).fill("#fff1d6");
-              meal.circle(p.x - 3, p.y - 33, 5).fill("#c87543");
-              meal.circle(p.x + 6, p.y - 34, 3).fill("#7d9e57");
-            }
-          }
-          // A soft central rug gives the room the warm, lived-in Dakar feel.
-          const rug = new Graphics(); objects.addChild(rug);
-          const rugPoints = [{x:3.5,y:2.8},{x:6.3,y:2.8},{x:6.3,y:4.5},{x:3.5,y:4.5}].flatMap((p) => { const q=project(p,angle); return [q.x,q.y]; });
-          rug.poly(rugPoints).fill({color:"#bd694b",alpha:0.72}).stroke({color:"#f0c47a",width:2});
-          for (const [id, text] of [["awa","Awa · Commander"],["table-1","Table fenêtre"],["table-2","Table du salon"],["exit","Sortie →"]] as const) {
-            const p = venueConfig.stops[id], q = project(p, angle), view = new Container();
-            view.zIndex = 10000; objects.addChild(view);
-            view.addChild(new Graphics().roundRect(q.x - 58, q.y - (id === "exit" ? 8 : 66), 116, 25, 9).fill({color:"#fff0cf",alpha:0.97}));
-            label(view, text, q.x, q.y - (id === "exit" ? -4 : 54), 10);
-            shopViews.push({id, view});
-          }
-        } else if (fashionInterior) {
-          // Atelier Ndeye: a warm, compact boutique built around two racks,
-          // a fitting booth and a seller counter. Every fixture has a matching
-          // pathfinding footprint and approach point in lib/fashion-shop.
-          box(objects, 6.5, 0.8, 2.7, 1.6, 32, ["#d9a86c", "#7d5845", "#aa7853"]);
-          box(objects, 6.6, 0.9, 2.5, 1.4, 37, ["#efcf9b", "#ad7954", "#c38c61"], 32);
-          person({ x: 7.8, y: 0.65 }, { ...lookFor("Ndeye"), outfit: "boubou", outfitColor: "#bd6d4c" }, "Ndeye · styliste", false);
-          // Fitting booth, indigo curtains and a full-length mirror.
-          box(objects, 0.5, 0.7, 0.18, 2.7, 68, ["#443f62", "#29283f", "#35334f"]);
-          box(objects, 2.72, 0.7, 0.18, 2.7, 68, ["#443f62", "#29283f", "#35334f"]);
-          box(objects, 0.5, 0.7, 2.4, 0.18, 72, ["#c9a75f", "#8b6939", "#aa8148"]);
-          for (let x = 0.72; x < 2.72; x += 0.32)
-            box(objects, x, 0.88, 0.24, 2.25, 58, [x % 0.64 < 0.3 ? "#3e4d79" : "#57648e", "#283351", "#344064"]);
-          box(objects, 2.88, 1.15, 0.12, 1.75, 70, ["#efe3c9", "#8c6848", "#b38a61"]);
-          box(objects, 2.91, 1.22, 0.04, 1.58, 61, ["#b9d6d2", "#748d8a", "#9ebbb7"], 70);
-          // Two rails of original Senegal-inspired colour combinations.
-          for (const fixture of FASHION_FIXTURES.filter((f) => f.id.startsWith("rack"))) {
-            const warm = fixture.id === "rack-warm";
-            for (const x of [fixture.x + 0.15, fixture.x + fixture.w - 0.25])
-              box(objects, x, fixture.y, 0.1, fixture.d, 50, ["#7e6652", "#514333", "#685441"]);
-            box(objects, fixture.x + 0.1, fixture.y + 0.25, fixture.w - 0.2, 0.12, 48, ["#b79a72", "#755b42", "#967653"]);
-            const colors = warm ? ["#ca744a", "#dfaa54", "#b85a43", "#e2c477"] : ["#4b8f82", "#405474", "#806a96", "#77a5a0"];
-            colors.forEach((color, i) =>
-              box(objects, fixture.x + 0.35 + i * 0.62, fixture.y + 0.22, 0.45, 0.34, 38 - i, [color, shade(color, 0.65), shade(color, 0.82)]),
-            );
-          }
-          for (const [id, text] of [["ndeye", "Ndeye · Conseils"], ["mirror", "Miroir · Essayer"], ["rack-warm", "Collection Dakar"], ["rack-cool", "Boubous & soirée"], ["exit", "Sortie →"]] as const) {
-            const p = venueConfig.stops[id], q = project(p, angle), view = new Container();
-            view.zIndex = 10000; objects.addChild(view);
-            view.addChild(new Graphics().roundRect(q.x - 58, q.y - (id === "exit" ? 8 : 66), 116, 25, 9).fill({color:"#fff0cf",alpha:0.97}));
-            label(view, text, q.x, q.y - (id === "exit" ? -4 : 54), 10);
-            shopViews.push({id, view});
-          }
-        } else if (shopInterior) {
-          box(objects, 3, 1, 4, 2, 33, ["#d3ac78", "#436959", "#557c65"]);
-          box(
-            objects,
-            3.05,
-            1.05,
-            3.9,
-            1.9,
-            36,
-            ["#e2c28d", "#ab885c", "#c5a16e"],
-            33,
-          );
-          box(
-            objects,
-            5.8,
-            1.3,
-            0.65,
-            0.65,
-            48,
-            ["#5a6255", "#394b40", "#465747"],
-            36,
-          );
-          person(
-            { x: 5, y: 0.7 },
-            { ...lookFor("Moussa"), outfitColor: "#d7ae6f" },
-            "Moussa · vendeur",
-            false,
-          );
-          for (const [id, p, text] of [
-            ["moussa", { x: 5, y: 2 }, "Moussa · Catalogue"],
-            ["exit", venueConfig.exit, "Sortie →"],
-          ] as const) {
-            const q = project(p, angle),
-              view = new Container();
-            view.zIndex = 10000;
-            objects.addChild(view);
-            view.addChild(
-              new Graphics()
-                .roundRect(
-                  q.x - 60,
-                  q.y - (id === "exit" ? 8 : 68),
-                  120,
-                  24,
-                  10,
-                )
-                .fill("#fff0cf"),
-            );
-            label(view, text, q.x, q.y - (id === "exit" ? -4 : 56), 11);
-            shopViews.push({ id, view });
-          }
-        } else {
+        for (const rect of [
+          { x: .4, y: .5, w: 2, d: 3 },
+          { x: 7.5, y: .5, w: 1.5, d: 1.7 },
+          { x: 7.3, y: 2.45, w: 2.4, d: .8 },
+          ...current.current.layout.map(footprint),
+        ]) contactShadow(ground, angle, rect);
+        {
           // Starter furniture lives inside the room's fixed corner zones, so it
           // never blocks walking or decoration.
           // Nightstand and lamp beside the bed.
@@ -930,16 +724,13 @@ export default function IsometricScene(props: Props) {
             furniture.push({ object, view });
           }
         }
-        for (const item of shopInterior
-          ? fashionInterior || cafeInterior || salonInterior || garageInterior ? [] : SHOP_DISPLAYS
-          : current.current.layout) {
+        for (const item of current.current.layout) {
           const r = footprint(item),
             spec = DECOR.find((d) => d.id === item.id)!;
           const c = new Container();
           c.zIndex = project({ x: r.x + r.w / 2, y: r.y + r.d / 2 }, angle).y;
           objects.addChild(c);
-          if (shopInterior) shopViews.push({ id: item.id, view: c });
-          else if (item.id !== "iso-plant") decorViews.push({ item, view: c });
+          if (item.id !== "iso-plant") decorViews.push({ item, view: c });
           if (item.id === "iso-sofa") {
             box(c, r.x + 0.1, r.y + 0.1, r.w - 0.2, r.d - 0.2, 18, [
               spec.color,
@@ -1036,7 +827,6 @@ export default function IsometricScene(props: Props) {
                 ).fill(i % 2 ? "#6b965c" : "#8caf67");
             } else {
               const lit =
-                shopInterior ||
                 current.current.player.homeLights?.[item.id] === true;
               if (lit) {
                 const glow = new Graphics();
@@ -1074,29 +864,6 @@ export default function IsometricScene(props: Props) {
               }
             }
           }
-          if (shopInterior) {
-            const q = project({ x: r.x + r.w / 2, y: r.y + r.d }, angle),
-              tag = new Container();
-            tag.zIndex = 10000;
-            objects.addChild(tag);
-            tag.addChild(
-              new Graphics()
-                .roundRect(q.x - 60, q.y + 5, 120, 29, 8)
-                .fill({ color: "#fcf0d4", alpha: 0.96 }),
-            );
-            label(tag, spec.name, q.x, q.y + 14, 10);
-            label(
-              tag,
-              current.current.player.inventory.includes(item.id)
-                ? "Dans tes affaires"
-                : spec.price.toLocaleString("fr-FR") + " VCFA",
-              q.x,
-              q.y + 26,
-              9,
-              "#90602e",
-            );
-            shopViews.push({ id: item.id, view: tag });
-          }
         }
         const roomTop = [
           { x: 0, y: 0 },
@@ -1108,9 +875,7 @@ export default function IsometricScene(props: Props) {
           .sort((a, b) => a.y - b.y)[0];
         label(
           ground,
-          shopInterior
-            ? venueConfig.area.toUpperCase()
-            : `CHEZ TOI · ${current.current.player.home.toUpperCase()}`,
+          `CHEZ TOI · ${current.current.player.home.toUpperCase()}`,
           roomTop.x,
           roomTop.y - 115,
           16,
@@ -1583,7 +1348,7 @@ export default function IsometricScene(props: Props) {
       pending = null;
       pendingShop = null;
       pendingPeer = null;
-      path = findPath(position.current, stand, "shop", config.obstacles);
+      path = venuePath(config, position.current, stand);
       follow = true;
       if (path.length) pendingShop = id;
       else if (
@@ -1598,7 +1363,7 @@ export default function IsometricScene(props: Props) {
       const target = { x: peer.position_x, y: peer.position_z };
       const routes = socialApproachPoints(position.current, target)
         .map((stand) => shopInterior
-          ? findPath(position.current, stand, "shop", venue(current.current.shopKind).obstacles)
+          ? venuePath(venue(current.current.shopKind), position.current, stand)
           : cityPath(city, position.current, stand))
         .filter((route) => route.length)
         .sort((a, b) => a.length - b.length);
@@ -1682,10 +1447,10 @@ export default function IsometricScene(props: Props) {
             .find(({ view }) => {
               const b = view.getLocalBounds();
               return (
-                screen.x >= b.minX &&
-                screen.x <= b.maxX &&
-                screen.y >= b.minY &&
-                screen.y <= b.maxY
+                screen.x - view.x >= b.minX &&
+                screen.x - view.x <= b.maxX &&
+                screen.y - view.y >= b.minY &&
+                screen.y - view.y <= b.maxY
               );
             });
           if (hit) {
@@ -1807,12 +1572,9 @@ export default function IsometricScene(props: Props) {
         } else if (shop) goTo(shop);
         else {
           const next = interior
-            ? findPath(
-                position.current,
-                target,
-                shopInterior ? "shop" : true,
-                shopInterior ? venue(current.current.shopKind).obstacles : obstacles(),
-              )
+            ? shopInterior
+              ? venuePath(venue(current.current.shopKind), position.current, target)
+              : findPath(position.current, target, true, obstacles())
             : cityPath(city, position.current, target);
           if (next.length) {
             path = next;
@@ -1870,10 +1632,10 @@ export default function IsometricScene(props: Props) {
           const day = dayPhase(currentHour());
           if (state.player.inventory !== sceneInputs[0] || state.layout !== sceneInputs[1] ||
               state.player.homeLights !== sceneInputs[2] || state.player.home !== sceneInputs[3] ||
-              day !== sceneInputs[4] || state.activeFurniture !== sceneInputs[5]) {
-            sceneInputs = [state.player.inventory, state.layout, state.player.homeLights, state.player.home, day, state.activeFurniture];
+              day !== sceneInputs[4] || state.activeFurniture !== sceneInputs[5] || state.player.vehicleColors !== sceneInputs[6]) {
+            sceneInputs = [state.player.inventory, state.layout, state.player.homeLights, state.player.home, day, state.activeFurniture, state.player.vehicleColors];
             inventory = state.player.inventory.join(",") + JSON.stringify(state.layout) +
-              JSON.stringify(state.player.homeLights) + state.player.home + day + state.activeFurniture;
+              JSON.stringify(state.player.homeLights) + state.player.home + day + state.activeFurniture + JSON.stringify(state.player.vehicleColors);
           }
           if (state.editing !== previousEditing) {
             path = [];
@@ -1927,11 +1689,12 @@ export default function IsometricScene(props: Props) {
           }
           if (focus !== state.focus) {
             focus = state.focus;
-            follow = true;
+            follow = !shopInterior;
             pan.x = pan.y = 0;
-            const p = project(position.current, angle);
+            const room = shopInterior ? venue(state.shopKind) : null;
+            const p = project(room ? {x:room.width/2,y:room.depth/2} : position.current, angle);
             camera.x = p.x;
-            camera.y = p.y;
+            camera.y = p.y - (room ? 40 : 0);
             zoom = state.zoom;
           }
           if (destination !== state.destination) {
