@@ -1168,11 +1168,9 @@ export default function IsometricScene(props: Props) {
             const tile=chunkAt(x,y);
             const roadAt=(a:number,b:number)=>a>=0&&b>=0&&a<CITY_W&&b<CITY_H&&!!city.road[b*CITY_W+a]&&!isWater(a,b);
             if(road) {
-              // Lane marks run with the street. Bright crossings mark junctions.
+              // Crossing metadata guides pedestrians; intersections have no painted stripes.
               const horizontal=roadAt(x-1,y)&&roadAt(x+1,y);
-              if(city.crosswalk[y*CITY_W+x]) {
-                for(let i=0;i<3;i++)floor(tile,x+.10+i*.29,y+.12,.16,.76,"#f7f1d8");
-              } else if((x+y)%3===0)floor(tile,x+.43,y+.43,horizontal?.65:.10,horizontal?.10:.65,"#ffe2a0");
+              if(!city.crosswalk[y*CITY_W+x] && (x+y)%3===0)floor(tile,x+.43,y+.43,horizontal?.65:.10,horizontal?.10:.65,"#ffe2a0");
             } else if(!water&&!isBeach(x,y)) {
               // Pale sidewalk ribbons and raised curb edges enclose each block.
               if(roadAt(x-1,y)){floor(tile,x,y,.16,1,"#ffedc9");floor(tile,x+.16,y,.05,1,"#b2aa92");}

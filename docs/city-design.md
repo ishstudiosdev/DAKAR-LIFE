@@ -33,7 +33,8 @@ renders a contact sheet for visual inspection.
 - Grand Théâtre: performance venue, recording studio, cinema, gallery and dance.
 
 Building footprints are shared by rendering and collision. Pedestrians cross
-roads at marked intersections. Vehicles use the connected road graph. The
+roads at intersections. These crossing points remain in navigation data, but
+there are no painted crosswalk stripes. Vehicles use the connected road graph. The
 travel menu shows the city plan and activities alongside destinations.
 
 ## Activities and status
