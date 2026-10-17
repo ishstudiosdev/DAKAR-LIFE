@@ -6,9 +6,10 @@ import { characterRearHead } from "@/lib/character-rear-head";
 import type { Player } from "../game-provider";
 import { project, type Point } from "@/lib/isometric-world";
 import { AFRO_CURLS, BRAID_OFFSETS, LOC_OFFSETS, HAIR_RIDGES } from "@/lib/character-hair";
+import type { ActionPose } from '@/lib/action-presentation';
 
 export type CharacterPose =
-  "idle" | "walk" | "sleep" | "eat" | "wash" | "sit" | "dine";
+  "idle" | "walk" | "sleep" | "eat" | "wash" | "sit" | "dine" | ActionPose;
 /** Social gestures layered on top of any pose. */
 export type CharacterGesture = "none" | "wave" | "phone";
 
@@ -31,6 +32,7 @@ export class CharacterRig extends Container {
   private hairBack = new Graphics();
   private ink = new Graphics();
   private headInk = new Graphics();
+  private actionInk = new Graphics();
   private shadow = new Graphics();
   private lastTime = 0;
   private seatedBlend = 0;
@@ -53,7 +55,9 @@ export class CharacterRig extends Container {
     this.figure.scale.set(worldScale);
     this.figure.addChild(this.shadow, this.body);
     this.addChild(this.figure, this.caption);
-    this.body.addChild(this.hairBack, this.ink, this.headInk);
+    this.body.sortableChildren=true;
+    this.hairBack.zIndex=0;this.ink.zIndex=1;this.headInk.zIndex=2;this.actionInk.zIndex=3;
+    this.body.addChild(this.hairBack, this.ink, this.headInk,this.actionInk);
     this.caption.anchor.set(0.5);
   }
   update(
@@ -74,12 +78,13 @@ export class CharacterRig extends Container {
     // Ease into/out of locomotion; one phase drives feet, arms and body bob.
     this.walkingBlend += ((pose === "walk" ? 1 : 0) - this.walkingBlend) * Math.min(1, dt * 10);
     this.gaitPhase += dt * 10 * this.walkingBlend;
-    const seated = pose === "sit" || pose === "dine",
+    const seated = pose === "sit" || pose === "dine" || pose === 'style',
       eating = pose === "eat" || pose === "dine";
     this.seatedBlend +=
       ((seated ? 1 : 0) - this.seatedBlend) * Math.min(1, dt * 12);
     // Gestures ease in and out; a quick wave, a slower reach for the phone.
     const sleeping = pose === "sleep";
+    if(pose==='phone')gesture='phone';
     this.waveBlend += ((gesture === "wave" && !sleeping ? 1 : 0) - this.waveBlend) * Math.min(1, dt * 14);
     this.phoneBlend += ((gesture === "phone" && !sleeping ? 1 : 0) - this.phoneBlend) * Math.min(1, dt * 6);
     this.wavePhase += dt * 16 * this.waveBlend;
@@ -106,13 +111,14 @@ export class CharacterRig extends Container {
     const facialHair = appearance.facialHair || "none";
     const style = appearance.hairStyle || "short",
       walk = pose === "walk",
-      stride = Math.sin(this.gaitPhase) * 6 * this.walkingBlend;
+      stride = Math.sin(this.gaitPhase) * 6 * this.walkingBlend+(pose==='dance'?Math.sin(time*6)*4:pose==='train'?Math.sin(time*5)*2:0);
     const bob = -Math.abs(Math.sin(this.gaitPhase)) * 1.4 * this.walkingBlend
       + Math.sin(time * 2) * 0.45 * (1 - this.walkingBlend);
     let g = this.ink;
     g.clear();
     this.hairBack.clear();
     this.headInk.clear();
+    this.actionInk.clear();this.actionInk.zIndex=back?-1:3;
     // Looking down at the phone: the head dips and tips forward at the neck.
     const neckY = ay(64);
     for (const layer of [this.hairBack, this.headInk]) {
@@ -120,16 +126,19 @@ export class CharacterRig extends Container {
       layer.position.set(0, neckY + this.phoneBlend * 2.4);
       layer.rotation = this.phoneBlend * 0.1 * (side ? sign : 1);
     }
-    this.body.position.set(0, bob);
+    const active=!['idle','walk','sleep','sit','dine','phone'].includes(pose);
+    const action=active?pose:'';
+    const beat=Math.sin(time*5);
+    this.body.position.set(0, bob+(pose==='train'?Math.max(0,beat)*7:pose==='dance'?Math.abs(beat)*-5:0));
     this.body.rotation = walk
       ? Math.sin(this.gaitPhase) * 0.018 * this.walkingBlend
       : seated
         ? -0.035 * sign
-        : 0;
+        : ['dance','surf','skate'].includes(pose)?Math.sin(time*4)*.09:pose==='repair'||pose==='garden'?.08:0;
     if (pose === "sleep") {
       const bedAxis = project({ x: 0, y: -1 }, angle);
       this.body.rotation = Math.atan2(bedAxis.y, bedAxis.x) + Math.PI / 2;
-      this.body.position.set(0, -24);
+      this.body.position.set(0, -24+Math.sin(time*2)*.6);
       this.zIndex = q.y + 90;
     }
     const build =
@@ -173,8 +182,8 @@ export class CharacterRig extends Container {
     const seat = this.seatedBlend;
     this.body.position.y += 14 * seat;
     const sip = (Math.sin(time * 3.5) + 1) / 2;
-    const handX = ax(60 + sign * 7), handY = ay(100 - sip * 25);
-    for (const shape of characterBody({skin, cloth: shirt, outfit, back, stride: stride / S, seat, facing: sign, eating, sip, build, gesture: gestureAmount > 0.01 ? (waving ? "wave" : "phone") : "none", gestureAmount, wavePhase: this.wavePhase})) {
+    const handX = ax(60 + sign * 7), handY = ay(100 - sip * 42);
+    for (const shape of characterBody({skin, cloth: shirt, outfit, back, stride: stride / S, seat, facing: sign, eating, sip, build, action, actionPhase:time*5, gesture: gestureAmount > 0.01 ? (waving ? "wave" : "phone") : "none", gestureAmount, wavePhase: this.wavePhase})) {
       for (const c of shape.commands) {
         if (c[0] === "M") g.moveTo(ax(c[1]), ay(c[2]));
         else if (c[0] === "L") g.lineTo(ax(c[1]), ay(c[2]));
@@ -309,13 +318,26 @@ export class CharacterRig extends Container {
         .fill("#2a1810");
       if (side && !back) g.roundRect(sign > 0 ? 6 : -20, ay(22), 14, 3, 1.5).fill("#2a1810");
     }
+    g=this.actionInk;
     if (eating) {
-      g.roundRect(handX - 4, handY - 7, 10, 11, 2).fill("#e8bd6a");
-      g.ellipse(handX + 1, handY - 7, 5, 2).fill("#765342");
-      g.ellipse(handX + 7, handY - 2, 3, 3).stroke({
-        color: "#e8bd6a",
-        width: 2,
-      });
+      g.ellipse(-3,ay(107),13,5).fill('#f7e7c5').stroke({color:'#7d927d',width:1});
+      g.ellipse(-3,ay(105),8,3).fill('#dd9d54');
+      g.moveTo(handX,handY+3).lineTo(handX-5,handY-6).stroke({color:'#c6d9d6',width:2});
+      g.ellipse(handX-5,handY-7,3,2).fill('#edc77f');
+    }
+    if(action&&!eating) {
+      const hx=ax(70+Math.sin(time*5+.8)*5),hy=ay(91+Math.sin(time*5+.8)*12);
+      if(pose==='type'){g.roundRect(-16,ay(99),32,12,2).fill('#374f67');g.roundRect(-14,ay(99)-18,28,18,2).fill('#78cad7').stroke({color:'#31465a',width:2});}
+      if(pose==='craft'||pose==='shop'){g.roundRect(-13,ay(104),26,16,2).fill('#c7935e').stroke({color:'#6d5545',width:1});g.moveTo(0,ay(104)).lineTo(0,ay(104)+16).stroke({color:'#e7c58d',width:3});}
+      if(pose==='cook'){g.ellipse(0,ay(104),17,6).fill('#52646c');g.roundRect(-16,ay(98),32,8,2).fill('#8faeb0');g.moveTo(hx,hy).lineTo(-2,ay(102)).stroke({color:'#c69b68',width:3});for(let i=0;i<3;i++){const y=ay(93)-((time*13+i*8)%22);g.moveTo(-8+i*7,y).quadraticCurveTo(-4+i*7,y-6,-8+i*7,y-10).stroke({color:'#e4eee2',alpha:.45,width:1});}}
+      if(['repair','garden','paint'].includes(pose)){g.moveTo(hx,hy).lineTo(hx+5,hy-16).stroke({color:pose==='repair'?'#b7d0d2':'#bc9364',width:3});g.roundRect(hx+1,hy-21,9,6,1).fill(pose==='paint'?'#56c4b6':pose==='garden'?'#497c66':'#acc1ca');}
+      if(pose==='read'){g.poly([-15,ay(91),0,ay(96),15,ay(91),15,ay(111),0,ay(115),-15,ay(111)]).fill('#f0dfb7').stroke({color:'#976767',width:1});g.moveTo(0,ay(96)).lineTo(0,ay(115)).stroke({color:'#b28b69',width:1});}
+      if(pose==='photo'){g.roundRect(-11,ay(48),22,14,3).fill('#35495b');g.circle(0,ay(60),6).fill('#8bbfc9').stroke({color:'#e9e0bf',width:1});if(Math.sin(time*3)>.94)g.circle(10,ay(49),9).fill({color:'#fff3c9',alpha:.6});}
+      if(pose==='style'){g.roundRect(13,ay(48),13,20,4).fill('#b8d8dd').stroke({color:'#dcb277',width:2});g.moveTo(19,ay(80)).lineTo(19,ay(90)).stroke({color:'#dcb277',width:3});}
+      if(pose==='perform'){g.moveTo(4,ay(107)).lineTo(4,ay(64)).stroke({color:'#b2c5c8',width:2});g.ellipse(4,ay(63),5,7).fill('#354d66');for(let i=0;i<2;i++)g.circle(20+i*6,ay(64)-Math.sin(time*4+i)*7,2).fill('#efd079');}
+      if(pose==='surf'||pose==='skate'){g.ellipse(0,5,pose==='surf'?35:24,6).fill(pose==='surf'?'#61d5c3':'#d6945d').stroke({color:'#f2dfae',width:2});if(pose==='skate')for(const x of [-15,15])g.circle(x,10,3).fill('#344759');}
+      if(pose==='fish'){const y=ay(99)+Math.sin(time*5)*2;g.roundRect(-16,y,32,18,3).fill('#bd9563').stroke({color:'#6b6354',width:1});for(let i=0;i<4;i++)g.moveTo(-12+i*8,y+2).lineTo(-12+i*8,y+16).stroke({color:'#e3bc7f',width:1});for(const x of [-8,5]){g.ellipse(x,y,9,3).fill('#98c7d1');g.circle(x+5,y,1).fill('#344e63');}}
+      if(pose==='train'){for(const x of [-19,19]){const y=ay(71+beat*11);g.moveTo(x-5,y).lineTo(x+5,y).stroke({color:'#c7d9ce',width:3});g.roundRect(x-7,y-5,4,10,1).fill('#345269');g.roundRect(x+3,y-5,4,10,1).fill('#345269');}}
     }
     if (pose === "wash")
       for (let i = 0; i < 12; i++) {
@@ -326,5 +348,18 @@ export class CharacterRig extends Container {
       this.caption.text = "z z z";
       this.caption.position.set(4, -35 - Math.sin(time * 2) * 3);
     }
+  }
+  /** A few solid shapes above scenery keep an occluded character readable. */
+  drawSilhouette(g:Graphics) {
+    g.clear();g.position.set(this.x,this.y+this.body.y*this.worldScale);
+    g.scale.set(this.worldScale*this.body.scale.x);g.rotation=this.body.rotation;
+    const stride=Math.sin(this.gaitPhase)*4*this.walkingBlend;
+    g.ellipse(0,-75,15,18).fill('#d9f7ec').stroke({color:'#265d6d',width:1/this.worldScale});
+    g.roundRect(-12,-55,24,31,7).fill('#d9f7ec').stroke({color:'#265d6d',width:1/this.worldScale});
+    for(const side of [-1,1]) {
+      g.moveTo(side*10,-49).lineTo(side*19,-26-stride*side).stroke({color:'#d9f7ec',width:8,cap:'round'});
+      g.moveTo(side*6,-26).lineTo(side*7+stride*side,0).stroke({color:'#d9f7ec',width:9,cap:'round'});
+    }
+    g.alpha=.43;
   }
 }

@@ -39,6 +39,7 @@ import {
   setAmbience,
   setMuted,
   unlockAudio,
+  startActionSound,
 } from "@/lib/sound";
 import { HOME_OBJECTS, type HomeObject } from "@/lib/home-objects";
 import {
@@ -48,6 +49,7 @@ import {
   entrance,
   findPlace,
   homePlace,
+  planRide,
   resolveNeighborhood,
   type NeighborhoodId,
   type Point,
@@ -73,6 +75,7 @@ import {
 } from "@/lib/venues";
 import { currentHour, dayPhase, PHASE_LABEL } from "@/lib/daytime";
 import type { SalonLook } from "@/lib/salon";
+import {actionPresentation} from '@/lib/action-presentation';
 import {
   fuelUsed,
   ownedVehicles,
@@ -111,6 +114,8 @@ type Activity = {
   city?: CityActivityQuote;
 };
 export function LifeWorld() {
+  const [clickTravel,setClickTravel]=useState<'walk'|'car'>('walk');
+  const [purchasePose,setPurchasePose]=useState(0);
   const game = useGame(),
     { player, update, notify, spend, earn, onlinePlayers, supabaseId, isDemo } =
       game;
@@ -214,6 +219,9 @@ export function LifeWorld() {
   };
   const [soundOff, setSoundOff] = useState(isMuted);
   useEffect(() => onMuteChange(setSoundOff), []);
+  const presentation=useMemo(()=>activity?actionPresentation(activity.effect,activity.placeId,activity.furniture,!!activity.gains?.social):null,[activity]);
+  useEffect(()=>presentation?startActionSound(presentation.sound):undefined,[presentation]);
+  useEffect(()=>{if(!purchasePose)return;const timer=setTimeout(()=>setPurchasePose(0),1800);return()=>clearTimeout(timer);},[purchasePose]);
   // Audio needs a user gesture before it may start.
   useEffect(() => {
     const unlock = () => unlockAudio();
@@ -395,6 +403,7 @@ export function LifeWorld() {
     purchased.current.add(id);
     update({ inventory: [...latest.current.player.inventory, id], ...extra });
     notify("Jërejëf ! Ton achat est enregistré.");
+    setPurchasePose(Date.now());
     setCelebrate(true);
     return true;
   };
@@ -498,6 +507,16 @@ export function LifeWorld() {
   };
   const navigate = (p: Place) =>
     walkTo({ key: p.id, label: p.name, sub: p.role, target: entrance(p), place: p });
+  const selectBuilding=(p:Place)=>{
+    if(actionLock.current||rideStage||draft!==null)return;
+    const trip={key:p.id,label:p.name,sub:p.role,target:entrance(p),place:p};
+    if(clickTravel==='car'&&ownsCar&&activeCar) {
+      const plan=planRide(city,tripOrigin(),'car',trip.target);
+      if(plan&&(player.vehicleCondition?.[activeCar.id]??activeCar.condition)>0&&(player.vehicleFuel?.[activeCar.id]??100)>=fuelUsed(plan.route.length)) {takeRide(plan,trip);return;}
+      notify('Ce trajet se termine à pied.');
+    }
+    walkTo(trip);
+  };
   const recoverNeed = (key: keyof Needs) => {
     if (actionLock.current || rideStage || draft !== null) return;
     setNeedsOpen(false);
@@ -661,17 +680,8 @@ export function LifeWorld() {
             c ? { ...c, x: Math.floor(p.x), y: Math.floor(p.y) } : c,
           )
         }
-        pose={
-          activity?.furniture === "salon-chair"
-            ? "sit"
-            : activity?.furniture?.startsWith("cafe-table")
-            ? "dine"
-            : activity?.effect === "relax"
-            ? "sit"
-            : activity && activity.effect !== "city" && activity.effect !== "work" && activity.effect !== "style"
-              ? activity.effect
-              : "idle"
-        }
+        pose={presentation?.pose??(purchasePose?'shop':'idle')}
+        onSelectPlace={selectBuilding}
         activeFurniture={activity?.furniture ?? null}
         onDecorPick={(item) => {
           setSelectedHome(null);
@@ -749,6 +759,7 @@ export function LifeWorld() {
           update({ location: hoodName });
           const venueKind = venueForPlace(p.id);
           if (venueKind) enterShop(venueKind);
+          else if(p.kind==='home')changeSpace(true);
           else setPlace(p);
         }}
       />
@@ -829,6 +840,9 @@ export function LifeWorld() {
         </button>
       </div>
       <nav className="absolute bottom-40 right-3 z-20 flex flex-col gap-2">
+        {!inside&&!shop&&ownsCar&&<button className={button+' !bg-[#244e60] !px-2 !py-2'} disabled={!!activity||!!rideStage} aria-pressed={clickTravel==='car'} aria-label={clickTravel==='car'?'Mode de déplacement : voiture':'Mode de déplacement : marche'} title="Choisir comment rejoindre un bâtiment" onClick={()=>setClickTravel(v=>v==='walk'?'car':'walk')}>
+          {clickTravel==='car'?'🚘':'🚶'}<small className="block text-[10px]">{clickTravel==='car'?'Voiture':'Marche'}</small>
+        </button>}
         <button
           aria-label="Se déplacer en ville"
           onClick={() => {
@@ -1258,7 +1272,7 @@ export function LifeWorld() {
       {rideStage && (
         <div
           role="status"
-          className="absolute left-1/2 top-40 z-40 w-[min(340px,90vw)] -translate-x-1/2 rounded-2xl bg-[#344d3e]/95 p-4 text-sm shadow-lg"
+          className="absolute left-1/2 top-52 sm:top-40 z-40 w-[min(340px,90vw)] -translate-x-1/2 rounded-2xl bg-[#344d3e]/95 p-4 text-sm shadow-lg"
         >
           <b>
             {rideStage.kind === "taxi" ? "🚕" : rideStage.kind === "car-rapide" ? "🚐" : "🚗"}{" "}
@@ -1279,7 +1293,7 @@ export function LifeWorld() {
       {activity && (
         <div
           role="status"
-          className="absolute left-1/2 top-40 z-40 w-[min(340px,90vw)] -translate-x-1/2 rounded-2xl bg-[#344d3e]/95 p-4 shadow-lg"
+          className="absolute left-1/2 top-52 sm:top-40 z-40 w-[min(340px,90vw)] -translate-x-1/2 rounded-2xl bg-[#344d3e]/95 p-4 shadow-lg"
         >
           <div className="flex justify-between text-sm">
             <b>{activity.label}</b>

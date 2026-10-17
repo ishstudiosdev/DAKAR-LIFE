@@ -1,10 +1,11 @@
 const fs = require('node:fs');
 const ts = require('typescript');
 const assert = require('node:assert/strict');
-const vector = () => ({set(...args) { assert.ok(args.every(Number.isFinite)); }});
+const vector = () => ({x:0,y:0,set(x,y=x) { assert.ok([x,y].every(Number.isFinite));this.x=x;this.y=y; }});
 class Container {
   position = vector(); scale = vector(); pivot = vector(); children = [];
   addChild(...children) { this.children.push(...children); }
+  get x(){return this.position.x;} get y(){return this.position.y;}
 }
 class Text extends Container { anchor = vector(); }
 class Graphics extends Container { operations = []; }
@@ -99,6 +100,27 @@ for (const accessory of ['none','glasses','chain','cap','earrings']) {
 }
 console.log('Passed: continuous pose transitions and all five accessories.');
 
+const {CITY_PRESENTATIONS,actionPresentation}=load('lib/action-presentation.ts');
+const {CITY_ACTIVITIES}=load('lib/city-activities.ts');
+for(const mission of CITY_ACTIVITIES)assert.ok(CITY_PRESENTATIONS[mission.placeId],`${mission.placeId}: animated action and sound`);
+const actionPoses=[...new Set(Object.values(CITY_PRESENTATIONS).map(p=>p.pose)), 'eat','dine','sleep','wash','style','relax','phone'];
+for(const pose of actionPoses)for(let angle=0;angle<4;angle++) {
+  const rig=new CharacterRig(.32),ghost=new Graphics();
+  const frames=[];
+  for(const t of [.1,.4,.8,1.2]) {
+    rig.update({x:3,y:4},angle,{hairStyle:'short'},'',t,pose);
+    rig.drawSilhouette(ghost);
+    assert.equal(ghost.alpha,.43,'hidden actors use a translucent silhouette');
+    assert.ok(ghost.scale.x>0&&ghost.scale.x<.4,'silhouette matches street scale');
+    frames.push(JSON.stringify([rig.ink.operations,rig.headInk.operations,rig.actionInk.operations,rig.body.position,rig.body.rotation]));
+    assert.equal(rig.actionInk.zIndex,characterDirection({x:0,y:1},angle).back?-1:3,'held props sort in front of the face or behind the back');
+  }
+  assert.ok(new Set(frames).size>1,`${pose}: moves over time`);
+}
+assert.equal(actionPresentation('relax',undefined,'iso-sofa').pose,'sit');
+assert.equal(actionPresentation('eat','cafe','cafe-table-1').pose,'dine');
+console.log(`Passed: all 40 missions have sound/pose profiles; ${actionPoses.length} animated actions and scaled silhouettes at four camera angles.`);
+
 // Optional visual QA: export the rig's actual drawing commands as SVG,
 // then rasterize them without needing a browser or a GPU.
 if (process.argv.includes('--preview')) {
@@ -116,6 +138,7 @@ if (process.argv.includes('--preview')) {
       } else if (method === 'roundRect') {
         const [x,y,w,h,r] = a;
         path += `M${x+r} ${y} H${x+w-r} Q${x+w} ${y} ${x+w} ${y+r} V${y+h-r} Q${x+w} ${y+h} ${x+w-r} ${y+h} H${x+r} Q${x} ${y+h} ${x} ${y+h-r} V${y+r} Q${x} ${y} ${x+r} ${y} Z `;
+      } else if(method==='poly') {const points=a[0];path+='M'+points.slice(0,2).join(' ');for(let i=2;i<points.length;i+=2)path+='L'+points.slice(i,i+2).join(' ');path+='Z';
       } else if (method === 'fill' || method === 'stroke') {
         const style = typeof a[0] === 'string' ? {color:a[0]} : a[0];
         output += `<path d="${path}" ${method === 'fill' ? `fill="${style.color}"` : `fill="none" stroke="${style.color}" stroke-width="${style.width}" stroke-linecap="round" stroke-linejoin="round"`} opacity="${style.alpha ?? 1}"/>`;
@@ -125,6 +148,15 @@ if (process.argv.includes('--preview')) {
     return output;
   }
   const hairStyles = ['dreads','braids','short','afro','bald'];
+  if(process.argv.includes('--actions')) {
+    let cells='';const width=1200,height=Math.ceil(actionPoses.length/6)*250;
+    actionPoses.forEach((pose,i)=>{
+      const rig=new CharacterRig();rig.update({x:0,y:0},0,{hairStyle:'short',outfit:'streetwear',outfitColor:'#347b8c'},'',.8,pose);
+      const ink=[rig.hairBack,rig.ink,rig.headInk,rig.actionInk].map(svgGraphics).join('');
+      cells+=`<g transform="translate(${i%6*200+100} ${Math.floor(i/6)*250+205})"><g transform="translate(0 ${rig.body.position.y}) rotate(${rig.body.rotation*180/Math.PI}) scale(1.6)">${ink}</g><text y="32" text-anchor="middle" font-family="Arial" font-size="15" fill="#28485e">${pose}</text></g>`;
+    });
+    fs.mkdirSync('output/playwright',{recursive:true});require('sharp')(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#e4e9dc"/>${cells}</svg>`)).png().toFile('output/playwright/action-poses.png').then(()=>console.log('output/playwright/action-poses.png'));
+  }
   const views = process.argv.includes('--rear') ? [...directions.slice(5),{...directions[5],name:'back + cap',accessory:'cap'}] : directions.slice(0, 5);
   const cellW = 180, cellH = 255;
   let artwork = '';

@@ -21,7 +21,7 @@ function load(file){file=path.resolve(file);if(cache[file])return cache[file];co
 const world=load('lib/isometric-world.ts'),{VENUES,venueForPlace,venuePath}=load('lib/venues.ts'),{businessInterior}=load('lib/business-interiors.ts'),{renderBusinessInterior}=load('components/isometric/business-interior.ts');
 assert.equal(Object.keys(VENUES).length,37);
 let routes=0,solids=0;const palettes=new Set(),views=[];
-for(const place of world.DISTRICTS.flatMap(d=>d.places)) {
+for(const place of world.DISTRICTS.flatMap(d=>d.places).filter(p=>!p.outdoor)) {
   const kind=venueForPlace(place.id);assert.ok(kind,`${place.id}: enterable`);
   const v=VENUES[kind],room=businessInterior(place.id);palettes.add([room.wall,room.floor,room.accent].join());
   const blocked=p=>p.x<0||p.y<0||p.x>=v.width||p.y>=v.depth||v.obstacles.some(r=>p.x>=r.x&&p.x<r.x+r.w&&p.y>=r.y&&p.y<r.y+r.d);

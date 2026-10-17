@@ -1,3 +1,4 @@
+import type {ActionSound} from './action-presentation';
 // Procedural game audio built on the Web Audio API — no sound files.
 // Browsers only allow audio after a user gesture, so the context is created
 // lazily and every call before then is a silent no-op.
@@ -135,6 +136,46 @@ export function coin() {
     osc.start(start);
     osc.stop(start + 0.4);
   });
+}
+
+/** A bright till bell and drawer click, only after a successful payment. */
+export function cashRegister() {
+  const c=ready();if(!c||muted||document.hidden)return;
+  for(const [i,freq] of [1397,2093,2794].entries()) {
+    const start=c.currentTime+i*.065,osc=c.createOscillator(),gain=c.createGain();
+    osc.type='sine';osc.frequency.value=freq;
+    gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.055,start+.006);gain.gain.exponentialRampToValueAtTime(.0001,start+.32);
+    osc.connect(gain).connect(master!);osc.start(start);osc.stop(start+.35);
+  }
+  actionPulse('till');
+}
+
+function actionPulse(kind:ActionSound) {
+  const c=ready();if(!c||!white||muted||document.hidden)return;
+  const t=c.currentTime;
+  if(kind==='music'){drums(c,master!);return;}
+  const profiles:Record<ActionSound,[number,number,number]>={
+    eat:[1100,.045,.07],water:[4200,.06,.28],sleep:[300,.008,.5],relax:[600,.008,.2],phone:[1550,.02,.05],
+    kitchen:[1700,.045,.11],keyboard:[2800,.023,.025],tools:[800,.04,.07],music:[180,.035,.13],steps:[500,.045,.07],
+    surf:[1700,.045,.5],fishing:[900,.035,.13],brush:[2500,.025,.12],camera:[3600,.055,.055],garden:[600,.035,.12],pages:[3600,.025,.12],till:[2600,.04,.055],scissors:[4000,.025,.045],
+  };
+  const [frequency,level,duration]=profiles[kind],src=noise(c,white,false),f=filter(c,kind==='water'||kind==='surf'?'highpass':'bandpass',frequency,.7),gain=c.createGain();
+  gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(level,t+.009);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  src.connect(f).connect(gain).connect(master!);src.start(t,Math.random(),duration+.02);
+}
+
+/** One bounded action loop; callers own its lifetime. Hidden/muted tabs stop it. */
+export function startActionSound(kind:ActionSound):()=>void {
+  let timer:ReturnType<typeof setInterval>|null=null,stopped=false;
+  const period=kind==='music'?1300:kind==='sleep'?2200:kind==='surf'?1000:kind==='keyboard'?230:kind==='camera'?1800:620;
+  const sync=()=>{
+    if(timer!==null){clearInterval(timer);timer=null;}
+    if(stopped||muted||document.hidden)return;
+    actionPulse(kind);timer=setInterval(()=>actionPulse(kind),period);
+  };
+  const unsubscribe=onMuteChange(sync);
+  document.addEventListener('visibilitychange',sync);sync();
+  return()=>{stopped=true;if(timer!==null)clearInterval(timer);timer=null;unsubscribe();document.removeEventListener('visibilitychange',sync);};
 }
 
 type Bed = { out: GainNode; stop: () => void };

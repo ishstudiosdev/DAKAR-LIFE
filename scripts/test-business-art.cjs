@@ -15,7 +15,7 @@ function load(file){file=path.resolve(file);if(cache[file])return cache[file];co
   const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
   new Function('module','exports','require',code)(m,m.exports,id=>id==='pixi.js'?{Container,Graphics,Text}:load(id.startsWith('@/')?id.slice(2)+'.ts':path.resolve(path.dirname(file),id+'.ts')));return m.exports;}
 const w=load('lib/isometric-world.ts'),ids=load('lib/business-identity.ts'),{cityBuilding}=load('components/isometric/city-building.ts');
-const places=w.DISTRICTS.flatMap(d=>d.places);
+const places=w.DISTRICTS.flatMap(d=>d.places).filter(p=>!p.outdoor);
 assert.deepEqual(Object.keys(ids.BUSINESS_IDENTITIES).sort(),places.map(p=>p.id).sort(),'every destination has a semantic landmark');
 const views=[];let cases=0,boxes=0;
 for(const place of places)for(let angle=0;angle<4;angle++){

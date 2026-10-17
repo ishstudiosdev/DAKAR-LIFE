@@ -15,6 +15,7 @@ export type Place = {
   architecture?: "terrace" | "market" | "glass" | "pavilion" | "arena" | "civic";
   /** Menu line for food places. */
   offer?: string;
+  outdoor?: boolean;
 };
 export type Footprint = { x: number; y: number; w: number; d: number };
 export type Prop = Footprint & {
@@ -118,6 +119,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
     places:[
       shop("la-pointe","Restaurant La Pointe","Khady","Cuisine de l’océan sur une terrasse panoramique",22,11,6,4,"#ff7e69","food","terrace",72),
       shop("furniture","Maison & Teranga","Moussa","Meubles et objets pour ton intérieur",5,24,5,5,"#f5be50","furniture","terrace",82),
+      {...shop("beach-ngor","Plage de Ngor","Fadel","Initiation au surf et équilibre sur la planche",1,12,2,3,"#31c9ca","landmark","pavilion",26),outdoor:true},
       shop("surf-club","Nautilus Surf Club","Lamine","Cours de surf et défis sur la corniche",5,11,6,4,"#20bfc4","landmark","pavilion",48),
       shop("beach-club","Club de la Corniche","Nabou","Sets en terrasse et soirées mbalax",17,23,5,5,"#cf6ccb","landmark","terrace",94),
       shop("ocean-photo","Studio des vagues","Malick","Reportages photo et portraits en bord de mer",5,20,6,2,"#6e9bea","landmark","pavilion",44),
@@ -132,6 +134,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
     zones:[patch(3,21,9,9,"#edb670","#f8c782"),patch(26,18,5,11,"#a4dbcb"),patch(15,21,8,8,"#edd7b1")],
     places:[
       shop("fish-market","Marché aux poissons","Mbaye","Pêche du jour et livraisons des pirogues",16,6,6,5,"#29aeca","food","market",54),
+      {...shop("beach-yoff","Plage de Yoff","Doudou","Accueil des pirogues et paniers de la pêche du jour",15,4,5,1,"#efae49","landmark","pavilion",22),outdoor:true},
       shop("arene-yoff","Arène de Yoff","Pape","Entraînement, lutte et tournois du quartier",4,22,7,6,"#ef9b42","landmark","arena",36),
       shop("boat-workshop","Atelier des pirogues","Cheikh","Peinture et réparation des bateaux",16,22,6,6,"#ec755e","landmark","market",64),
       shop("coast-fitness","Yoff Sport","Aïcha","Coaching sportif sur la promenade",27,21,4,5,"#5eb66b","landmark","pavilion",48),
@@ -150,6 +153,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       shop("recording-studio","Studio Mbalax","Wally","Sessions d’enregistrement et jingles",3,13,5,5,"#648be0","landmark","terrace",88),
       shop("dance-school","Maison du sabar","Ndeye Fall","Cours de danse et répétitions de troupe",12,24,7,5,"#e767a3","landmark","pavilion",76),
       shop("cinema","Cinéma Étoile","Moussa Sène","Projections et accueil du public",23,14,4,5,"#ffbc45","landmark","civic",90),
+      {...shop("beach-sport","Plage des champions","Awa Diop","Préparation physique et pas de lutte sur le sable",30,25,2,3,"#ef8268","landmark","arena",16),outdoor:true},
       shop("art-gallery","Galerie des couleurs","Selly","Expositions et commandes de portraits",12,14,7,5,"#24b5ab","landmark","terrace",68),
     ],home:{x:23,y:24,w:5,d:5},props:[{kind:"fountain",x:20,y:15,w:2,d:3}],
     trees:palms([3,8],[26,6],[3,31],[26,31],[8,20],[27,20]),
@@ -280,10 +284,16 @@ const within = (r: Footprint, x: number, y: number) =>
 // One continuous coastline for the whole city: the Atlantic runs along the
 // north and east edges and rounds the north-east corner in a smooth curve.
 export const COAST_NORTH = 4;
+export const COAST_WEST = 1;
 export const COAST_EAST = CITY_W - 4;
+export const BEACH_SECTIONS = [
+  {id:'beach-ngor',side:'west',x:1,y:9,w:4,d:14},
+  {id:'beach-yoff',side:'north',x:84,y:4,w:12,d:3},
+  {id:'beach-sport',side:'east',x:101,y:57,w:3,d:11},
+] as const;
 const COAST_CORNER = 7;
 export function isWater(x: number, y: number) {
-  if (y < COAST_NORTH || x >= COAST_EAST) return true;
+  if (x < COAST_WEST || y < COAST_NORTH || x >= COAST_EAST) return true;
   const cx = COAST_EAST - COAST_CORNER,
     cy = COAST_NORTH + COAST_CORNER;
   return x >= cx && y < cy && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) > COAST_CORNER;
@@ -291,6 +301,7 @@ export function isWater(x: number, y: number) {
 /** Sand along the shore: land within two steps of the sea. */
 export function isBeach(x: number, y: number) {
   if (isWater(x, y)) return false;
+  if(BEACH_SECTIONS.some(r=>within(r,x,y)))return true;
   for (let dx = -2; dx <= 2; dx++)
     for (let dy = -2; dy <= 2; dy++)
       if (Math.abs(dx) + Math.abs(dy) <= 2 && isWater(x + dx, y + dy)) return true;
@@ -401,7 +412,7 @@ export function roadPath(m: CityMap, from: Point, to: Point): Point[] | null {
 }
 /** Nearest road tile on foot, with the walking route to it. */
 export function nearestRoad(m: CityMap, from: Point) {
-  const path = search(from, (x, y) => isRoad(m, x, y), (x, y) => walkable(m, x, y));
+  const path = search(from, (x, y) => isRoad(m, x, y) && !!m.crosswalk[at(x,y)], (x, y) => pedestrianWalkable(m, x, y));
   if (!path) return null;
   const tile = path.at(-1) ?? { x: Math.round(from.x), y: Math.round(from.y) };
   return { tile, path };
@@ -454,7 +465,7 @@ export function planRide(
     // nearest the destination.
     const stops = carRapideStops().map((s) => s.point);
     const options = stops
-      .map((p) => ({ p, walk: search(from, (x, y) => x === p.x && y === p.y, (x, y) => walkable(m, x, y)) }))
+      .map((p) => ({ p, walk: search(from, (x, y) => x === p.x && y === p.y, (x, y) => pedestrianWalkable(m, x, y)) }))
       .filter((o): o is { p: Point; walk: Point[] } => !!o.walk)
       .sort((a, b) => a.walk.length - b.walk.length);
     if (!options.length) return null;

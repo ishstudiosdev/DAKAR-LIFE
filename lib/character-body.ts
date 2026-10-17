@@ -1,10 +1,11 @@
 /** Shared vector anatomy, in portrait coordinates. Both renderers use this rig. */
 export type BodyCommand = ["M" | "L", number, number] | ["Q", number, number, number, number] | ["Z"];
 export type BodyShape = { commands: BodyCommand[]; fill: string; stroke: string; width: number; alpha: number };
-export function characterBody({skin, cloth, outfit = "streetwear", back = false, stride = 0, seat = 0, facing = 1, eating = false, sip = 0, build = 1, gesture = "none", gestureAmount = 0, wavePhase = 0}: {
+export function characterBody({skin, cloth, outfit = "streetwear", back = false, stride = 0, seat = 0, facing = 1, eating = false, sip = 0, build = 1, gesture = "none", gestureAmount = 0, wavePhase = 0, action = '', actionPhase = 0}: {
   skin: string; cloth: string; outfit?: string; back?: boolean; stride?: number; seat?: number; facing?: number; eating?: boolean; sip?: number; build?: number;
   /** A social gesture layered on any pose: a raised waving hand, or both hands holding a phone at the chest. */
   gesture?: "none" | "wave" | "phone"; gestureAmount?: number; wavePhase?: number;
+  action?: string; actionPhase?: number;
 }): BodyShape[] {
   const shapes: BodyShape[] = [];
   const ink = "#342d2a", trousers = outfit === "business" ? "#30343e" : outfit === "sport" ? "#253d39" : "#42546a";
@@ -46,8 +47,18 @@ export function characterBody({skin, cloth, outfit = "streetwear", back = false,
     const raised = eating && side === 1;
     let wristX = raised ? 60 + facing * 7 : 50 + side * 24 * build + facing * seat * 10;
     // Arms counter-swing against the same-side foot rather than marching in sync.
-    let wristY = raised ? 98 - sip * 25 : 114 - stride * side * 0.65;
+    let wristY = raised ? 100 - sip * 42 : 114 - stride * side * 0.65;
     let elbowX = 50 + side * 26 * build, elbowY = raised ? 100 : 96 - stride * side * 0.25;
+    if(action&&!eating) {
+      const beat=Math.sin(actionPhase+side*.8);
+      wristX=50+side*(13+beat*3);wristY=97+beat*4;elbowY=94;
+      if(['type','craft','cook','shop','read'].includes(action)){wristX=50+side*(12+beat*2);wristY=100+beat*3;}
+      if(['repair','paint','garden','fish'].includes(action)){wristX=50+side*(20+beat*5);wristY=91+beat*12;}
+      if(['train','dance','perform','skate','surf'].includes(action)){wristX=50+side*(25+beat*8);wristY=action==='train'?71+beat*11:91+beat*13;elbowY=86+beat*5;}
+      if(action==='relax'){wristX=50+side*(22+beat*3);wristY=54+beat*8;elbowY=69;}
+      if(action==='photo'){wristX=50+side*10;wristY=55;elbowY=82;}
+      if(action==='style'||action==='wash'){wristX=50+side*20;wristY=54+beat*8;elbowY=83;}
+    }
     if (waving && side === 1 && !raised) {
       // Forearm up beside the head, the hand swinging side to side.
       wristX = mixTo(wristX, 74 + Math.sin(wavePhase) * 6);
@@ -69,7 +80,8 @@ export function characterBody({skin, cloth, outfit = "streetwear", back = false,
     hand(wristX,wristY+2,side);
   };
   // Hands held in front of the body are drawn after the torso.
-  if (!phone) { arm(-1); if (!eating && !waving) arm(1); }
+  if (!phone&&(!action||back)) { arm(-1); if ((!eating && !waving)||(back&&eating)) arm(1); }
+  if(phone&&back){arm(-1);arm(1);}
   path([[44,59],[56,59],[57,73],[63,76],[50,83],[37,76],[43,73]],skin);
   const left=50-18*build, right=50+18*build;
   add([["M",43,71],["L",left,75],["Q",left-2,87,left+3,97],["L",left+2,110],["Q",50,114,right-2,110],["L",right-3,97],["Q",right+2,87,right,75],["L",57,71],["Q",50,79,43,71],["Z"]],cloth);
@@ -92,8 +104,9 @@ export function characterBody({skin, cloth, outfit = "streetwear", back = false,
     for (const x of [left+6,right-6]) line(x,111,x,142,"#ffffff",1,0.2);
   }
   if (outfit === "sport") for (const x of [left+5,right-5]) line(x,80,x,104,"#f4ecdc",2,0.7);
-  if (eating || (waving && !phone)) arm(1);
-  if (phone) { arm(-1); arm(1); }
+  if(action&&!phone&&!back){arm(-1);arm(1);}
+  else if ((eating&&!back) || (waving && !phone)) arm(1);
+  if (phone&&!back) { arm(-1); arm(1); }
   return shapes;
 }
 

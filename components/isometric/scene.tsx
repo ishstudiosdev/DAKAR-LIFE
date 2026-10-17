@@ -53,7 +53,12 @@ import {
 } from "@/lib/social";
 import { HOME_OBJECTS, homeObject, type HomeObject } from "@/lib/home-objects";
 import { SHOP_DISPLAYS } from "@/lib/furniture-shop";
-import { vehicle } from "@/lib/garage";
+import {CAFE_FIXTURES} from '@/lib/cafe-teranga';
+import { vehicle, type Vehicle } from "@/lib/garage";
+import {createTraffic,advanceTraffic} from '@/lib/city-traffic';
+import {businessIdentity} from '@/lib/business-identity';
+import {drawBusinessSymbol} from './business-landmarks';
+import {beachSite} from './beach-site';
 import { venue, venuePath, type VenueKind } from "@/lib/venues";
 import {
   roomFloorArt,
@@ -105,6 +110,7 @@ type Props = {
   disabled: boolean;
   peers: OnlinePlayer[];
   onArrive: (p: Place) => void;
+  onSelectPlace: (p:Place)=>void;
   onPosition: (p: Point) => void;
   onHomePick: (object: HomeObject) => void;
   onHomeArrive: (object: HomeObject) => void;
@@ -153,6 +159,12 @@ export default function IsometricScene(props: Props) {
       zoom = props.zoom;
     let facing: Point = { x: 0, y: 1 };
     const buildings: Container[] = [];
+    const signs:{place:Place;building:Container;sign:Container;scale:number}[]=[];
+    let hovered:Place|null=null;
+    const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const silhouetteLayer=new Container();silhouetteLayer.eventMode='none';world.addChild(silhouetteLayer);
+    const silhouettes=new Map<CharacterRig,Graphics>();
+    let occluders:{view:Container;minX:number;maxX:number;minY:number;maxY:number}[]=[];
     // Per-frame updates for animated props (trees, flags, waves, boats);
     // rebuilt with the scene.
     const animated: ((t: number) => void)[] = [];
@@ -179,6 +191,7 @@ export default function IsometricScene(props: Props) {
     // recreated whenever the scene rebuilds.
     let residents: (Resident & { rig: CharacterRig | null })[] = [];
     const city = buildCity(props.homeHood);
+    const traffic=createTraffic(city).map(car=>({...car,view:null as Graphics|null}));
     // Open tiles per district, for resident strolls.
     const open = DISTRICTS.map((d) => {
       const tiles: Point[] = [];
@@ -369,7 +382,7 @@ export default function IsometricScene(props: Props) {
      * A vehicle centred on tile `p` (offset half a tile so cars keep to a lane
      * of the two-tile road), its long side along `heading`.
      */
-    function drawVehicle(g: Graphics, kind: RidePlan["kind"], p: Point, heading: Point) {
+    function drawVehicle(g: Graphics, kind: RidePlan["kind"], p: Point, heading: Point, model?:Vehicle) {
       g.clear();
       const alongX = Math.abs(heading.x) >= Math.abs(heading.y);
       const L = kind === "car-rapide" ? 2.4 : 1.5,
@@ -410,11 +423,11 @@ export default function IsometricScene(props: Props) {
         const r = inset(0.3);
         prism(g, r.x + 0.15, r.y + 0.15, r.w - 0.3, r.d - 0.3, 35, ["#8a5a33", "#6b4426", "#7a4f2c"], 30);
       } else {
-        const active = vehicle(current.current.player.activeVehicle);
-        const paint = current.current.player.vehicleColors?.[active.id] ?? active.color;
+        const active = model??vehicle(current.current.player.activeVehicle);
+        const paint = model?model.color:current.current.player.vehicleColors?.[active.id] ?? active.color;
         prism(g, x, y, w, d, 11, [paint, shade(paint, 0.68), shade(paint, 0.84)], 2);
         const c = inset(0.28);
-        prism(g, c.x, c.y, c.w, c.d, 20, [paint, glass[1], glass[2]], 11);
+        prism(g, c.x, c.y, c.w, c.d, active.id==='car-sahel'?25:active.id==='car-ndar'?19:21, [paint, glass[1], glass[2]], 11);
       }
       g.zIndex = project({ x: p.x + 0.5, y: p.y + 0.5 }, angle).y + 4;
     }
@@ -532,7 +545,14 @@ export default function IsometricScene(props: Props) {
       rig.update(p, angle, look, name, phase, moving ? "walk" : "idle", selected);
       return rig;
     }
+    function releaseCaches(node:Container) {
+      for(const child of node.children)releaseCaches(child);
+      if(node.isCachedAsTexture)node.cacheAsTexture(false);
+    }
     function rebuild() {
+      for(const child of silhouetteLayer.removeChildren())child.destroy();
+      silhouettes.clear();signs.length=0;hovered=null;occluders=[];
+      for(const car of traffic)car.view=null;
       animated.length = 0;
       sellers.length = 0;
       cullables.length = 0;
@@ -550,7 +570,7 @@ export default function IsometricScene(props: Props) {
       lightClock = 1;
       for (const layer of [ground, objects, actors])
         for (const child of layer.removeChildren())
-          child.destroy({ children: true });
+          {releaseCaches(child);child.destroy({ children: true });}
       const g = new Graphics();
       ground.addChild(g);
       if (shopInterior) {
@@ -1157,16 +1177,21 @@ export default function IsometricScene(props: Props) {
               { x: place.x + place.w / 2, y: place.y + place.d / 2 },
               angle,
             );
-          const h = (place.h ?? 76) + (place.architecture === "terrace" ? 18 : 0);
+          const h = place.outdoor?66:(place.h ?? 76) + (place.architecture === "terrace" ? 18 : 0);
           c.zIndex = p.y + 25;
           objects.addChild(c);
           buildings.push(c);
-          building(c, place, h, place.color,place.architecture);
-          cityShopSign(c,place.name,p.x,p.y-h+(place.kind==='home'?-24:28),place.color);
+          if(place.outdoor)beachSite(c,place,angle,{box});
+          else building(c, place, h, place.color,place.architecture);
           c.cacheAsTexture({ resolution: 1, antialias: true });
-          c.eventMode = "static";
-          c.cursor = "pointer";
-          c.on("pointertap", () => goTo(place));
+          const sign=new Container();sign.position.set(p.x,p.y-h-22);sign.zIndex=c.zIndex+.5;objects.addChild(sign);
+          cityShopSign(sign,place.name,0,0,place.color);
+          const icon=new Graphics(),symbol=businessIdentity(place.id);
+          if(symbol)drawBusinessSymbol(icon,symbol,place.color);
+          if(icon.context.instructions.length){icon.scale.set(.45);icon.position.set(0,-32);sign.addChild(icon);}
+          else {icon.destroy();const pictures:Record<string,string>={car:'🚘',sofa:'🛋️',skate:'🛹',wrestling:'🤼',garden:'🌱',boat:'🛶'};label(sign,place.outdoor?place.id==='beach-ngor'?'🏄':place.id==='beach-yoff'?'🐟':'💪':place.kind==='home'?'🏠':pictures[symbol??'']??'🏪',0,-29,20);}
+          sign.cacheAsTexture({resolution:1.5,antialias:true});pinned.add(sign);
+          signs.push({place,building:c,sign,scale:1});
           if (place.seller) {
             const e = entrance(place);
             const sellerLook = { ...lookFor(place.seller), outfitColor: place.color },
@@ -1185,9 +1210,6 @@ export default function IsometricScene(props: Props) {
               look: sellerLook,
               name: place.seller + " · vendeur",
             });
-            npc.eventMode = "static";
-            npc.cursor = "pointer";
-            npc.on("pointertap", () => goTo(place));
           }
         }
         for (const d of DISTRICTS) {
@@ -1268,6 +1290,27 @@ export default function IsometricScene(props: Props) {
             });
           }
       }
+      occluders=buildings.map(view=>{const b=view.getLocalBounds();return{view,minX:b.minX+view.x,maxX:b.maxX+view.x,minY:b.minY+view.y,maxY:b.maxY+view.y};});
+    }
+    function updateSilhouette(rig:CharacterRig) {
+      if(!rig.visible)return;
+      const scale=interior?1:CITY_CHARACTER_SCALE;
+      const hidden=occluders.some(o=>o.view.visible&&o.view.zIndex>rig.zIndex&&rig.x>o.minX-14*scale&&rig.x<o.maxX+14*scale&&rig.y>o.minY&&rig.y-98*scale<o.maxY);
+      if(!hidden)return;
+      let ghost=silhouettes.get(rig);
+      if(!ghost){ghost=new Graphics();silhouetteLayer.addChild(ghost);silhouettes.set(rig,ghost);}
+      ghost.visible=true;rig.drawSilhouette(ghost);
+    }
+    function placeAt(screen:Point):Place|null {
+      let best:typeof signs[number]|null=null;
+      for(const entry of signs) {
+        if(!entry.building.visible)continue;
+        const b=entry.building.getLocalBounds(),s=entry.sign.getLocalBounds(),z=entry.scale;
+        const overBuilding=screen.x>=b.minX&&screen.x<=b.maxX&&screen.y>=b.minY&&screen.y<=b.maxY;
+        const overSign=screen.x>=entry.sign.x+s.minX*z&&screen.x<=entry.sign.x+s.maxX*z&&screen.y>=entry.sign.y+s.minY*z&&screen.y<=entry.sign.y+s.maxY*z;
+        if((overBuilding||overSign)&&(!best||entry.building.zIndex>best.building.zIndex))best=entry;
+      }
+      return best?.place??null;
     }
     function goTo(place: Place) {
       if (current.current.disabled || interior || ride) return;
@@ -1394,6 +1437,10 @@ export default function IsometricScene(props: Props) {
       el.setPointerCapture(e.pointerId);
     };
     const pointerMove = (e: PointerEvent) => {
+      if(!interior&&!current.current.disabled&&!ride&&e.pointerType==='mouse'&&!pointers.size){
+        const rect=el.getBoundingClientRect();hovered=placeAt({x:(e.clientX-rect.left-world.x)/zoom,y:(e.clientY-rect.top-world.y)/zoom});
+        el.style.cursor=hovered?'pointer':'';
+      }
       if (!pointers.has(e.pointerId)) return;
       const previous = pointers.get(e.pointerId)!;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1408,6 +1455,7 @@ export default function IsometricScene(props: Props) {
       if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7)
         dragged = true;
       if (dragged) {
+        hovered=null;
         follow = false;
         pan.x += e.clientX - previous.x;
         pan.y += e.clientY - previous.y;
@@ -1475,6 +1523,8 @@ export default function IsometricScene(props: Props) {
             down = null;
             return;
           }
+          const selected=placeAt(screen);
+          if(selected){hovered=null;current.current.onSelectPlace(selected);down=null;return;}
         }
         if (interior && !shopInterior) {
           const target = unproject(screen, angle);
@@ -1569,7 +1619,7 @@ export default function IsometricScene(props: Props) {
           pendingDecor = null;
           pendingHome = null;
           current.current.onHomePick(item);
-        } else if (shop) goTo(shop);
+        } else if (shop) current.current.onSelectPlace(shop);
         else {
           const next = interior
             ? shopInterior
@@ -1593,6 +1643,7 @@ export default function IsometricScene(props: Props) {
       e.preventDefault();
       zoom = Math.max(0.4, Math.min(2, zoom - e.deltaY * 0.001));
     };
+    const clearHover=()=>{hovered=null;el.style.cursor='';};
     let playerActor: CharacterRig | null = null;
     const peerActors = new Map<string, { rig: CharacterRig; peer: OnlinePlayer }>();
     const syncVisibility = () => {
@@ -1621,6 +1672,7 @@ export default function IsometricScene(props: Props) {
         el.addEventListener("pointermove", pointerMove);
         el.addEventListener("pointerup", pointerUp);
         el.addEventListener("pointercancel", pointerUp);
+        el.addEventListener('pointerleave',clearHover);
         el.addEventListener("wheel", wheel, { passive: false });
         let oldInventory = "";
         let inventory = "", sceneInputs: unknown[] = [];
@@ -1629,6 +1681,13 @@ export default function IsometricScene(props: Props) {
           const state = current.current,
             dt = Math.min(ticker.deltaMS / 1000, 0.05);
           phase += dt;
+          if(!interior)advanceTraffic(traffic,dt);
+          for(const entry of signs) {
+            const target=hovered?.id===entry.place.id?Math.min(4,Math.max(1.6,1.35/zoom)):1;
+            entry.scale=reducedMotion?target:entry.scale+(target-entry.scale)*Math.min(1,dt*12);
+            entry.sign.scale.set(entry.scale);entry.sign.zIndex=hovered?.id===entry.place.id?100000:entry.building.zIndex+.5;
+            entry.sign.visible=entry.building.visible;
+          }
           const day = dayPhase(currentHour());
           if (state.player.inventory !== sceneInputs[0] || state.layout !== sceneInputs[1] ||
               state.player.homeLights !== sceneInputs[2] || state.player.home !== sceneInputs[3] ||
@@ -2123,12 +2182,19 @@ export default function IsometricScene(props: Props) {
               p.y - 30 > b.minY &&
               p.y - 30 < b.maxY;
             building.alpha +=
-              ((obscures ? 0.38 : 1) - building.alpha) * Math.min(1, dt * 10);
+              ((interior && obscures ? 0.38 : 1) - building.alpha) * Math.min(1, dt * 10);
           }
           // Avatar geometry updates at 20 Hz; static city geometry is retained.
           report += dt;
           if (report >= 0.05) {
             report %= 0.05;
+            for(const [rig,ghost]of silhouettes){if(rig.destroyed){ghost.destroy();silhouettes.delete(rig);}else ghost.visible=false;}
+            if(!interior)for(const car of traffic) {
+              const q=project(car.position,angle);
+              if(!onScreen(q.x,q.y,70)){if(car.view)car.view.visible=false;continue;}
+              if(!car.view){car.view=new Graphics();objects.addChild(car.view);}
+              car.view.visible=true;car.view.tint=worldColor;drawVehicle(car.view,'car',car.position,car.heading,car.model);
+            }
             if (!playerActor) {
               playerActor = new CharacterRig(interior ? 1 : CITY_CHARACTER_SCALE);
               playerActor.tint = worldColor;
@@ -2139,7 +2205,10 @@ export default function IsometricScene(props: Props) {
                 ? state.layout.find((item) => item.id === "iso-sofa")
                 : undefined;
             const seatRect = seat ? footprint(seat) : null;
+            const cafeSeat=shopInterior&&state.pose==='dine'?CAFE_FIXTURES.find(f=>state.activeFurniture===`cafe-${f.id}`):undefined;
             const visualPosition =
+              cafeSeat?{x:cafeSeat.x+cafeSeat.w-.18,y:cafeSeat.y+cafeSeat.d/2}:
+              shopInterior&&state.activeFurniture==='salon-chair'?{x:2.3,y:5}:
               shopInterior && state.shopKind === "cafe" && state.activeFurniture === "cafe-counter"
                 ? { x: 6.75, y: 1.25 }
               : interior && state.pose === "sit" && seatRect
@@ -2174,6 +2243,7 @@ export default function IsometricScene(props: Props) {
               playerActor.zIndex += 40;
               playerActor.y -= 28;
             }
+            if(cafeSeat||state.activeFurniture==='salon-chair'){playerActor.y-=20;playerActor.zIndex+=25;}
             // Shift only the label group; furniture geometry and navigation stay put.
             // Use the actual posed actor position so sitting/washing remain clear too.
             for (const tag of furnitureLabels) {
@@ -2186,6 +2256,7 @@ export default function IsometricScene(props: Props) {
             }
             state.onPosition(position.current);
             playerActor.visible = !(ride && ride.stage === "aboard");
+            updateSilhouette(playerActor);
             for (const r of residents) {
               // Only on-screen residents are drawn; the rest of the city keeps
               // strolling unseen.
@@ -2216,6 +2287,7 @@ export default function IsometricScene(props: Props) {
                   : r.facing,
                 waving ? "wave" : "none",
               );
+              updateSilhouette(r.rig);
             }
             for (const sl of sellers) {
               if (!sl.rig.visible) continue;
@@ -2234,6 +2306,7 @@ export default function IsometricScene(props: Props) {
                   : { x: 0, y: 1 },
                 waving ? "wave" : "none",
               );
+              updateSilhouette(sl.rig);
             }
             const present = new Set<string>();
             if (!interior || shopInterior)
@@ -2278,6 +2351,7 @@ export default function IsometricScene(props: Props) {
                         outfit: peer.outfit,
                         outfitColor: peer.outfit_color,
                       }, peer.username, phase, "idle");
+                    updateSilhouette(record.rig);
                   }
               }
             for (const [id, record] of peerActors) if (!present.has(id)) {
@@ -2303,9 +2377,10 @@ export default function IsometricScene(props: Props) {
       el.removeEventListener("pointermove", pointerMove);
       el.removeEventListener("pointerup", pointerUp);
       el.removeEventListener("pointercancel", pointerUp);
+      el.removeEventListener('pointerleave',clearHover);
       el.removeEventListener("wheel", wheel);
       document.removeEventListener("visibilitychange", syncVisibility);
-      if (ready) app.destroy(true, { children: true });
+      if (ready) {releaseCaches(world);app.destroy({removeView:true,releaseGlobalResources:true}, { children: true });}
     };
   }, []);
   return (

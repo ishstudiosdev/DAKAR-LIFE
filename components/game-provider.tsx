@@ -10,7 +10,7 @@ import {
 } from "@/lib/multiplayer";
 import { decayNeeds, needsThatCrossedWarning } from "@/lib/needs-decay";
 import { settleRent } from "@/lib/rent";
-import { coin } from "@/lib/sound";
+import { coin, cashRegister } from "@/lib/sound";
 import { playerKeepsakes } from "@/lib/player-keepsakes";
 export type Player = {
   startingOutfit?: { outfit: string; outfitColor: string };
@@ -310,6 +310,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           return false;
         }
         setPlayer((x) => ({ ...x, balance: x.balance - n }));
+        if(n>0)cashRegister();
         return true;
       },
       earn: (n: number) => {

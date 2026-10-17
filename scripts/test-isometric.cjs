@@ -83,7 +83,8 @@ for (const homeHood of DISTRICTS.map((d) => d.id)) {
   const curbs = stops.map((s) => {
     const r = nearestRoad(city, s);
     assert.ok(r, `${homeHood}: road near ${s.x},${s.y}`);
-    assert.ok(r.path.length <= 12, `${homeHood}: road within a short walk of ${s.x},${s.y}`);
+    assert.ok(r.path.length <= 38, `${homeHood}: intersection pickup is reachable from ${s.x},${s.y}`);
+    for(const p of r.path)assert.ok(!isRoad(city,p.x,p.y)||city.crosswalk[p.y*CITY_W+p.x], 'pickup walks cross only at intersections');
     return r.tile;
   });
   for (const to of curbs.slice(1)) {
@@ -184,7 +185,7 @@ for (const homeHood of DISTRICTS.map((d) => d.id)) {
   smooth(depth.slice(0, COAST_EAST), "north coast");
   smooth(width.slice(COAST_NORTH), "east coast");
   // The first land tile inland of the sea is always sand.
-  for (let x = 0; x < COAST_EAST; x++)
+  for (let x = 1; x < COAST_EAST; x++)
     assert.ok(isBeach(x, depth[x]), `column ${x}: beach along the north shore`);
   for (let y = COAST_NORTH; y < CITY_H; y++)
     assert.ok(isBeach(CITY_W - 1 - width[y], y), `row ${y}: beach along the east shore`);

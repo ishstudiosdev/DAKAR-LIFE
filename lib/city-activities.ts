@@ -11,6 +11,9 @@ const mission=(placeId:string,title:string,description:string,money:number,xp:nu
   ({id:placeId+':mission',placeId,title,description,money,xp,status,seconds,cooldown:120000,requiredStatus,energy:8,fun,social});
 
 export const CITY_ACTIVITIES:CityActivity[]=[
+  mission('beach-ngor','Surfer à Ngor','Travaille ton équilibre et accompagne une initiation sur la plage.',1000,38,8,20,0,18,6),
+  mission('beach-yoff','Accueillir les pirogues','Aide les pêcheurs à préparer les paniers de la pêche du jour.',900,32,10,20,0,8,12),
+  mission('beach-sport','S’entraîner sur le sable','Travaille les appuis et les mouvements de lutte avec le groupe.',750,40,10,22,0,16,10),
   mission('cafe','Servir la terrasse','Prépare les cafés Touba et accueille les voisins.',650,20,4),
   mission('wave','Aider les commerçants','Accompagne les voisins pour leurs services du quotidien.',850,24,5),
   mission('salon','Préparer les rendez-vous','Accueille la clientèle et prépare le salon.',750,22,5),
