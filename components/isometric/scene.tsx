@@ -1398,7 +1398,7 @@ export default function IsometricScene(props: Props) {
           objects.addChild(c);
           buildings.push(c);
           building(c, place, h, place.color,place.architecture);
-          cityShopSign(c,place.name,p.x,p.y-h-24,place.color);
+          cityShopSign(c,place.name,p.x,p.y-h+(place.kind==='home'?-24:28),place.color);
           c.eventMode = "static";
           c.cursor = "pointer";
           c.on("pointertap", () => goTo(place));

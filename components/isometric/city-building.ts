@@ -1,5 +1,7 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { project, type Footprint, type Place, type Point } from '@/lib/isometric-world';
+import { businessIdentity } from '@/lib/business-identity';
+import { businessFrontage, businessLandmark } from './business-landmarks';
 
 type Tools = {
   box:(parent:Container,x:number,y:number,w:number,d:number,h:number,colors:string[],base?:number)=>unknown;
@@ -12,6 +14,9 @@ const pastel=(hex:string)=>'#'+[16,8,0].map(s=>Math.round((parseInt(hex.slice(1)
 /** Retained vector geometry: generated once per camera rotation, never per frame. */
 export function cityBuilding(c:Container,r:Footprint,h:number,color:string,angle:number,tools:Tools,style:Place['architecture']='terrace') {
   const {box,poly}=tools;
+  const place='id' in r?r as Place:undefined;
+  const identity=place?businessIdentity(place.id):undefined;
+  if(identity==='car'||identity==='garden')style='terrace';
   const roof=style==='market'?'#ffdf8b':pastel(color);
   const ink=new Graphics(); c.addChild(ink);
   const corners=[{x:r.x,y:r.y},{x:r.x+r.w,y:r.y},{x:r.x+r.w,y:r.y+r.d},{x:r.x,y:r.y+r.d}];
@@ -31,9 +36,10 @@ export function cityBuilding(c:Container,r:Footprint,h:number,color:string,angle
     const q=project({x:r.x+r.w/2,y:r.y+r.d/2},angle);
     const lines=new Graphics();c.addChild(lines);
     lines.ellipse(q.x,q.y-h-4,18,9).stroke({color:'#fff2cc',width:2});
+    if(place)businessLandmark(c,place,h,angle,tools);
     return;
   }
-  const rows=Math.max(1,Math.ceil((h-12)/37));
+  const rows=identity==='car'||identity==='theatre'||identity==='film'?0:Math.max(1,Math.ceil((h-12)/37));
   const lit=new Graphics();tools.glow(lit);
   const detail=new Graphics();c.addChild(detail);
   const center=project({x:r.x+r.w/2,y:r.y+r.d/2},angle);
@@ -79,11 +85,11 @@ export function cityBuilding(c:Container,r:Footprint,h:number,color:string,angle
     box(c,r.x-.16,r.y-.16,r.w+.32,r.d+.32,h+5,[roof,tint(color,.66),tint(color,.83)],h);
     // Recessed terraces, rooftop planters, pergolas, and solar panels.
     box(c,r.x+.35,r.y+.35,r.w-.7,r.d-.7,h+7,[tint(roof,.90),roof,roof],h+5);
-    if(style==='glass') {
+    if(style==='glass'&&!identity) {
       box(c,r.x+.7,r.y+.6,r.w*.48,r.d*.5,h+26,['#d1f0e7',tint(color,.75),color],h+7);
       for(let i=0;i<3;i++)box(c,r.x+.6+i*.65,r.y+r.d-1.3,.5,.7,h+11,['#316b9a','#244b72','#548ec1'],h+7);
     } else if(style==='civic') {
-      box(c,r.x+r.w*.25,r.y+r.d*.23,r.w*.5,r.d*.45,h+22,['#ffe5a0',tint(color,.8),color],h+7);
+      if(!identity)box(c,r.x+r.w*.25,r.y+r.d*.23,r.w*.5,r.d*.45,h+22,['#ffe5a0',tint(color,.8),color],h+7);
       for(let i=0;i<Math.floor(r.w);i+=2)box(c,r.x+i+.12,r.y+r.d-.2,.22,.22,h-5,['#fff3cc','#e7cfa9','#fff0cd'],7);
     } else if(style==='pavilion') {
       // A raised ridge and two roof planes break the flat-roof silhouette.
@@ -98,7 +104,7 @@ export function cityBuilding(c:Container,r:Footprint,h:number,color:string,angle
       planes.sort((a,b)=>a.points.reduce((s,p)=>s+p.y,0)/a.points.length-b.points.reduce((s,p)=>s+p.y,0)/b.points.length);
       for(const face of planes)poly(cap,face.points,face.fill);
       cap.moveTo(ridgeA.x,ridgeA.y).lineTo(ridgeB.x,ridgeB.y).stroke({color:roof,width:3});
-    } else {
+    } else if(!identity) {
       for(const [x,y] of [[r.x+.6,r.y+.55],[r.x+r.w-1.7,r.y+r.d-1.2]]){
         box(c,x,y,1.1,.65,h+15,['#38b77b','#bd8959','#ebbe84'],h+7);
         const q=project({x:x+.55,y:y+.32},angle),leaves=new Graphics();c.addChild(leaves);
@@ -118,9 +124,10 @@ export function cityBuilding(c:Container,r:Footprint,h:number,color:string,angle
     }
   }
   // A striped entrance awning, with a lighter edge and shaded underside.
-  if(style!=='glass'&&style!=='civic') {
+  if(style!=='glass'&&style!=='civic'&&identity!=='car') {
     for(let i=0;i<r.w;i++)box(c,r.x+i,r.y+r.d-.1,1,.8,40,[i%2?'#fff1d0':color,tint(color,.58),i%2?'#fff1d0':tint(color,.84)],34);
   }
+  if(place){businessFrontage(c,place,h,angle,tools);businessLandmark(c,place,h,angle,tools);}
 }
 
 export function cityShopSign(c:Container,name:string,x:number,y:number,color:string) {
