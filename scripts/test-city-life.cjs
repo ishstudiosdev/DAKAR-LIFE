@@ -4,6 +4,15 @@ function load(file){file=path.resolve(file);if(cache[file])return cache[file];co
 new Function('module','exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText)(m,m.exports,id=>load(path.resolve(path.dirname(file),id+'.ts')));return m.exports;}
 const w=load('lib/isometric-world.ts'),t=load('lib/city-traffic.ts'),a=load('lib/city-activities.ts');
 const city=w.buildCity('centre-ville'),cars=t.createTraffic(city);
+const visibility=load('lib/character-visibility.ts');
+for(let angle=0;angle<4;angle++) {
+  const room={x:40,y:10,w:6,d:5},outline=visibility.solidOutline(room,100,angle),center=w.project({x:43,y:12.5},angle);
+  assert.ok(visibility.figureBehindSolid(center,.32,outline),'head/torso behind a real wall is visible as a ghost');
+  const minX=Math.min(...outline.map(p=>p.x)),minY=Math.min(...outline.map(p=>p.y));
+  assert.ok(!visibility.pointInOutline({x:minX+1,y:minY+1},outline),'empty bounding-box corners are not solid scenery');
+  assert.ok(!visibility.figureBehindSolid(center,.32,[]),'open training rings cannot hide actors');
+  assert.ok(!visibility.figureBehindSolid({x:center.x+1000,y:center.y},.32,outline),'distant actors do not get silhouettes');
+}
 assert.equal(cars.length,12);assert.equal(new Set(cars.map(c=>c.model.id)).size,3);
 let moved=0;
 for(const c of cars){assert.ok(c.route.length>20);for(let i=0;i<c.route.length;i++) {
@@ -30,4 +39,4 @@ for(const section of w.BEACH_SECTIONS) {
   const car=w.planRide(city,w.entrance(w.homePlace('centre-ville')),'car',target);assert.ok(car,'beach supports drive-and-walk travel');
   for(const p of [...car.walk,...car.finish])assert.ok(w.pedestrianWalkable(city,p.x,p.y));
 }
-console.log('Passed: 12 circulating cars, three vehicle models, 7200 road-only simulation steps including body footprints; three reachable beaches on three sides with unique missions.');
+console.log('Passed: precise silhouettes at four camera angles; 12 circulating cars, three vehicle models, 7200 road-only steps including body footprints; three reachable beaches on three sides with unique missions.');

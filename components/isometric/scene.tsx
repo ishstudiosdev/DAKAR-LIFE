@@ -59,6 +59,7 @@ import {createTraffic,advanceTraffic} from '@/lib/city-traffic';
 import {businessIdentity} from '@/lib/business-identity';
 import {drawBusinessSymbol} from './business-landmarks';
 import {beachSite} from './beach-site';
+import {solidOutline,figureBehindSolid} from '@/lib/character-visibility';
 import { venue, venuePath, type VenueKind } from "@/lib/venues";
 import {
   roomFloorArt,
@@ -159,12 +160,13 @@ export default function IsometricScene(props: Props) {
       zoom = props.zoom;
     let facing: Point = { x: 0, y: 1 };
     const buildings: Container[] = [];
+    const solidOutlines=new Map<Container,Point[]>();
     const signs:{place:Place;building:Container;sign:Container;scale:number}[]=[];
     let hovered:Place|null=null;
     const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const silhouetteLayer=new Container();silhouetteLayer.eventMode='none';world.addChild(silhouetteLayer);
     const silhouettes=new Map<CharacterRig,Graphics>();
-    let occluders:{view:Container;minX:number;maxX:number;minY:number;maxY:number}[]=[];
+    let occluders:{view:Container;minX:number;maxX:number;minY:number;maxY:number;outline?:Point[]}[]=[];
     // Per-frame updates for animated props (trees, flags, waves, boats);
     // rebuilt with the scene.
     const animated: ((t: number) => void)[] = [];
@@ -551,7 +553,7 @@ export default function IsometricScene(props: Props) {
     }
     function rebuild() {
       for(const child of silhouetteLayer.removeChildren())child.destroy();
-      silhouettes.clear();signs.length=0;hovered=null;occluders=[];
+      silhouettes.clear();signs.length=0;hovered=null;occluders=[];solidOutlines.clear();
       for(const car of traffic)car.view=null;
       animated.length = 0;
       sellers.length = 0;
@@ -1168,6 +1170,7 @@ export default function IsometricScene(props: Props) {
             objects.addChild(c);
             buildings.push(c);
             building(c, prop, prop.h ?? 110, color, "glass");
+            solidOutlines.set(c,solidOutline(prop,prop.h??110,angle));
             c.cacheAsTexture({ resolution: 1, antialias: true });
           }
         }
@@ -1183,6 +1186,7 @@ export default function IsometricScene(props: Props) {
           buildings.push(c);
           if(place.outdoor)beachSite(c,place,angle,{box});
           else building(c, place, h, place.color,place.architecture);
+          solidOutlines.set(c,place.id==='beach-sport'?[]:solidOutline(place,place.outdoor?60:h,angle));
           c.cacheAsTexture({ resolution: 1, antialias: true });
           const sign=new Container();sign.position.set(p.x,p.y-h-22);sign.zIndex=c.zIndex+.5;objects.addChild(sign);
           cityShopSign(sign,place.name,0,0,place.color);
@@ -1290,12 +1294,12 @@ export default function IsometricScene(props: Props) {
             });
           }
       }
-      occluders=buildings.map(view=>{const b=view.getLocalBounds();return{view,minX:b.minX+view.x,maxX:b.maxX+view.x,minY:b.minY+view.y,maxY:b.maxY+view.y};});
+      occluders=buildings.map(view=>{const b=view.getLocalBounds();return{view,minX:b.minX+view.x,maxX:b.maxX+view.x,minY:b.minY+view.y,maxY:b.maxY+view.y,outline:solidOutlines.get(view)};});
     }
     function updateSilhouette(rig:CharacterRig) {
       if(!rig.visible)return;
       const scale=interior?1:CITY_CHARACTER_SCALE;
-      const hidden=occluders.some(o=>o.view.visible&&o.view.zIndex>rig.zIndex&&rig.x>o.minX-14*scale&&rig.x<o.maxX+14*scale&&rig.y>o.minY&&rig.y-98*scale<o.maxY);
+      const hidden=occluders.some(o=>o.view.visible&&o.view.zIndex>rig.zIndex&&rig.x>o.minX-14*scale&&rig.x<o.maxX+14*scale&&rig.y>o.minY&&rig.y-98*scale<o.maxY&&(!o.outline||figureBehindSolid(rig.position,scale,o.outline)));
       if(!hidden)return;
       let ghost=silhouettes.get(rig);
       if(!ghost){ghost=new Graphics();silhouetteLayer.addChild(ghost);silhouettes.set(rig,ghost);}
