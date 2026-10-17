@@ -41,6 +41,9 @@ export class CharacterRig extends Container {
   private waveBlend = 0;
   private phoneBlend = 0;
   private wavePhase = 0;
+  private headKey = "";
+  private bodyKey = "";
+  private shadowSelected: boolean | null = null;
   private caption = new Text({
     text: "",
     style: {
@@ -93,8 +96,11 @@ export class CharacterRig extends Container {
     const q = project(p, angle);
     this.position.set(q.x, q.y);
     this.zIndex = q.y + 1;
-    this.caption.text = name;
+    const caption = sleeping ? "z z z" : name;
+    if (this.caption.text !== caption) this.caption.text = caption;
     this.caption.position.set(0, -108 * this.worldScale);
+    if (this.shadowSelected !== selected) {
+    this.shadowSelected = selected;
     this.shadow.clear();
     for (let i = 3; i > 0; i--)
       this.shadow
@@ -102,6 +108,7 @@ export class CharacterRig extends Container {
         .fill({ color: "#453a2c", alpha: 0.045 });
     if (selected)
       this.shadow.ellipse(0, 2, 20, 9).stroke({ width: 2 / this.worldScale, color: "#f5ce67" });
+    }
     const {back,side,sign,rearTurn}=characterDirection(facing,angle);
     const skin = appearance.skinTone || "#9b5e3c",
       hair = appearance.hairColor || "#140c08",
@@ -114,10 +121,15 @@ export class CharacterRig extends Container {
       stride = Math.sin(this.gaitPhase) * 6 * this.walkingBlend+(pose==='dance'?Math.sin(time*6)*4:pose==='train'?Math.sin(time*5)*2:0);
     const bob = -Math.abs(Math.sin(this.gaitPhase)) * 1.4 * this.walkingBlend
       + Math.sin(time * 2) * 0.45 * (1 - this.walkingBlend);
+    const blink = sleeping || Math.sin(time * 0.7) > 0.995;
+    // Heads move with their parent; only changing features need new paths.
+    // Long hair retains its original animated strand geometry.
+    const headKey = [back, side, sign, rearTurn, skin, hair, style, accessory, facialHair, appearance.eyeShape, blink,
+      style === 'braids' || style === 'dreads' ? time : 0].join('|');
+    const redrawHead = this.headKey !== headKey;
+    this.headKey = headKey;
     let g = this.ink;
-    g.clear();
-    this.hairBack.clear();
-    this.headInk.clear();
+    if (redrawHead) { this.hairBack.clear(); this.headInk.clear(); }
     this.actionInk.clear();this.actionInk.zIndex=back?-1:3;
     // Looking down at the phone: the head dips and tips forward at the neck.
     const neckY = ay(64);
@@ -170,7 +182,7 @@ export class CharacterRig extends Container {
     // Avatar landmarks in rig space.
     const headRx = 28 * S;
 
-    if (style === "afro" && !back) {
+    if (redrawHead && style === "afro" && !back) {
       const h = this.hairBack;
       h.ellipse(0, ay(30), 32 * S, 30 * S).fill(hair);
       for (const c of AFRO_CURLS) {
@@ -183,6 +195,13 @@ export class CharacterRig extends Container {
     this.body.position.y += 14 * seat;
     const sip = (Math.sin(time * 3.5) + 1) / 2;
     const handX = ax(60 + sign * 7), handY = ay(100 - sip * 42);
+    // Idle breathing uses transforms, so settled bodies can keep their paths.
+    const bodyKey = pose === 'idle' && this.walkingBlend < .001 && seat < .001 && gestureAmount < .001
+      ? [skin, shirt, outfit, accessory, back, sign, build].join('|') : '';
+    const redrawBody = !bodyKey || bodyKey !== this.bodyKey;
+    this.bodyKey = bodyKey;
+    if (redrawBody) {
+    g.clear();
     for (const shape of characterBody({skin, cloth: shirt, outfit, back, stride: stride / S, seat, facing: sign, eating, sip, build, action, actionPhase:time*5, gesture: gestureAmount > 0.01 ? (waving ? "wave" : "phone") : "none", gestureAmount, wavePhase: this.wavePhase})) {
       for (const c of shape.commands) {
         if (c[0] === "M") g.moveTo(ax(c[1]), ay(c[2]));
@@ -201,9 +220,11 @@ export class CharacterRig extends Container {
       g.roundRect(ax(46.5), ay(87), 7 * S * 1.7, 11 * S * 1.7, 1.6).fill("#1f2326").stroke({ color: "#0d0f10", width: 0.6 });
       g.roundRect(ax(47.6), ay(85.6), 5 * S * 1.7, 8 * S * 1.7, 1).fill({ color: "#8fd8ec", alpha: 0.9 });
     }
+    }
 
     // Head.
     g = this.headInk;
+    if (redrawHead) {
     const profileX = (x:number) => ax(sign>0?x:100-x);
     const hairX = (x:number) => side?profileX(45+(x-50)*.65):ax(x);
     if (!back) {
@@ -277,7 +298,7 @@ export class CharacterRig extends Container {
       strands();
       // Features, glasses and hair follow the same profile silhouette.
       const eyes = side ? [ax(50 + sign * 14)] : [ax(39), ax(61)];
-      for (const shape of characterFace({hair, eyeShape: appearance.eyeShape, side, facing: sign, blink: pose === "sleep" || Math.sin(time * 0.7) > 0.995})) {
+      for (const shape of characterFace({hair, eyeShape: appearance.eyeShape, side, facing: sign, blink})) {
         for (const c of shape.commands) {
           if (c[0] === "M") g.moveTo(ax(c[1]), ay(c[2]));
           else if (c[0] === "L") g.lineTo(ax(c[1]), ay(c[2]));
@@ -317,6 +338,7 @@ export class CharacterRig extends Container {
         .closePath()
         .fill("#2a1810");
       if (side && !back) g.roundRect(sign > 0 ? 6 : -20, ay(22), 14, 3, 1.5).fill("#2a1810");
+    }
     }
     g=this.actionInk;
     if (eating) {

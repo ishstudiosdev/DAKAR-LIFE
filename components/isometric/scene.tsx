@@ -384,15 +384,24 @@ export default function IsometricScene(props: Props) {
      * A vehicle centred on tile `p` (offset half a tile so cars keep to a lane
      * of the two-tile road), its long side along `heading`.
      */
+    const vehicleDrawings = new WeakMap<Graphics, string>();
     function drawVehicle(g: Graphics, kind: RidePlan["kind"], p: Point, heading: Point, model?:Vehicle) {
-      g.clear();
       const alongX = Math.abs(heading.x) >= Math.abs(heading.y);
+      const active = model ?? vehicle(current.current.player.activeVehicle);
+      const paint = model ? model.color : current.current.player.vehicleColors?.[active.id] ?? active.color;
+      const q = project(p, angle);
+      g.position.set(q.x, q.y);
+      g.zIndex = project({ x: p.x + 0.5, y: p.y + 0.5 }, angle).y + 4;
+      const key = [kind, alongX, angle, active.id, paint].join('|');
+      if (vehicleDrawings.get(g) === key) return;
+      vehicleDrawings.set(g, key);
+      g.clear();
       const L = kind === "car-rapide" ? 2.4 : 1.5,
         W = kind === "car-rapide" ? 1 : 0.85;
       const w = alongX ? L : W,
         d = alongX ? W : L,
-        x = p.x + 0.5 - w / 2,
-        y = p.y + 0.5 - d / 2;
+        x = 0.5 - w / 2,
+        y = 0.5 - d / 2;
       const inset = (f: number) =>
         alongX
           ? { x: x + L * f, y: y + 0.08, w: L * (1 - 2 * f), d: W - 0.16 }
@@ -425,13 +434,10 @@ export default function IsometricScene(props: Props) {
         const r = inset(0.3);
         prism(g, r.x + 0.15, r.y + 0.15, r.w - 0.3, r.d - 0.3, 35, ["#8a5a33", "#6b4426", "#7a4f2c"], 30);
       } else {
-        const active = model??vehicle(current.current.player.activeVehicle);
-        const paint = model?model.color:current.current.player.vehicleColors?.[active.id] ?? active.color;
         prism(g, x, y, w, d, 11, [paint, shade(paint, 0.68), shade(paint, 0.84)], 2);
         const c = inset(0.28);
         prism(g, c.x, c.y, c.w, c.d, active.id==='car-sahel'?25:active.id==='car-ndar'?19:21, [paint, glass[1], glass[2]], 11);
       }
-      g.zIndex = project({ x: p.x + 0.5, y: p.y + 0.5 }, angle).y + 4;
     }
     function tree(x: number, y: number, palm = false) {
       const c = new Container(),
