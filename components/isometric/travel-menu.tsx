@@ -17,6 +17,7 @@ import {
   type RidePlan,
 } from "@/lib/isometric-world";
 import type { Vehicle } from "@/lib/garage";
+import { activitiesAt } from "@/lib/city-activities";
 
 export type Trip = {
   key: string;
@@ -29,8 +30,8 @@ export type Trip = {
 const SPEED = RIDE_SPEED;
 // Rough door-to-door time in seconds, for comparing options.
 const seconds = (tiles: number, speed: number) => Math.max(1, Math.round(tiles / speed));
-const tripTime = (p: RidePlan) =>
-  seconds(p.walk.length + p.finish.length, WALK_SPEED) +
+const tripTime = (p: RidePlan, walkingMultiplier: number) =>
+  seconds(p.walk.length + p.finish.length, WALK_SPEED * walkingMultiplier) +
   seconds(p.route.length, SPEED[p.kind]) +
   (p.kind === "car" ? 0 : 3);
 
@@ -45,6 +46,7 @@ export function TravelMenu({
   condition,
   balance,
   busy,
+  walkingMultiplier = 1,
   onWalk,
   onRide,
 }: {
@@ -59,6 +61,7 @@ export function TravelMenu({
   condition: number;
   balance: number;
   busy: boolean;
+  walkingMultiplier?: number;
   onWalk: (trip: Trip) => void;
   onRide: (plan: RidePlan, trip: Trip) => void;
 }) {
@@ -130,7 +133,7 @@ export function TravelMenu({
               </span>
               <span className="text-right text-sm">
                 Gratuit
-                <small className="block text-white/60">~{seconds(walk.length, WALK_SPEED)} s</small>
+                <small className="block text-white/60">~{seconds(walk.length, WALK_SPEED * walkingMultiplier)} s</small>
               </span>
             </button>
             <button
@@ -144,7 +147,7 @@ export function TravelMenu({
               </span>
               <span className="text-right text-sm">
                 {taxi ? money(taxi.fare) : "Indisponible"}
-                {taxi && <small className="block text-white/60">~{tripTime(taxi)} s</small>}
+                {taxi && <small className="block text-white/60">~{tripTime(taxi, walkingMultiplier)} s</small>}
               </span>
             </button>
             <button
@@ -162,7 +165,7 @@ export function TravelMenu({
               </span>
               <span className="text-right text-sm">
                 {rapide ? money(rapide.fare) : "—"}
-                {rapide && <small className="block text-white/60">~{tripTime(rapide)} s</small>}
+                {rapide && <small className="block text-white/60">~{tripTime(rapide, walkingMultiplier)} s</small>}
               </span>
             </button>
             {ownsCar && activeCar ? (
@@ -177,7 +180,7 @@ export function TravelMenu({
                 </span>
                 <span className="text-right text-sm">
                   Gratuit
-                  {car && <small className="block text-white/60">~{tripTime(car)} s</small>}
+                  {car && <small className="block text-white/60">~{tripTime(car, walkingMultiplier)} s</small>}
                 </span>
               </button>
             ) : (
@@ -195,6 +198,18 @@ export function TravelMenu({
     <>
       <p className="text-xs tracking-widest text-[#dac88e]">SE DÉPLACER</p>
       <h2 className="mb-4 mt-2 text-2xl font-bold">On va où ?</h2>
+      <svg viewBox="0 0 108 72" className="mb-4 w-full rounded-xl bg-[#2bbdcc]" role="img" aria-label="Plan de Dakar : six quartiers, leurs rues et commerces">
+        {DISTRICTS.map(d=><g key={d.id}>
+          <rect x={d.bounds.x} y={Math.max(4,d.bounds.y)} width={Math.min(d.bounds.w,104-d.bounds.x)} height={d.bounds.d-(d.bounds.y===0?4:0)} fill={d.ground[0]}/>
+          {d.zones.map((z,i)=><rect key={'z'+i} x={z.x} y={z.y} width={z.w} height={z.d} fill={z.colors[0]}/>)}
+          {d.roads.map((r,i)=><rect key={'r'+i} x={r.x} y={Math.max(4,r.y)} width={Math.min(r.w,104-r.x)} height={r.d-(r.y===0?4:0)} fill={d.road}/>)}
+          {d.places.map(p=><g key={p.id}><rect x={p.x+.4} y={p.y+.5} width={p.w} height={p.d} fill="#25476a" opacity=".2"/><rect x={p.x} y={p.y} width={p.w} height={p.d} rx=".4" fill={p.color}/></g>)}
+          <text x={d.bounds.x+18} y={d.bounds.y+34} textAnchor="middle" fontSize="2.5" fontWeight="bold" fill="#29475b">{d.name}</text>
+        </g>)}
+        <path d="M35 4V72M71 4V72M0 35H104" stroke="#53677c" strokeWidth="2"/>
+        <circle cx={origin.x} cy={origin.y} r="1.7" fill="#fff" stroke="#153e59" strokeWidth=".7"/>
+      </svg>
+      <p className="mb-4 text-xs text-white/70">Explore les quartiers pour gagner des VCFA, de l’XP et du statut. Les missions prestigieuses se débloquent à 100 et 300 de statut.</p>
       {groups.map(({ district, trips }) => (
         <section key={district.id} className="mb-4">
           <p
@@ -213,6 +228,7 @@ export function TravelMenu({
             >
               <b>{t.label}</b>
               <small className="block text-white/60">{t.sub}</small>
+              {activitiesAt(t.key).map(a=><small key={a.id} className="mt-1 block text-[#82eac7]">{a.title} · +{a.status} statut{a.requiredStatus?` · requis : ${a.requiredStatus}`:''}</small>)}
             </button>
           ))}
         </section>

@@ -29,6 +29,7 @@ import {
   COAST_NORTH,
   COAST_EAST,
   walkable as canWalk,
+  pedestrianWalkable,
   type Footprint,
   type NeighborhoodId,
   type Point,
@@ -37,7 +38,8 @@ import {
 } from "@/lib/isometric-world";
 import type { Player } from "../game-provider";
 import type { OnlinePlayer } from "@/lib/multiplayer";
-import { CharacterRig, type CharacterPose } from "./character-rig";
+import { cityBuilding, cityShopSign } from "./city-building";
+import { CharacterRig, CITY_CHARACTER_SCALE, type CharacterPose } from "./character-rig";
 import { lookFor, spawnResidents, type Resident } from "@/lib/residents";
 import { engine, footstep, honk } from "@/lib/sound";
 import { WOLOF_GREETINGS } from "@/lib/first-day";
@@ -67,6 +69,7 @@ import {
 import { homeTheme, SHOWROOM_THEME, type WindowView } from "@/lib/home-theme";
 import { currentHour, dayPhase, lighting, worldTint } from "@/lib/daytime";
 import { socialApproachPoints, sociallyClose } from "@/lib/player-social";
+import { needsWalkMultiplier } from "@/lib/needs-effects";
 
 /** Darkens a #rrggbb colour for the shaded side of a box. */
 function shade(hex: string, f: number) {
@@ -183,7 +186,7 @@ export default function IsometricScene(props: Props) {
       const tiles: Point[] = [];
       for (let x = d.bounds.x; x < d.bounds.x + d.bounds.w; x++)
         for (let y = d.bounds.y; y < d.bounds.y + d.bounds.d; y++)
-          if (canWalk(city, x, y)) tiles.push({ x, y });
+          if (pedestrianWalkable(city, x, y)) tiles.push({ x, y });
       return tiles;
     });
     const openTiles = open.flat();
@@ -438,14 +441,14 @@ export default function IsometricScene(props: Props) {
               Math.cos(a) * 42,
               -46 + Math.sin(a) * 15,
             )
-            .stroke({ width: 7, color: i % 2 ? "#537c46" : "#72944f" });
+            .stroke({ width: 7, color: i % 2 ? "#1b9f73" : "#4dca85" });
         }
       else
         for (const [dx, dy, r, col] of [
-          [0, -63, 27, "#668b4d"],
-          [-19, -53, 22, "#7fa158"],
-          [18, -52, 22, "#567b45"],
-          [-5, -74, 19, "#90ad62"],
+          [0, -63, 27, "#30a770"],
+          [-19, -53, 22, "#61ca7b"],
+          [18, -52, 22, "#238c69"],
+          [-5, -74, 19, "#8cda84"],
         ] as const)
           g.circle(dx, dy, r).fill(col);
       // Shear from the trunk base so the crown sways and the roots stay put.
@@ -455,73 +458,10 @@ export default function IsometricScene(props: Props) {
         g.skew.x = Math.sin(t * 1.3 + seed) * reach;
       });
     }
-    /** Walls, stepped roof and one band of projected windows per storey. */
-    function building(c: Container, r: Footprint, h: number, color: string) {
-      box(c, r.x + 0.3, r.y + 0.3, r.w, r.d, 2, [
-        "#bda982",
-        "#bda982",
-        "#bda982",
-      ]);
-      box(c, r.x, r.y, r.w, r.d, h, ["#f4e3bf", color, shade(color, 0.88)]);
-      box(
-        c,
-        r.x - 0.15,
-        r.y - 0.15,
-        r.w + 0.3,
-        r.d + 0.3,
-        h + 4,
-        ["#e9d6b3", "#c6ab83", "#d6bc94"],
-        h,
-      );
-      box(
-        c,
-        r.x + 0.5,
-        r.y + 0.5,
-        r.w - 1,
-        r.d - 1,
-        h + 11,
-        ["#e6d3b0", "#d8bf99", "#b89c76"],
-        h + 4,
-      );
-      const storeys = Math.max(1, Math.floor((h - 18) / 42));
-      // About two thirds of the windows light up after dark; the panes sit
-      // just in front of their building in the depth order.
-      const lit = new Graphics();
-      lit.zIndex = c.zIndex + 0.5;
-      objects.addChild(glowing(lit));
-      for (let s = 0; s < storeys; s++) {
-        const bottom = 23 + s * 42,
-          top = Math.min(bottom + 35, h - 6);
-        if (top - bottom < 8) continue;
-        // Projected facade details stay attached to their world-space wall.
-        for (let i = 1; i < r.w; i++) {
-          const a = project({ x: r.x + i, y: r.y + r.d + 0.01 }, angle),
-            b = project({ x: r.x + i + 0.5, y: r.y + r.d + 0.01 }, angle);
-          const detail = new Graphics();
-          c.addChild(detail);
-          poly(
-            detail,
-            [
-              { x: a.x, y: a.y - bottom },
-              { x: b.x, y: b.y - bottom },
-              { x: b.x, y: b.y - top },
-              { x: a.x, y: a.y - top },
-            ],
-            i === 2 && s === 0 ? "#4c635a" : "#466f78",
-          );
-          if ((i + s * 2 + r.x) % 3 !== 0)
-            poly(
-              lit,
-              [
-                { x: a.x, y: a.y - bottom },
-                { x: b.x, y: b.y - bottom },
-                { x: b.x, y: b.y - top },
-                { x: a.x, y: a.y - top },
-              ],
-              "#ffd98a",
-            );
-        }
-      }
+    function building(c:Container,r:Footprint,h:number,color:string,style:Place["architecture"]="terrace") {
+      cityBuilding(c,r,h,color,angle,{box,poly,glow:g=>{
+        g.zIndex=c.zIndex+.5;objects.addChild(glowing(g));
+      }},style);
     }
     /** The player greets a resident: both wave, and they answer in Wolof. */
     function greet(r: Resident & { rig: CharacterRig | null }) {
@@ -553,7 +493,7 @@ export default function IsometricScene(props: Props) {
     /** Gold coins and the amount, rising and fading from `at`. */
     function burst(amount: number, at: Point) {
       const view = new Container();
-      view.position.set(at.x, at.y - 100);
+      view.position.set(at.x, at.y - 100 * (interior ? 1 : CITY_CHARACTER_SCALE));
       fx.addChild(view);
       const text = new Text({
         text: `+${amount.toLocaleString("fr-FR")} VCFA`,
@@ -588,7 +528,7 @@ export default function IsometricScene(props: Props) {
       moving: boolean,
       selected = false,
     ) {
-      const rig = new CharacterRig();
+      const rig = new CharacterRig(interior ? 1 : CITY_CHARACTER_SCALE);
       rig.tint = worldColor;
       objects.addChild(rig);
       rig.update(p, angle, look, name, phase, moving ? "walk" : "idle", selected);
@@ -893,7 +833,7 @@ export default function IsometricScene(props: Props) {
             objects.addChild(leaves);
             for (const [dx, dy, r, col] of [
               [0, -26, 9, "#5f8a4f"],
-              [-7, -20, 7, "#7fa158"],
+              [-7, -20, 7, "#61ca7b"],
               [7, -21, 7, "#4f7b45"],
             ] as const)
               leaves.circle(p.x + dx, p.y + dy, r).fill(col);
@@ -1213,10 +1153,10 @@ export default function IsometricScene(props: Props) {
               1,
               water
                 ? (x + y) % 2
-                  ? "#5fa8c4"
-                  : "#69b1cb"
+                  ? "#25b9cc"
+                  : "#2dc5d2"
                 : boulevard
-                  ? "#6d716e"
+                  ? "#4b6079"
                   : road
                     ? d.road
                     : isBeach(x, y)
@@ -1225,8 +1165,21 @@ export default function IsometricScene(props: Props) {
                         ? zone.colors[alt]
                         : d.ground[alt],
             );
-            if (road && (x + y) % 3 === 0)
-              floor(chunkAt(x, y), x + 0.45, y + 0.45, 0.12, 0.3, "#e6d7b5");
+            const tile=chunkAt(x,y);
+            const roadAt=(a:number,b:number)=>a>=0&&b>=0&&a<CITY_W&&b<CITY_H&&!!city.road[b*CITY_W+a]&&!isWater(a,b);
+            if(road) {
+              // Lane marks run with the street. Bright crossings mark junctions.
+              const horizontal=roadAt(x-1,y)&&roadAt(x+1,y);
+              if(city.crosswalk[y*CITY_W+x]) {
+                for(let i=0;i<3;i++)floor(tile,x+.10+i*.29,y+.12,.16,.76,"#f7f1d8");
+              } else if((x+y)%3===0)floor(tile,x+.43,y+.43,horizontal?.65:.10,horizontal?.10:.65,"#ffe2a0");
+            } else if(!water&&!isBeach(x,y)) {
+              // Pale sidewalk ribbons and raised curb edges enclose each block.
+              if(roadAt(x-1,y)){floor(tile,x,y,.16,1,"#ffedc9");floor(tile,x+.16,y,.05,1,"#b2aa92");}
+              if(roadAt(x+1,y)){floor(tile,x+.84,y,.16,1,"#ffedc9");floor(tile,x+.79,y,.05,1,"#b2aa92");}
+              if(roadAt(x,y-1)){floor(tile,x,y,1,.16,"#ffedc9");floor(tile,x,y+.16,1,.05,"#b2aa92");}
+              if(roadAt(x,y+1)){floor(tile,x,y+.84,1,.16,"#ffedc9");floor(tile,x,y+.79,1,.05,"#b2aa92");}
+            }
             if (water) waterTiles.push({ x, y });
           }
         // Open sea beyond the north and east edges of the map, so the
@@ -1235,8 +1188,7 @@ export default function IsometricScene(props: Props) {
         for (let x = -SEA_MARGIN; x < CITY_W + SEA_MARGIN; x++)
           for (let y = -SEA_MARGIN; y < CITY_H + SEA_MARGIN; y++) {
             if (x >= 0 && y >= 0 && x < CITY_W && y < CITY_H) continue;
-            if (!(y < COAST_NORTH || x >= COAST_EAST)) continue;
-            floor(chunkAt(x, y), x, y, 1, 1, (x + y) % 2 ? "#5fa8c4" : "#69b1cb");
+            floor(chunkAt(x, y), x, y, 1, 1, (x + y) % 2 ? "#25b9cc" : "#2dc5d2");
             waterTiles.push({ x, y });
           }
         if (waterTiles.length) {
@@ -1432,7 +1384,7 @@ export default function IsometricScene(props: Props) {
             c.zIndex = project({ x: x + w / 2, y: y + d / 2 }, angle).y + 25;
             objects.addChild(c);
             buildings.push(c);
-            building(c, prop, prop.h ?? 110, color);
+            building(c, prop, prop.h ?? 110, color, "glass");
           }
         }
         for (const place of places()) {
@@ -1441,27 +1393,12 @@ export default function IsometricScene(props: Props) {
               { x: place.x + place.w / 2, y: place.y + place.d / 2 },
               angle,
             );
-          const h = place.h ?? 76;
+          const h = (place.h ?? 76) + (place.architecture === "terrace" ? 18 : 0);
           c.zIndex = p.y + 25;
           objects.addChild(c);
           buildings.push(c);
-          building(c, place, h, place.color);
-          if (place.kind !== "home" && place.kind !== "landmark")
-            box(
-              c,
-              place.x,
-              place.y + place.d,
-              place.w,
-              1,
-              48,
-              [
-                place.kind === "food" ? "#d47953" : "#4e8a74",
-                "#ebc590",
-                "#bc815a",
-              ],
-              44,
-            );
-          label(c, place.name, p.x, p.y - h - 35, 13);
+          building(c, place, h, place.color,place.architecture);
+          cityShopSign(c,place.name,p.x,p.y-h-24,place.color);
           c.eventMode = "static";
           c.cursor = "pointer";
           c.on("pointertap", () => goTo(place));
@@ -1912,8 +1849,6 @@ export default function IsometricScene(props: Props) {
         }
         ready = true;
         el.appendChild(app.canvas);
-        // TEMP-DEBUG: lets the browser check step the clock; remove before commit.
-        (window as unknown as { __pixi: unknown }).__pixi = { app, pathLen: () => path.length };
         app.stage.addChild(world, edgeArrow);
         el.addEventListener("pointerdown", pointerDown);
         el.addEventListener("pointermove", pointerMove);
@@ -2131,7 +2066,7 @@ export default function IsometricScene(props: Props) {
               for (let tries = 0; tries < 6 && !r.path.length; tries++) {
                 const tx = Math.round(r.position.x + (Math.random() - 0.5) * 16),
                   ty = Math.round(r.position.y + (Math.random() - 0.5) * 16);
-                if (canWalk(city, tx, ty))
+                if (pedestrianWalkable(city, tx, ty))
                   r.path = cityPath(city, r.position, { x: tx, y: ty });
               }
               if (!r.path.length) r.wait = 1;
@@ -2144,7 +2079,8 @@ export default function IsometricScene(props: Props) {
             // Indoors the lights are on: the room only dims a little.
             worldColor = worldTint(light, interior ? 0.35 : 1);
             lightLevel = interior ? 0 : light.lights;
-            app.renderer.background.color = worldTint(light, 0.8);
+            // The ocean continues beyond the retained coastal tiles when zoomed out.
+            app.renderer.background.color = interior ? light.sky[0] : shade("#25b9cc", 1-light.lights*.45);
             for (const layer of [ground, objects])
               for (const child of layer.children)
                 if (nightLights.has(child)) child.alpha = lightLevel;
@@ -2217,7 +2153,7 @@ export default function IsometricScene(props: Props) {
               dx = t.x - p.x,
               dy = t.y - p.y,
               d = Math.hypot(dx, dy),
-              step = dt * WALK_SPEED;
+              step = dt * WALK_SPEED * needsWalkMultiplier(state.player);
             facing = { x: dx, y: dy };
             if (d <= step) {
               position.current = { ...t };
@@ -2347,7 +2283,7 @@ export default function IsometricScene(props: Props) {
             const b = speech[i];
             b.age += dt;
             const q = project(b.r.position, angle);
-            b.view.position.set(q.x, q.y - 128);
+            b.view.position.set(q.x, q.y - 128 * CITY_CHARACTER_SCALE - 12);
             b.view.alpha = b.age > 1.9 ? Math.max(0, 1 - (b.age - 1.9) / 0.4) : 1;
             if (b.age > 2.3) {
               b.view.destroy({ children: true });
@@ -2424,7 +2360,7 @@ export default function IsometricScene(props: Props) {
           if (report > 0.05) {
             report = 0;
             if (!playerActor) {
-              playerActor = new CharacterRig();
+              playerActor = new CharacterRig(interior ? 1 : CITY_CHARACTER_SCALE);
               playerActor.tint = worldColor;
               objects.addChild(playerActor);
             }
@@ -2490,7 +2426,7 @@ export default function IsometricScene(props: Props) {
                 continue;
               }
               if (!r.rig) {
-                r.rig = new CharacterRig();
+                r.rig = new CharacterRig(CITY_CHARACTER_SCALE);
                 r.rig.tint = worldColor;
                 objects.addChild(r.rig);
               }

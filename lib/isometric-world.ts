@@ -12,6 +12,7 @@ export type Place = {
   kind: "home" | "food" | "fashion" | "furniture" | "car" | "landmark";
   /** Wall height in pixels; defaults to a two-storey shop. */
   h?: number;
+  architecture?: "terrace" | "market" | "glass" | "pavilion" | "arena" | "civic";
   /** Menu line for food places. */
   offer?: string;
 };
@@ -48,385 +49,111 @@ export type Neighborhood = {
   spawn: Point;
 };
 export const DISTRICT_SIZE = 36;
-const STALL_COLORS = ["#d14e3b", "#e8a72f", "#2d8a6e", "#3b6fb0"];
-const stall = (x: number, y: number, i: number): Prop => ({
-  kind: "stall",
-  x,
-  y,
-  w: 1,
-  d: 1,
-  color: STALL_COLORS[i % STALL_COLORS.length],
-});
+// Compact street blocks frame generous public spaces. Destinations and collision
+// footprints share this data; decorative buildings are real, navigable businesses.
+const shop = (id:string,name:string,seller:string,role:string,x:number,y:number,w:number,d:number,color:string,
+  kind:Place["kind"]="landmark",architecture:Place["architecture"]="terrace",h=78):Place =>
+  ({id,name,seller,role,x,y,w,d,color,kind,architecture,h});
+const streets = (xs:number[],ys:number[]):Neighborhood["roads"] => [
+  ...xs.map(at=>({axis:"x" as const,at})),...ys.map(at=>({axis:"y" as const,at}))];
+const patch = (x:number,y:number,w:number,d:number,a:string,b=a) => ({x,y,w,d,colors:[a,b] as [string,string]});
+const palms = (...points:[number,number][]):Neighborhood["trees"] => points.map(([x,y])=>[x,y,true]);
+const stall = (x:number,y:number,i:number):Prop => ({kind:"stall",x,y,w:1,d:1,color:["#ff6b58","#ffc83d","#15bfa0","#6085ee"][i%4]});
 export const NEIGHBORHOODS: Neighborhood[] = [
   {
-    id: "centre-ville",
-    name: "Centre Ville Park",
-    tagline: "Le parc central où tout Dakar se retrouve",
-    color: "#2d6a4f",
-    ground: ["#e5d2af", "#dcc8a3"],
-    road: "#777e79",
-    roads: [
-      { axis: "x", at: 11 },
-      { axis: "x", at: 22 },
-      { axis: "y", at: 11 },
-      { axis: "y", at: 22 },
+    id:"centre-ville",name:"Centre Ville Park",tagline:"Jardins, jeux et terrasses au cœur de Dakar",
+    color:"#19b58b",ground:["#f3e3c4","#eeddbb"],road:"#53677c",roads:streets([11,22],[11,22]),
+    zones:[patch(13,13,9,9,"#69c875","#72ce7c"),patch(17,13,2,9,"#ffe4a8"),patch(13,17,9,2,"#ffe4a8"),
+      patch(13,25,8,7,"#88bff0","#91c7f5"),patch(24,13,8,8,"#f1c7a1")],
+    places:[
+      shop("cafe","Café Teranga","Awa","Café Touba, fataya et terrasse animée",13,5,7,4,"#ff795b","food","terrace",68),
+      shop("wave","Point Wave","Aïda","Transferts et services du quartier",25,5,5,4,"#28bddd","landmark","glass",72),
+      shop("salon","Salon Marième","Marième","Coiffure, barbe et nouvelles du quartier",25,26,6,4,"#e75eaa","fashion","terrace",82),
+      shop("arcade","Pixel Dakar","Ibra","Tournois d’arcade et défis entre amis",4,25,5,5,"#7562dc","landmark","pavilion",72),
+      shop("skate-park","Parc des riders","Saliou","Figures, initiations et défis de skate",14,26,6,3,"#259fc5","landmark","arena",24),
+      shop("garden-club","Maison du jardin","Rama","Jardin partagé et missions solidaires",4,14,5,5,"#29af8c","landmark","pavilion",54),
+      shop("book-cafe","Librairie Baobab","Sokhna","Ateliers d’écriture et commandes créatives",25,14,6,5,"#f4b632","landmark","terrace",94),
     ],
-    zones: [
-      { x: 13, y: 13, w: 9, d: 9, colors: ["#93ad69", "#9eb777"] },
-      { x: 17, y: 13, w: 2, d: 9, colors: ["#e2cf9e", "#e2cf9e"] },
-      { x: 13, y: 17, w: 9, d: 2, colors: ["#e2cf9e", "#e2cf9e"] },
-    ],
-    places: [
-      {
-        id: "cafe",
-        name: "Café Teranga",
-        seller: "Awa",
-        role: "Café Touba, fataya et bonnes nouvelles",
-        x: 13,
-        y: 5,
-        w: 5,
-        d: 4,
-        color: "#dc906e",
-        kind: "food",
-        offer: "☕ Café Touba & fataya",
-      },
-      {
-        id: "wave",
-        name: "Point Wave",
-        seller: "Aïda",
-        role: "Transferts, recharges et nouvelles du quartier",
-        x: 24,
-        y: 5,
-        w: 5,
-        d: 4,
-        color: "#4fa9d8",
-        kind: "landmark",
-      },
-      {
-        id: "salon",
-        name: "Salon Marième",
-        seller: "Marième",
-        role: "Coiffure, barbe et détails qui changent tout",
-        x: 25,
-        y: 26,
-        w: 5,
-        d: 4,
-        color: "#a76755",
-        kind: "fashion",
-      },
-    ],
-    home: { x: 5, y: 5, w: 5, d: 5 },
-    props: [
-      { kind: "fountain", x: 16, y: 16, w: 4, d: 4 },
-      { kind: "bench", x: 14, y: 15, w: 1, d: 2 },
-      { kind: "bench", x: 20, y: 19, w: 1, d: 2 },
-    ],
-    trees: [
-      [14, 14, true],
-      [20, 14, true],
-      [14, 20, true],
-      [20, 20, true],
-      [3, 12, false],
-      [3, 20, false],
-      [32, 8, true],
-      [32, 22, true],
-      [10, 32, true],
-      [22, 32, true],
-      [25, 10, false],
-    ],
-    labels: [["CENTRE VILLE PARK", 18, 13]],
-    spawn: { x: 12, y: 17 },
+    home:{x:5,y:5,w:5,d:5},props:[{kind:"fountain",x:16,y:16,w:4,d:4},{kind:"bench",x:14,y:15,w:1,d:2},{kind:"bench",x:20,y:19,w:1,d:2}],
+    trees:[...palms([14,14],[20,14],[14,20],[20,20],[32,8],[32,27],[8,32]),[3,20,false],[10,20,false]],
+    labels:[["Jardin de la Teranga",18,13],["Place des riders",17,31]],spawn:{x:12,y:12},
   },
   {
-    id: "sandaga",
-    name: "Sandaga",
-    tagline: "Commerce, foule et bonnes affaires",
-    color: "#e8b52d",
-    ground: ["#e3c48f", "#dab983"],
-    road: "#9b7c62",
-    roads: [
-      { axis: "x", at: 11 },
-      { axis: "y", at: 11 },
-      { axis: "y", at: 23 },
-    ],
-    zones: [{ x: 13, y: 13, w: 10, d: 9, colors: ["#d8b98a", "#cfae7e"] }],
-    places: [
-      {
-        id: "sandaga-market",
-        name: "Marché Sandaga",
-        seller: "Fatou",
-        role: "Le grand marché de Dakar, ses tissus et ses épices",
-        x: 14,
-        y: 14,
-        w: 8,
-        d: 6,
-        h: 96,
-        color: "#c9643e",
-        kind: "landmark",
-      },
-      {
-        id: "fashion",
-        name: "Atelier Ndeye",
-        seller: "Ndeye",
-        role: "Des couleurs qui te ressemblent",
-        x: 4,
-        y: 4,
-        w: 5,
-        d: 4,
-        color: "#80a99e",
-        kind: "fashion",
-      },
-    ],
-    home: { x: 25, y: 4, w: 5, d: 5 },
-    props: [
-      ...[14, 16, 18, 20].flatMap((x, i) => [
-        stall(x, 26, i),
-        stall(x, 29, i + 1),
-      ]),
-      ...[15, 17, 19].map((y, i) => stall(4, y, i + 2)),
-      ...[26, 28, 30].map((x, i) => stall(x, 15, i + 3)),
-    ],
-    trees: [
-      [3, 12, true],
-      [32, 8, true],
-      [9, 32, false],
-      [32, 31, true],
-    ],
-    labels: [["SANDAGA", 18, 12]],
-    spawn: { x: 12, y: 17 },
+    id:"sandaga",name:"Sandaga",tagline:"Halles colorées, artisans et commerce de rue",
+    color:"#ffaf35",ground:["#f6d49b","#f1cc90"],road:"#59647b",roads:streets([11,23],[11,23]),
+    zones:[patch(13,13,10,10,"#ffc772","#ffd38c"),patch(3,25,19,8,"#f6dfaf"),patch(25,13,8,10,"#efb9a4")],
+    places:[
+      shop("sandaga-market","Halles de Sandaga","Fatou","Épices, tissus et négociation au grand marché",14,14,8,6,"#f07838","landmark","market",88),
+      shop("fashion","Atelier Ndeye","Ndeye","Créations sur mesure et tissus wax",4,4,5,5,"#24b7a1","fashion","terrace",86),
+      shop("record-shop","Disques Dakar","Aziz","Sélections vinyles et sets de DJ",14,4,7,5,"#e5588f","landmark","terrace",78),
+      shop("street-kitchen","Cour des saveurs","Binta","Défis de cuisine et plats du marché",4,15,5,5,"#f8b638","food","market",54),
+      shop("delivery-hub","Teranga Express","Ousmane","Préparer et expédier les commandes locales",26,15,6,5,"#3da9e8","landmark","pavilion",64),
+      shop("craft-house","Cour des artisans","Adama","Objets d’art, peinture et commandes",4,26,6,5,"#b572d4","landmark","market",66),
+      shop("rooftop-radio","Radio Sandaga","Daba","Chroniques locales et rencontres sur le toit",14,26,7,5,"#fd8774","landmark","terrace",110),
+      shop("juice-bar","Bissap Club","Amy","Jus frais et petites missions de service",26,26,6,5,"#31bd8b","food","pavilion",54),
+    ],home:{x:26,y:4,w:5,d:5},
+    props:[...[14,17,20].map((x,i)=>stall(x,21,i)),...[4,7].map((x,i)=>stall(x,21,i+2))],
+    trees:palms([3,10],[32,10],[21,32],[32,32],[10,26]),labels:[["La place des épices",18,13],["Rue des créateurs",15,33]],spawn:{x:12,y:12},
   },
   {
-    id: "plateau",
-    name: "Plateau",
-    tagline: "Bureaux, banques et grandes ambitions",
-    color: "#d9783e",
-    ground: ["#d3cec3", "#c8c3b8"],
-    road: "#5f6566",
-    roads: [
-      { axis: "x", at: 11 },
-      { axis: "x", at: 22 },
-      { axis: "y", at: 11 },
-      { axis: "y", at: 22 },
-    ],
-    zones: [{ x: 13, y: 13, w: 9, d: 9, colors: ["#e5ddcc", "#ddd3c0"] }],
-    places: [
-      {
-        id: "tour-diallo",
-        name: "Tour Diallo",
-        seller: "M. Diallo",
-        role: "Bureaux, banques et grandes ambitions",
-        x: 4,
-        y: 4,
-        w: 5,
-        d: 5,
-        h: 150,
-        color: "#5d7a99",
-        kind: "landmark",
-      },
-      {
-        id: "car",
-        name: "Garage Mamadou",
-        seller: "Mamadou",
-        role: "Ta première voiture commence ici",
-        x: 24,
-        y: 25,
-        w: 6,
-        d: 4,
-        color: "#869da7",
-        kind: "car",
-      },
-    ],
-    home: { x: 4, y: 25, w: 5, d: 5 },
-    props: [
-      { kind: "tower", x: 14, y: 4, w: 5, d: 5, h: 130, color: "#7b8ea3" },
-      { kind: "tower", x: 25, y: 4, w: 5, d: 5, h: 110, color: "#9aa7a0" },
-      { kind: "tower", x: 14, y: 25, w: 5, d: 5, h: 90, color: "#a58f78" },
-      { kind: "statue", x: 17, y: 17, w: 2, d: 2, h: 60 },
-    ],
-    trees: [
-      [3, 12, false],
-      [3, 20, false],
-      [32, 8, false],
-      [32, 20, false],
-      [13, 13, false],
-      [21, 13, false],
-      [13, 21, false],
-      [21, 21, false],
-    ],
-    labels: [["PLACE DE L'INDÉPENDANCE", 17, 13]],
-    spawn: { x: 12, y: 17 },
+    id:"plateau",name:"Plateau",tagline:"Le quartier des affaires autour de la place civique",
+    color:"#4299dc",ground:["#dfe7df","#e7eee5"],road:"#4a5d75",roads:streets([11,22],[11,22]),
+    zones:[patch(13,13,9,9,"#f7dea5","#ffe7b8"),patch(14,14,7,7,"#83ca91"),patch(17,13,1,9,"#fff0cc"),patch(13,17,9,1,"#fff0cc")],
+    places:[
+      shop("tour-diallo","Tour Diallo","M. Diallo","Contrats professionnels et rencontres d’affaires",4,4,5,5,"#4b9dd2","landmark","glass",172),
+      shop("car","Garage Mamadou","Mamadou","Voitures, entretien et missions mécaniques",25,25,6,5,"#ffad37","car","pavilion",72),
+      shop("tech-campus","Dakar Innovation","Aissatou","Prototypes, commandes numériques et projets tech",25,4,6,5,"#4ecdc4","landmark","glass",132),
+      shop("design-studio","Studio Atlantique","Yacine","Contrats de design et campagnes de marque",14,25,6,5,"#8580e8","landmark","terrace",116),
+      shop("business-cafe","Café des affaires","Mame","Déjeuners et service aux bureaux",4,14,5,5,"#fc8865","food","terrace",84),
+      shop("city-hall","Maison citoyenne","Aminata","Missions publiques et entraide du quartier",25,14,6,5,"#47b693","landmark","civic",104),
+    ],home:{x:4,y:25,w:5,d:5},
+    props:[{kind:"tower",x:14,y:4,w:6,d:5,h:142,color:"#72aeda"},{kind:"statue",x:17,y:17,w:2,d:2,h:48}],
+    trees:[...[ [13,13],[21,13],[13,21],[21,21],[3,11],[32,22] ].map(([x,y])=>[x,y,false] as [number,number,boolean])],
+    labels:[["Place de l’Indépendance",18,20]],spawn:{x:12,y:12},
   },
   {
-    id: "almadies",
-    name: "Almadies",
-    tagline: "Océan, restaurants et nuits animées",
-    color: "#c9573f",
-    ground: ["#ecdcb4", "#e6d4a8"],
-    road: "#7a7f7a",
-    roads: [
-      { axis: "y", at: 18 },
-      { axis: "x", at: 14 },
-    ],
-    zones: [],
-    places: [
-      {
-        id: "la-pointe",
-        name: "Restaurant La Pointe",
-        seller: "Khady",
-        role: "Poisson frais face à l'océan",
-        x: 22,
-        y: 11,
-        w: 6,
-        d: 4,
-        color: "#e07a5f",
-        kind: "food",
-        offer: "🦞 Fruits de mer & bissap",
-      },
-      {
-        id: "furniture",
-        name: "Maison & Teranga",
-        seller: "Moussa",
-        role: "Un petit changement, une nouvelle maison",
-        x: 5,
-        y: 24,
-        w: 5,
-        d: 5,
-        color: "#d7ae6f",
-        kind: "furniture",
-      },
-    ],
-    home: { x: 24, y: 24, w: 5, d: 5 },
-    props: [
-      { kind: "parasol", x: 6, y: 5, w: 1, d: 1, color: "#e8a72f" },
-      { kind: "parasol", x: 11, y: 5, w: 1, d: 1, color: "#d14e3b" },
-      { kind: "parasol", x: 20, y: 5, w: 1, d: 1, color: "#2d8a6e" },
-      { kind: "parasol", x: 28, y: 5, w: 1, d: 1, color: "#3b6fb0" },
-    ],
-    trees: [
-      [3, 7, true],
-      [9, 7, true],
-      [17, 7, true],
-      [31, 7, true],
-      [3, 22, true],
-      [32, 22, true],
-      [10, 32, true],
-      [22, 32, true],
-    ],
-    labels: [["PLAGE DES ALMADIES", 20, 6]],
-    spawn: { x: 15, y: 19 },
+    id:"almadies",name:"Almadies",tagline:"Promenade de l’océan, surf et soirées en terrasse",
+    color:"#13bcb7",ground:["#f5e4be","#efdab0"],road:"#597084",roads:streets([14,29],[18,30]),
+    zones:[patch(2,7,31,3,"#f7d47b","#ffdd93"),patch(3,10,10,7,"#92d6bc"),patch(16,21,6,8,"#e3b8e5"),patch(3,32,29,2,"#a2d6a0")],
+    places:[
+      shop("la-pointe","Restaurant La Pointe","Khady","Cuisine de l’océan sur une terrasse panoramique",22,11,6,4,"#ff7e69","food","terrace",72),
+      shop("furniture","Maison & Teranga","Moussa","Meubles et objets pour ton intérieur",5,24,5,5,"#f5be50","furniture","terrace",82),
+      shop("surf-club","Nautilus Surf Club","Lamine","Cours de surf et défis sur la corniche",5,11,6,4,"#20bfc4","landmark","pavilion",48),
+      shop("beach-club","Club de la Corniche","Nabou","Sets en terrasse et soirées mbalax",17,23,5,5,"#cf6ccb","landmark","terrace",94),
+      shop("ocean-photo","Studio des vagues","Malick","Reportages photo et portraits en bord de mer",5,20,6,2,"#6e9bea","landmark","pavilion",44),
+    ],home:{x:24,y:24,w:5,d:5},
+    props:[...[5,11,20,27].map((x,i)=>({kind:"parasol" as const,x,y:7,w:1,d:1,color:["#ff7470","#ffc747","#27bba5","#7f89ee"][i]})),{kind:"bench",x:18,y:11,w:1,d:2}],
+    trees:palms([3,10],[12,10],[19,10],[31,10],[3,22],[32,22],[11,32],[23,32]),
+    labels:[["Promenade de l’océan",18,9],["Les terrasses de la Corniche",20,21]],spawn:{x:15,y:19},
   },
   {
-    id: "yoff",
-    name: "Yoff",
-    tagline: "Plage, pêche et traditions léboues",
-    color: "#3e9dad",
-    ground: ["#e5d2af", "#dcc8a3"],
-    road: "#857e74",
-    roads: [
-      { axis: "x", at: 12 },
-      { axis: "y", at: 15 },
-    ],
-    zones: [],
-    places: [
-      {
-        id: "fish-market",
-        name: "Marché aux poissons",
-        seller: "Mbaye",
-        role: "La pêche du jour, tout droit des pirogues",
-        x: 16,
-        y: 5,
-        w: 6,
-        d: 4,
-        color: "#5b9bb0",
-        kind: "food",
-        offer: "🐟 Thiof grillé & attiéké",
-      },
-      {
-        id: "arene-yoff",
-        name: "Arène de Yoff",
-        seller: "Pape",
-        role: "Lutte, sabar et entraînement",
-        x: 4,
-        y: 22,
-        w: 7,
-        d: 6,
-        h: 40,
-        color: "#c98a4b",
-        kind: "landmark",
-      },
-    ],
-    home: { x: 4, y: 5, w: 5, d: 5 },
-    props: [
-      // Pirogues moored just offshore so they ride the swell.
-      { kind: "boat", x: 33, y: 9, w: 1, d: 3, color: "#2f6a8f" },
-      { kind: "boat", x: 32, y: 14, w: 1, d: 3, color: "#d14e3b" },
-      { kind: "boat", x: 33, y: 20, w: 1, d: 3, color: "#e8a72f" },
-      { kind: "boat", x: 32, y: 27, w: 1, d: 3, color: "#3e9d6e" },
-    ],
-    trees: [
-      [22, 5, true],
-      [22, 20, true],
-      [10, 32, true],
-      [2, 16, true],
-      [20, 32, true],
-    ],
-    labels: [["PLAGE DE YOFF", 29, 17]],
-    spawn: { x: 13, y: 16 },
+    id:"yoff",name:"Yoff",tagline:"Pirogues peintes, sport et village des pêcheurs",
+    color:"#27b4d2",ground:["#f5dbad","#eed09e"],road:"#637185",roads:streets([12,24],[15,30]),
+    zones:[patch(3,21,9,9,"#edb670","#f8c782"),patch(26,18,5,11,"#a4dbcb"),patch(15,21,8,8,"#edd7b1")],
+    places:[
+      shop("fish-market","Marché aux poissons","Mbaye","Pêche du jour et livraisons des pirogues",16,6,6,5,"#29aeca","food","market",54),
+      shop("arene-yoff","Arène de Yoff","Pape","Entraînement, lutte et tournois du quartier",4,22,7,6,"#ef9b42","landmark","arena",36),
+      shop("boat-workshop","Atelier des pirogues","Cheikh","Peinture et réparation des bateaux",16,22,6,6,"#ec755e","landmark","market",64),
+      shop("coast-fitness","Yoff Sport","Aïcha","Coaching sportif sur la promenade",27,21,4,5,"#5eb66b","landmark","pavilion",48),
+      shop("fishing-coop","Coopérative lébou","Samba","Préparer les paniers et organiser la pêche",16,17,6,3,"#e9b741","landmark","terrace",66),
+    ],home:{x:4,y:6,w:5,d:5},
+    props:[...[9,17,25].map((y,i)=>({kind:"boat" as const,x:33,y,w:1,d:3,color:["#ff7358","#ffd047","#23b3bd"][i]}))],
+    trees:palms([22,5],[10,20],[22,32],[3,16],[29,29],[30,12]),labels:[["Village des pirogues",21,13],["Place des champions",8,29]],spawn:{x:13,y:16},
   },
   {
-    id: "grand-theatre",
-    name: "Grand Théâtre",
-    tagline: "Lumières, scène et soirées animées",
-    color: "#b96291",
-    ground: ["#e2d6c2", "#d9ccb6"],
-    road: "#6f6a72",
-    roads: [
-      { axis: "y", at: 21 },
-      { axis: "x", at: 28 },
-    ],
-    zones: [{ x: 10, y: 13, w: 16, d: 7, colors: ["#efe6d6", "#e6dccb"] }],
-    places: [
-      {
-        id: "grand-theatre",
-        name: "Grand Théâtre",
-        seller: "Coumba",
-        role: "Concerts, théâtre et soirées mbalax",
-        x: 12,
-        y: 4,
-        w: 12,
-        d: 7,
-        h: 110,
-        color: "#9a86b8",
-        kind: "landmark",
-      },
-      {
-        id: "dibiterie",
-        name: "Dibiterie Chez Tapha",
-        seller: "Tapha",
-        role: "La meilleure dibi du quartier",
-        x: 4,
-        y: 24,
-        w: 5,
-        d: 4,
-        color: "#b5653f",
-        kind: "food",
-        offer: "🍖 Dibi & oignons",
-      },
-    ],
-    home: { x: 23, y: 24, w: 5, d: 5 },
-    props: [{ kind: "fountain", x: 16, y: 15, w: 4, d: 4 }],
-    trees: [
-      [8, 14, false],
-      [27, 14, false],
-      [8, 19, false],
-      [27, 19, false],
-      [3, 3, true],
-      [26, 2, true],
-      [3, 33, true],
-      [27, 33, true],
-    ],
-    labels: [["PLACE DU GRAND THÉÂTRE", 18, 13]],
-    spawn: { x: 18, y: 21 },
+    id:"grand-theatre",name:"Grand Théâtre",tagline:"La scène créative : musique, cinéma et danse",
+    color:"#b86fdd",ground:["#ead8e6","#f1e2ed"],road:"#655f83",roads:streets([9,28],[21,32]),
+    zones:[patch(11,12,17,9,"#f6cfab","#ffe1bc"),patch(12,13,9,7,"#f8cf78"),patch(3,24,24,7,"#e6c7e8")],
+    places:[
+      shop("grand-theatre","Grand Théâtre","Coumba","Concerts, scène ouverte et soirées mbalax",12,4,12,7,"#a16ed6","landmark","civic",112),
+      shop("dibiterie","Dibiterie Chez Tapha","Tapha","Dibi et service après les spectacles",3,24,5,5,"#f97d56","food","market",58),
+      shop("recording-studio","Studio Mbalax","Wally","Sessions d’enregistrement et jingles",3,13,5,5,"#648be0","landmark","terrace",88),
+      shop("dance-school","Maison du sabar","Ndeye Fall","Cours de danse et répétitions de troupe",12,24,7,5,"#e767a3","landmark","pavilion",76),
+      shop("cinema","Cinéma Étoile","Moussa Sène","Projections et accueil du public",23,14,4,5,"#ffbc45","landmark","civic",90),
+      shop("art-gallery","Galerie des couleurs","Selly","Expositions et commandes de portraits",12,14,7,5,"#24b5ab","landmark","terrace",68),
+    ],home:{x:23,y:24,w:5,d:5},props:[{kind:"fountain",x:20,y:15,w:2,d:3}],
+    trees:palms([3,8],[26,6],[3,31],[26,31],[8,20],[27,20]),
+    labels:[["Parvis des artistes",18,12],["Rue du rythme",17,30]],spawn:{x:10,y:22},
   },
 ];
 export const DEFAULT_NEIGHBORHOOD: NeighborhoodId = "centre-ville";
@@ -546,7 +273,7 @@ export function findPlace(id: string) {
 }
 export const entrance = (p: Place): Point => ({
   x: p.x + Math.floor(p.w / 2),
-  y: p.y + p.d + 1,
+  y: p.y + p.d,
 });
 const within = (r: Footprint, x: number, y: number) =>
   x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d;
@@ -575,6 +302,7 @@ export type CityMap = {
   homeHood: NeighborhoodId;
   solid: Uint8Array;
   road: Uint8Array;
+  crosswalk: Uint8Array;
 };
 const at = (x: number, y: number) => y * CITY_W + x;
 export function buildCity(homeHood: NeighborhoodId): CityMap {
@@ -598,12 +326,20 @@ export function buildCity(homeHood: NeighborhoodId): CityMap {
   for (let x = 0; x < CITY_W; x++)
     for (let y = 0; y < CITY_H; y++) if (isWater(x, y)) solid[at(x, y)] = 1;
   BOULEVARDS.forEach((r) => fill(r, road));
-  return { homeHood, solid, road };
+  const crosswalk = new Uint8Array(CITY_W * CITY_H);
+  const roadAt=(x:number,y:number)=>x>=0&&y>=0&&x<CITY_W&&y<CITY_H&&!!road[at(x,y)]&&!solid[at(x,y)];
+  for(let x=1;x<CITY_W-1;x++)for(let y=1;y<CITY_H-1;y++) {
+    if(!roadAt(x,y)||!roadAt(x-1,y)||!roadAt(x+1,y)||!roadAt(x,y-1)||!roadAt(x,y+1))continue;
+    for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(roadAt(x+dx,y+dy))crosswalk[at(x+dx,y+dy)]=1;
+  }
+  return { homeHood, solid, road, crosswalk };
 }
 export const walkable = (m: CityMap, x: number, y: number) =>
   x >= 0 && y >= 0 && x < CITY_W && y < CITY_H && !m.solid[at(x, y)];
 export const isRoad = (m: CityMap, x: number, y: number) =>
   walkable(m, x, y) && !!m.road[at(x, y)];
+export const pedestrianWalkable=(m:CityMap,x:number,y:number)=>
+  walkable(m,x,y)&&(!m.road[at(x,y)]||!!m.crosswalk[at(x,y)]);
 
 // Breadth-first search to the first tile `accept` likes, moving only through
 // tiles `pass` allows. Returns the steps after `from` ([] when already there),
@@ -653,7 +389,7 @@ export function cityPath(m: CityMap, from: Point, to: Point): Point[] {
     ty = Math.round(to.y);
   if (!walkable(m, tx, ty)) return [];
   return (
-    search(from, (x, y) => x === tx && y === ty, (x, y) => walkable(m, x, y)) ??
+    search(from, (x, y) => x === tx && y === ty, (x, y) => pedestrianWalkable(m,x,y)) ??
     []
   );
 }

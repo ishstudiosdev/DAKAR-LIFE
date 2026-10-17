@@ -43,6 +43,9 @@ export type Player = {
   home: string;
   job: string;
   xp: number;
+  /** Local saved city reputation and activity cooldown receipts. */
+  reputation?: number;
+  cityActivityHistory?: Record<string, number>;
   inventory: string[];
   activeVehicle?: string;
   vehicleColors?: Record<string, string>;
@@ -87,6 +90,8 @@ const initial: Player = {
   home: "Chambre de bonne",
   job: "Vendeur ambulant",
   xp: 0,
+  reputation: 0,
+  cityActivityHistory: {},
   inventory: [],
   activeVehicle: undefined,
   vehicleColors: {},

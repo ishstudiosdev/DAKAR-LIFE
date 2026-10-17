@@ -27,7 +27,13 @@ import { CulturalEventsHud } from "../cultural-events";
 import { heartbeat } from "@/lib/multiplayer";
 import type { OnlinePlayer } from "@/lib/multiplayer";
 import { getJobSalary } from "@/lib/job-salary";
+import { eligibleForMealAid, finishShift, needsWalkMultiplier, quoteShift, type ShiftQuote } from "@/lib/needs-effects";
+import type { Needs } from "@/lib/needs-decay";
+import { activitiesAt, quoteCityActivity, finishCityActivity, statusProgress, type CityActivity, type CityActivityQuote } from "@/lib/city-activities";
+import { CityActivityList } from "./city-activity-list";
+import { NeedsStatus } from "./needs-status";
 import {
+  coin,
   isMuted,
   onMuteChange,
   setAmbience,
@@ -95,24 +101,25 @@ type Activity = {
   label: string;
   end: number;
   duration: number;
-  effect: "work" | "eat" | "sleep" | "wash" | "relax" | "style";
+  effect: "city" | "work" | "eat" | "sleep" | "wash" | "relax" | "style";
   furniture?: string;
   /** Where a work shift happens, for the first-day quest. */
   placeId?: string;
   gains?: Partial<Record<CafeNeed, number>>;
   appearance?: SalonLook;
+  work?: ShiftQuote;
+  city?: CityActivityQuote;
 };
-const meters = [
-  ["🍖", "hunger", "Faim", "#df9560"],
-  ["🔋", "energy", "Énergie", "#6cadd1"],
-  ["🎉", "fun", "Humeur", "#b78dc6"],
-  ["👥", "social", "Social", "#7bb484"],
-  ["🚿", "hygiene", "Hygiène", "#70bcb0"],
-] as const;
 export function LifeWorld() {
   const game = useGame(),
     { player, update, notify, spend, earn, onlinePlayers, supabaseId, isDemo } =
       game;
+  const reputation = statusProgress(player.reputation);
+  const workQuote = quoteShift(player, getJobSalary(player.job));
+  const workLabel = workQuote.allowed
+    ? `Travailler · +${money(workQuote.salary)} · +${workQuote.xp} XP · ${Math.ceil(workQuote.duration/1000)} s`
+    : workQuote.reason;
+  const [needsOpen, setNeedsOpen] = useState(false);
   const homeHood = resolveNeighborhood(player.neighborhood, player.location);
   const home = homePlace(homeHood);
   const homeName = district(homeHood).name;
@@ -170,6 +177,7 @@ export function LifeWorld() {
     : null;
   const openEditor = () => {
     if (actionLock.current) return;
+    setNeedsOpen(false);
     setPlace(null);
     setMenu(false);
     setProfile(false);
@@ -232,7 +240,7 @@ export function LifeWorld() {
     return () => clearInterval(id);
   }, []);
   useEffect(() => {
-    if (activity && activity.effect !== "work" && activity.effect !== "style" && !activity.gains) {
+    if (activity && activity.effect !== "city" && activity.effect !== "work" && activity.effect !== "style" && !activity.gains) {
       const effect = activity.effect,
         key =
           effect === "eat"
@@ -259,9 +267,8 @@ export function LifeWorld() {
       );
       if (target > restored.current) {
         const g = latest.current;
-        g.update({
-          [key]: Math.min(100, g.player[key] + target - restored.current),
-        });
+        const gain = target - restored.current;
+        g.update(current => ({ [key]: Math.min(100, current[key] + gain) }));
         restored.current = target;
       }
     }
@@ -270,23 +277,21 @@ export function LifeWorld() {
     completed.current = activity;
     const g = latest.current;
     if (activity.gains) {
-      g.update(cafeNeedsAfter({
-        hunger: g.player.hunger,
-        energy: g.player.energy,
-        fun: g.player.fun,
-        social: g.player.social,
-      }, activity.gains));
+      g.update(current => cafeNeedsAfter(current, activity.gains!));
     }
     if (activity.effect === "work") {
-      const salary = getJobSalary(g.player.job);
-      g.earn(salary);
-      g.update({
-        xp: g.player.xp + 25,
-        energy: Math.max(0, g.player.energy - 12),
-        hunger: Math.max(0, g.player.hunger - 8),
-      });
-      g.notify(`Jërejëf ! +${money(salary)} pour ton travail.`);
+      const quote = activity.work!;
+      g.update(current => finishShift(current, quote));
+      coin();
+      g.notify(`Jërejëf ! +${money(quote.salary)} et +${quote.xp} XP pour ton travail.`);
       if (activity.placeId) emit({ type: "worked", placeId: activity.placeId });
+    }
+    if (activity.effect === "city" && activity.city) {
+      const quote=activity.city;
+      g.update(current=>finishCityActivity(current,quote,Date.now()));
+      coin();
+      g.notify(`${quote.activity.title} : +${money(quote.money)}, +${quote.xp} XP et +${quote.status} statut !`);
+      emit({type:"worked",placeId:quote.activity.placeId});
     }
     if (activity.effect === "style" && activity.appearance) {
       g.update(activity.appearance);
@@ -327,10 +332,17 @@ export function LifeWorld() {
     gains?: Partial<Record<CafeNeed, number>>,
   ) => {
     if (actionLock.current) return;
+    const current = latest.current.player;
+    const work = effect === "work" ? quoteShift(current, getJobSalary(current.job)) : undefined;
+    if (work && !work.allowed) { notify(work.reason!); return; }
+    if (effect === "eat" && inside && !gains && eligibleForMealAid(current,current.balance)) {
+      cost = 0;
+      label = "Repas solidaire · +30 faim";
+    }
     if (cost && !spend(cost)) return;
     actionLock.current = true;
     restored.current = 0;
-    const duration = effect === "work" ? 8000 : 5000;
+    const duration = work?.duration ?? 5000;
     setActivity({
       effect,
       label,
@@ -339,7 +351,15 @@ export function LifeWorld() {
       furniture,
       gains,
       placeId: place?.id,
+      work,
     });
+  };
+  const startCityActivity=(mission:CityActivity)=>{
+    if(actionLock.current||!place||place.id!==mission.placeId)return;
+    const quote=quoteCityActivity(latest.current.player,mission,Date.now());
+    if(!quote.allowed){notify(quote.reason!);return;}
+    actionLock.current=true;
+    setActivity({effect:"city",label:mission.title,duration:quote.duration,end:quote.startedAt+quote.duration,placeId:place.id,city:quote});
   };
   const startSalon = (look: SalonLook, cost: number) => {
     if (actionLock.current || !spend(cost)) return;
@@ -476,6 +496,15 @@ export function LifeWorld() {
   };
   const navigate = (p: Place) =>
     walkTo({ key: p.id, label: p.name, sub: p.role, target: entrance(p), place: p });
+  const recoverNeed = (key: keyof Needs) => {
+    if (actionLock.current || rideStage || draft !== null) return;
+    setNeedsOpen(false);
+    setPlace(null); setMenu(false); setProfile(false); setSelectedPeer(null);
+    if (key === "fun") { start("relax", "Une pause pour souffler · +25 humeur"); return; }
+    if (key === "social") { start("relax", "Un appel à un proche · +25 social", 0, undefined, {social:25}); return; }
+    if (!inside) { navigate(home); notify("Rentre chez toi pour te remettre d’aplomb."); return; }
+    useFurniture(HOME_OBJECTS[key === "hunger" ? 1 : key === "energy" ? 0 : 2]);
+  };
   // Real device time drives the day/night cycle (see lib/daytime).
   const hour = currentHour(new Date(now));
   const clockLabel = `${PHASE_LABEL[dayPhase(hour)]} ${String(Math.floor(hour)).padStart(2, "0")}:${String(Math.floor((hour % 1) * 60)).padStart(2, "0")}`;
@@ -637,7 +666,7 @@ export function LifeWorld() {
             ? "dine"
             : activity?.effect === "relax"
             ? "sit"
-            : activity && activity.effect !== "work" && activity.effect !== "style"
+            : activity && activity.effect !== "city" && activity.effect !== "work" && activity.effect !== "style"
               ? activity.effect
               : "idle"
         }
@@ -701,7 +730,7 @@ export function LifeWorld() {
         focus={focus}
         destination={destination}
         disabled={
-          !!activity || !!place || menu || profile || !!selectedPeer || draft !== null || !!rideStage
+          !!activity || !!place || menu || profile || needsOpen || !!selectedPeer || draft !== null || !!rideStage
         }
         ride={ride}
         onRideStage={(stage) => {
@@ -732,7 +761,7 @@ export function LifeWorld() {
       <header className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3 sm:p-5">
         <button
           onClick={() => {
-            if (draft === null) setProfile(true);
+            if (draft === null) { setNeedsOpen(false); setProfile(true); }
           }}
           className="flex items-center gap-2 rounded-2xl border border-white/30 bg-[#3f4538]/90 px-3 py-2 shadow-lg backdrop-blur-xl"
         >
@@ -743,6 +772,8 @@ export function LifeWorld() {
               Niveau {levelFor(player.xp)} ·{" "}
               {isDemo ? "Solo" : "En ligne"}
             </small>
+            <span className="mt-1 block text-[10px] text-[#8debd0]">★ {reputation.score} · {reputation.title}</span>
+            <span className="mt-1 block h-1 w-full overflow-hidden rounded-full bg-white/20"><span className="block h-full bg-[#54dabb]" style={{width:`${reputation.progress*100}%`}}/></span>
           </span>
         </button>
         <Link
@@ -752,7 +783,7 @@ export function LifeWorld() {
           ◉ {money(player.balance)}
         </Link>
       </header>
-      <div className="pointer-events-none absolute left-3 right-3 top-24 z-10 truncate rounded-full border border-white/40 bg-[#fff8e7]/90 px-4 py-2 text-xs font-bold text-[#5f573f] shadow-sm sm:right-auto">
+      <div className="pointer-events-none absolute left-3 right-3 top-28 z-10 truncate rounded-full border border-white/40 bg-[#fff8e7]/90 px-4 py-2 text-xs font-bold text-[#5f573f] shadow-sm sm:right-auto">
         {clockLabel} · {area}
       </div>
       <div className="absolute left-3 top-36 z-20 flex flex-col items-start gap-2">
@@ -795,11 +826,11 @@ export function LifeWorld() {
           {soundOff ? "🔇" : "🔊"}
         </button>
       </div>
-      <nav className="absolute bottom-28 right-3 z-20 flex flex-col gap-2">
+      <nav className="absolute bottom-40 right-3 z-20 flex flex-col gap-2">
         <button
           aria-label="Se déplacer en ville"
           onClick={() => {
-            if (draft === null) setMenu(!menu);
+            if (draft === null) { setNeedsOpen(false); setMenu(!menu); }
           }}
           className={button + " !bg-[#4d5949]" + (stepId === "explore" && !menu ? pulse : "")}
         >
@@ -834,7 +865,7 @@ export function LifeWorld() {
         </button>
       </nav>
       {!place && !menu && !profile && !selectedPeer && draft === null && (
-        <div className="absolute bottom-28 left-3 z-20 flex max-w-[calc(100%-90px)] flex-wrap gap-2">
+        <div className="absolute bottom-40 left-3 z-20 flex max-w-[calc(100%-90px)] flex-wrap gap-2">
           {shop ? (
             <>
               <button
@@ -864,7 +895,7 @@ export function LifeWorld() {
               <button
                 disabled={!!activity}
                 className={button + " !bg-[#4d5949]"}
-                onClick={() => setPlace(home)}
+                onClick={() => { setNeedsOpen(false); setPlace(home); }}
               >
                 Ma maison
               </button>
@@ -883,40 +914,15 @@ export function LifeWorld() {
           )}
         </div>
       )}
-      <footer className="absolute inset-x-3 bottom-3 z-40 grid grid-cols-5 gap-3 rounded-2xl border border-white/25 bg-[#3f4538]/95 p-3 shadow-xl backdrop-blur-xl sm:left-1/2 sm:w-[560px] sm:-translate-x-1/2">
-        {meters.map(([icon, key, label, color]) => (
-          <div key={key} title={label}>
-            <div className="mb-2 flex items-center justify-between">
-              <span>{icon}</span>
-              <span className="text-[10px] text-[#e3dcc7]">
-                {Math.round(player[key])}
-              </span>
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-black/20">
-              <div
-                style={{
-                  width: `${player[key]}%`,
-                  background: player[key] < 20 ? "#ec6d61" : color,
-                }}
-                className={
-                  "h-full rounded-full transition-all duration-700 " +
-                  (player[key] < 20 ? "animate-pulse" : "")
-                }
-              />
-            </div>
-            <span className="mt-1 block text-[9px] text-[#e3dcc7]">
-              {label}
-            </span>
-          </div>
-        ))}
-      </footer>
+      <NeedsStatus needs={player} balance={player.balance} inside={inside} busy={!!activity || !!rideStage || draft !== null} open={needsOpen}
+        onToggle={() => { setNeedsOpen(value=>!value); setPlace(null); setMenu(false); setProfile(false); setSelectedPeer(null); }} onRecover={recoverNeed}/>
       <AnimatePresence>
         {(place || menu || profile || selectedPeer) && (
           <motion.section
             initial={{ y: 50, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 50, opacity: 0 }}
-            className="absolute inset-x-3 bottom-28 z-30 max-h-[60dvh] overflow-y-auto rounded-3xl border border-white/20 bg-[#303e33]/95 p-5 shadow-2xl backdrop-blur-xl sm:left-5 sm:right-auto sm:w-[390px]"
+            className="absolute inset-x-3 bottom-40 z-30 max-h-[55dvh] overflow-y-auto rounded-3xl border border-white/20 bg-[#303e33]/95 p-5 shadow-2xl backdrop-blur-xl sm:left-5 sm:right-auto sm:w-[390px]"
           >
             <button
               aria-label="Fermer"
@@ -943,6 +949,7 @@ export function LifeWorld() {
                   condition={activeCar ? player.vehicleCondition?.[activeCar.id] ?? activeCar.condition : 0}
                   balance={player.balance}
                   busy={!!activity || !!rideStage}
+                  walkingMultiplier={needsWalkMultiplier(player)}
                   onWalk={walkTo}
                   onRide={takeRide}
                 />
@@ -960,6 +967,8 @@ export function LifeWorld() {
                   {player.job} · Niveau {levelFor(player.xp)}
                 </p>
                 <p className="mt-3 text-[#ffda77]">{money(player.balance)}</p>
+                <p className="mt-3 text-[#8debd0]">★ Statut {reputation.score} · {reputation.title}</p>
+                <p className="mt-1 text-xs text-white/65">{reputation.next?`Prochain titre à ${reputation.next} de statut.`:"Tu es une icône de Dakar !"} Les missions de la radio, du club et du studio se débloquent à 100 ; les contrats de la Tour Diallo et la grande scène à 300.</p>
                 <p className="mt-2 text-sm">
                   {player.days} jours · {player.achievements.length} succès
                 </p>
@@ -1079,9 +1088,9 @@ export function LifeWorld() {
                     emit({ type: "bought-outfit" });
                 }}
               />
-              <button className={button + " mt-3 w-full"} disabled={!!activity}
+              <button className={button + " mt-3 w-full"} disabled={!!activity || !workQuote.allowed}
                 onClick={() => start("work", `Donner un coup de main à ${place.seller}`)}>
-                Travailler · +{money(getJobSalary(player.job))} · 8 s
+                {workLabel}
               </button>
               <div className="mt-4"><VoiceRoom location={hoodName} peopleHere={peers.length + 1} /></div>
               </>
@@ -1145,7 +1154,7 @@ export function LifeWorld() {
                             disabled={!!activity}
                             onClick={() => useFurniture(HOME_OBJECTS[1])}
                           >
-                            🥭 Préparer un encas · 500 VCFA · 5 s
+                            {eligibleForMealAid(player,player.balance) ? "Repas solidaire · gratuit · 5 s" : "Préparer un encas · 500 VCFA · 5 s"}
                           </button>
                           <p className="text-xs text-white/60">
                             {selectedHome
@@ -1222,18 +1231,8 @@ export function LifeWorld() {
                         >
                           Entrer au Garage Mamadou →
                         </button>}
-                        <button
-                          className={button + " !bg-[#d2a653] !text-[#302617]"}
-                          disabled={!!activity}
-                          onClick={() =>
-                            start(
-                              "work",
-                              `Donner un coup de main à ${place.seller}`,
-                            )
-                          }
-                        >
-                          Travailler · +{money(getJobSalary(player.job))} · 8 s
-                        </button>
+                        {!activitiesAt(place.id).length && <button className={button} disabled={!!activity||!workQuote.allowed}
+                          onClick={()=>start("work",`Donner un coup de main à ${place.seller}`)}>{workLabel}</button>}
                       </>
                     )}
                   </div>
@@ -1247,6 +1246,9 @@ export function LifeWorld() {
                   )}
                 </>
               )
+            )}
+            {place && !menu && !profile && !selectedPeer && place.kind!=="home" && (
+              <CityActivityList placeId={place.id} player={player} now={now} busy={!!activity||!!rideStage} onStart={startCityActivity}/>
             )}
           </motion.section>
         )}
