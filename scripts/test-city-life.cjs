@@ -32,11 +32,22 @@ for(let frame=0;frame<7200;frame++) {
 }
 cars.forEach((c,i)=>{if(JSON.stringify(c.position)!==initial[i])moved++;});assert.equal(moved,12,'all traffic keeps circulating');
 assert.deepEqual(new Set(w.BEACH_SECTIONS.map(b=>b.side)),new Set(['north','west','east']));
+for(let x=0;x<w.CITY_W;x++)for(let y=0;y<w.CITY_H;y++) {
+  const section=w.BEACH_SECTIONS.find(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.d);
+  assert.equal(w.isBeach(x,y),!!section&&!w.isWater(x,y),'beach sand never spreads outside a named outer-edge section');
+  if(w.isBeach(x,y))assert.ok(!city.road[y*w.CITY_W+x],'roads do not cut across beach sand');
+}
+for(const d of w.DISTRICTS)for(const prop of d.props.filter(p=>p.kind==='parasol'))
+  assert.ok(w.isBeach(prop.x,prop.y),'beach parasols stay on the outer coast');
 for(const section of w.BEACH_SECTIONS) {
+  if(section.side==='west')assert.equal(section.x,w.COAST_WEST);
+  if(section.side==='north')assert.equal(section.y,w.COAST_NORTH);
+  if(section.side==='east')assert.equal(section.x+section.w,w.COAST_EAST);
   const place=w.findPlace(section.id).place;assert.ok(place.outdoor);assert.equal(a.activitiesAt(place.id).length,1);
   assert.ok(place.x>=section.x&&place.y>=section.y&&place.x+place.w<=section.x+section.w&&place.y+place.d<=section.y+section.d,'activity site sits inside its named beach section');
   const target=w.entrance(place),route=w.cityPath(city,w.entrance(w.homePlace('centre-ville')),target);assert.ok(route.length,`${place.id}: shore activity reachable`);
   assert.ok(w.isBeach(place.x,place.y),'shore has sand');
+  for(let x=place.x;x<place.x+place.w;x++)for(let y=place.y;y<place.y+place.d;y++)assert.ok(w.isBeach(x,y),'the entire activity footprint sits on its coastal beach');
   for(const p of route)assert.ok(w.pedestrianWalkable(city,p.x,p.y),'beach walks respect intersection crossings');
   const car=w.planRide(city,w.entrance(w.homePlace('centre-ville')),'car',target);assert.ok(car,'beach supports drive-and-walk travel');
   for(const p of [...car.walk,...car.finish])assert.ok(w.pedestrianWalkable(city,p.x,p.y));

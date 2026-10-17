@@ -28,6 +28,7 @@ const {
   isBeach,
   COAST_NORTH,
   COAST_EAST,
+  BEACH_SECTIONS,
   districtAt,
   carRapideStops,
   taxiFare,
@@ -184,11 +185,12 @@ for (const homeHood of DISTRICTS.map((d) => d.id)) {
   };
   smooth(depth.slice(0, COAST_EAST), "north coast");
   smooth(width.slice(COAST_NORTH), "east coast");
-  // The first land tile inland of the sea is always sand.
+  // Only named outer-edge beaches have sand; other shores stay paved.
+  const namedBeach=(x,y)=>BEACH_SECTIONS.some(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.d);
   for (let x = 1; x < COAST_EAST; x++)
-    assert.ok(isBeach(x, depth[x]), `column ${x}: beach along the north shore`);
+    assert.equal(isBeach(x, depth[x]),namedBeach(x,depth[x]), `column ${x}: sand stays within the north beach`);
   for (let y = COAST_NORTH; y < CITY_H; y++)
-    assert.ok(isBeach(CITY_W - 1 - width[y], y), `row ${y}: beach along the east shore`);
+    assert.equal(isBeach(CITY_W - 1 - width[y], y),namedBeach(CITY_W-1-width[y],y), `row ${y}: sand stays within the east beach`);
   for (const d of DISTRICTS) {
     for (const p of d.places)
       for (let x = p.x; x < p.x + p.w; x++)

@@ -115,7 +115,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
   {
     id:"almadies",name:"Almadies",tagline:"Promenade de l’océan, surf et soirées en terrasse",
     color:"#13bcb7",ground:["#f5e4be","#efdab0"],road:"#597084",roads:streets([14,29],[18,30]),
-    zones:[patch(2,7,31,3,"#f7d47b","#ffdd93"),patch(3,10,10,7,"#92d6bc"),patch(16,21,6,8,"#e3b8e5"),patch(3,32,29,2,"#a2d6a0")],
+    zones:[patch(2,7,31,3,"#d8e5de","#e6eee8"),patch(3,10,10,7,"#92d6bc"),patch(16,21,6,8,"#e3b8e5"),patch(3,32,29,2,"#a2d6a0")],
     places:[
       shop("la-pointe","Restaurant La Pointe","Khady","Cuisine de l’océan sur une terrasse panoramique",22,11,6,4,"#ff7e69","food","terrace",72),
       shop("furniture","Maison & Teranga","Moussa","Meubles et objets pour ton intérieur",5,24,5,5,"#f5be50","furniture","terrace",82),
@@ -124,7 +124,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       shop("beach-club","Club de la Corniche","Nabou","Sets en terrasse et soirées mbalax",17,23,5,5,"#cf6ccb","landmark","terrace",94),
       shop("ocean-photo","Studio des vagues","Malick","Reportages photo et portraits en bord de mer",5,20,6,2,"#6e9bea","landmark","pavilion",44),
     ],home:{x:24,y:24,w:5,d:5},
-    props:[...[5,11,20,27].map((x,i)=>({kind:"parasol" as const,x,y:7,w:1,d:1,color:["#ff7470","#ffc747","#27bba5","#7f89ee"][i]})),{kind:"bench",x:18,y:11,w:1,d:2}],
+    props:[...[[1,10],[4,10],[4,13],[4,16]].map(([x,y],i)=>({kind:"parasol" as const,x,y,w:1,d:1,color:["#ff7470","#ffc747","#27bba5","#7f89ee"][i]})),{kind:"bench",x:18,y:11,w:1,d:2}],
     trees:palms([3,10],[12,10],[19,10],[31,10],[3,22],[32,22],[11,32],[23,32]),
     labels:[["Promenade de l’océan",18,9],["Les terrasses de la Corniche",20,21]],spawn:{x:15,y:19},
   },
@@ -281,15 +281,14 @@ export const entrance = (p: Place): Point => ({
 });
 const within = (r: Footprint, x: number, y: number) =>
   x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d;
-// One continuous coastline for the whole city: the Atlantic runs along the
-// north and east edges and rounds the north-east corner in a smooth curve.
+// One continuous coastline around the outer west, north and east edges.
 export const COAST_NORTH = 4;
 export const COAST_WEST = 1;
 export const COAST_EAST = CITY_W - 4;
 export const BEACH_SECTIONS = [
-  {id:'beach-ngor',side:'west',x:1,y:9,w:4,d:14},
-  {id:'beach-yoff',side:'north',x:84,y:4,w:12,d:3},
-  {id:'beach-sport',side:'east',x:101,y:57,w:3,d:11},
+  {id:'beach-ngor',side:'west',x:COAST_WEST,y:9,w:4,d:8},
+  {id:'beach-yoff',side:'north',x:86,y:COAST_NORTH,w:10,d:2},
+  {id:'beach-sport',side:'east',x:COAST_EAST-2,y:60,w:2,d:7},
 ] as const;
 const COAST_CORNER = 7;
 export function isWater(x: number, y: number) {
@@ -298,14 +297,9 @@ export function isWater(x: number, y: number) {
     cy = COAST_NORTH + COAST_CORNER;
   return x >= cx && y < cy && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) > COAST_CORNER;
 }
-/** Sand along the shore: land within two steps of the sea. */
+/** Sand is confined to the three named beaches on the outer coastline. */
 export function isBeach(x: number, y: number) {
-  if (isWater(x, y)) return false;
-  if(BEACH_SECTIONS.some(r=>within(r,x,y)))return true;
-  for (let dx = -2; dx <= 2; dx++)
-    for (let dy = -2; dy <= 2; dy++)
-      if (Math.abs(dx) + Math.abs(dy) <= 2 && isWater(x + dx, y + dy)) return true;
-  return false;
+  return x>=0&&y>=0&&x<CITY_W&&y<CITY_H&&!isWater(x,y)&&BEACH_SECTIONS.some(r=>within(r,x,y));
 }
 
 /** Precomputed walkability for fast pathfinding over the whole city. */

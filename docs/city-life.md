@@ -41,6 +41,10 @@ Three beach sections occupy different sides of the stylized game map:
 - North: Plage de Yoff, fish baskets and welcoming the pirogues.
 - East: Plage des champions, sand training inspired by local wrestling culture.
 
+Sand is restricted to these three outer shoreline sections. No beach tiles
+extend into the city interior or across roads. Ngor's parasols stay on the west
+coast; the inland Almadies promenade uses pale paving instead of beach sand.
+
 These are game-map placements, not a geographic map of Dakar. Surfing and coastal
 fishing references include the [Senegal tourism board's brochure](https://www.visitezlesenegal.com/wp-content/uploads/2025/11/ASPT_DEPLIANT_A2_OUVERT_A6_FERME_HD-31-FRANCAIS.pdf)
 and the [Senegal fisheries authority's coastal fishing program](https://surveillance-peches.gouv.sn/campagne-de-sensibilisation-sur-les-dangers-lies-aux-activites-des-pecheurs-artisans-a-yoff-ngor-ouakam-soumbedioune-et-hann/).
