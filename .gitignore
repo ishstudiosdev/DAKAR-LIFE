@@ -1,6 +1,8 @@
 node_modules/
 .next/
 .next-dev/
+output/
+.playwright-cli/
 .env.local
 *.log
 .superpowers/

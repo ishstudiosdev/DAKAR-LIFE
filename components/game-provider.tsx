@@ -199,7 +199,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       hygiene: "Hygiène",
     };
     const t = setInterval(() => {
+      if (document.hidden) return;
       setPlayer((x) => {
+        if (!x.joined) return x;
         const before = {
           hunger: x.hunger,
           energy: x.energy,
