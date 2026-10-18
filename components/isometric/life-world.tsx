@@ -85,6 +85,11 @@ import {
   vehicle,
 } from "@/lib/garage";
 import { validRoadRide } from "@/lib/vehicle-motion";
+import {NpcBusinessPanel} from './npc-business-panel';
+import {luxuryBonuses,luxuryItem} from '@/lib/luxury';
+import {CHALLENGES} from '@/lib/cultural-challenges';
+const ChallengeGame=dynamic(()=>import('./challenge-game').then(m=>m.ChallengeGame),{ssr:false});
+const LuxuryHub=dynamic(()=>import('./luxury-hub').then(m=>m.LuxuryHub),{ssr:false});
 const Scene = dynamic(() => import("./scene"), {
   ssr: false,
   loading: () => (
@@ -114,13 +119,17 @@ type Activity = {
   city?: CityActivityQuote;
 };
 export function LifeWorld() {
+  const [luxuryOpen,setLuxuryOpen]=useState(false),[challengeId,setChallengeId]=useState<string|null>(null);
+  const [homeFloor,setHomeFloor]=useState(0);
+  useEffect(()=>{const id=new URLSearchParams(location.search).get('challenge');if(id&&CHALLENGES.some(c=>c.id===id))setChallengeId(id);},[]);
   const [clickTravel,setClickTravel]=useState<'walk'|'car'>('walk');
   const [purchasePose,setPurchasePose]=useState(0);
   const game = useGame(),
     { player, update, notify, spend, earn, onlinePlayers, supabaseId, isDemo } =
       game;
   const reputation = statusProgress(player.reputation);
-  const workQuote = quoteShift(player, getJobSalary(player.job));
+  const workQuote = quoteShift(player, getJobSalary(player.job),luxuryBonuses(player.luxury));
+  useEffect(()=>setHomeFloor(0),[player.luxury?.mansion]);
   const workLabel = workQuote.allowed
     ? `Travailler · +${money(workQuote.salary)} · +${workQuote.xp} XP · ${Math.ceil(workQuote.duration/1000)} s`
     : workQuote.reason;
@@ -267,7 +276,7 @@ export function LifeWorld() {
               ? 25
               : 40;
       const target = Math.floor(
-        gain *
+        gain * luxuryBonuses(latest.current.player.luxury).recovery *
           Math.max(
             0,
             Math.min(1, 1 - (activity.end - now) / activity.duration),
@@ -341,7 +350,7 @@ export function LifeWorld() {
   ) => {
     if (actionLock.current) return;
     const current = latest.current.player;
-    const work = effect === "work" ? quoteShift(current, getJobSalary(current.job)) : undefined;
+    const work = effect === "work" ? quoteShift(current, getJobSalary(current.job),luxuryBonuses(current.luxury)) : undefined;
     if (work && !work.allowed) { notify(work.reason!); return; }
     if (effect === "eat" && inside && !gains && eligibleForMealAid(current,current.balance)) {
       cost = 0;
@@ -655,6 +664,8 @@ export function LifeWorld() {
   return (
     <main className="relative h-[100dvh] overflow-hidden bg-[#ead8b8] text-[#fff5df]">
       <Scene
+        paused={luxuryOpen||!!challengeId}
+        homeFloor={homeFloor}
         shop={!!shop}
         shopKind={shop || "furniture"}
         shopSelection={shopSelection}
@@ -801,6 +812,8 @@ export function LifeWorld() {
         {clockLabel} · {area}
       </div>
       <div className="absolute left-3 top-36 z-20 flex flex-col items-start gap-2">
+        <button disabled={!!activity||!!rideStage} onClick={()=>setLuxuryOpen(true)} className="min-h-11 rounded-2xl border border-[#dfc577]/40 bg-[#1b403a]/95 px-4 py-2 text-sm font-bold text-[#efd184] shadow-lg disabled:opacity-50">✦ La belle vie</button>
+        {inside&&player.luxury?.mansion&&<div className="rounded-2xl bg-[#193d37]/95 p-2 text-xs text-[#eed28a]"><p className="px-2 pb-2 font-bold">{luxuryItem(player.luxury.mansion)?.name}</p><div className="flex gap-1">{Array.from({length:luxuryItem(player.luxury.mansion)?.floors??2},(_,i)=><button key={i} disabled={!!activity} aria-pressed={homeFloor===i} onClick={()=>{setHomeFloor(i);setFocus(v=>v+1);}} className={`min-h-10 rounded-lg px-3 ${homeFloor===i?'bg-[#e7c66a] text-[#173632]':'bg-white/10'}`}>{['Salon','Suite','Rooftop'][i]}</button>)}</div></div>}
         {questOn && day.introSeen && !questComplete(day) && (
           <QuestTracker
             day={day}
@@ -1268,11 +1281,13 @@ export function LifeWorld() {
               )
             )}
             {place && !menu && !profile && !selectedPeer && place.kind!=="home" && (
-              <CityActivityList placeId={place.id} player={player} now={now} busy={!!activity||!!rideStage} onStart={startCityActivity}/>
+              <><NpcBusinessPanel placeId={place.id} onChallenge={id=>{if(!activity&&!rideStage){setLuxuryOpen(false);setChallengeId(id);}}} onLuxury={()=>setLuxuryOpen(true)}/><CityActivityList placeId={place.id} player={player} now={now} busy={!!activity||!!rideStage} onStart={startCityActivity}/></>
             )}
           </motion.section>
         )}
       </AnimatePresence>
+      {luxuryOpen&&<LuxuryHub onClose={()=>setLuxuryOpen(false)} onChallenge={id=>{setLuxuryOpen(false);setChallengeId(id);}}/>}
+      {challengeId&&<ChallengeGame challengeId={challengeId} onClose={()=>setChallengeId(null)}/>}
       {rideStage && (
         <div
           role="status"

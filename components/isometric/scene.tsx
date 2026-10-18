@@ -74,7 +74,7 @@ import {
   tableFinish,
   doorArt,
 } from "./home-art";
-import { homeTheme, type WindowView } from "@/lib/home-theme";
+import { homeTheme,mansionTheme, type WindowView } from "@/lib/home-theme";
 import { currentHour, dayPhase, lighting, worldTint } from "@/lib/daytime";
 import { socialApproachPoints, sociallyClose } from "@/lib/player-social";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
@@ -90,6 +90,8 @@ export type QuestTarget =
   /** The nearest resident not yet greeted. */
   | { space: "city"; resident: true; exclude: string[] };
 type Props = {
+  paused?: boolean;
+  homeFloor?:number;
   layout: FurniturePlacement[];
   editing: boolean;
   candidate: FurniturePlacement | null;
@@ -139,6 +141,7 @@ export default function IsometricScene(props: Props) {
   current.current = props;
   const [error, setError] = useState("");
   const position = useRef<Point>({ x: 5, y: 6 });
+  useEffect(()=>{host.current?.dispatchEvent(new Event('scene-visibility'));},[props.paused]);
   useEffect(() => {
     if (!host.current) return;
     let disposed = false,
@@ -599,7 +602,7 @@ export default function IsometricScene(props: Props) {
       if (shopInterior) {
         renderBusinessInterior(ground, objects, venue(current.current.shopKind), angle, {
           box,
-          person: (p, name, color) => { person(p, { ...lookFor(name), outfitColor: color }, name, false); },
+          person: (p, name, color) => { const look={...lookFor(name),outfitColor:color},rig=person(p,look,name,false),config=venue(current.current.shopKind);shopViews.push({id:config.sellerTarget,view:rig});sellers.push({id:'npc:'+config.placeId,rig,p,look,name}); },
           target: (id, view) => { shopViews.push({ id, view }); },
           occluder: (view) => { buildings.push(view); },
           vehicleColors: current.current.player.vehicleColors,
@@ -613,7 +616,8 @@ export default function IsometricScene(props: Props) {
             .ellipse(p.x + 8, p.y + 18, 290 + i * 5, 125 + i * 4)
             .fill({ color: "#725936", alpha: 0.024 });
         }
-        const theme = homeTheme(current.current.player.home);
+        const floor=current.current.homeFloor??0,mansion=current.current.player.luxury?.mansion;
+        const theme = mansion?mansionTheme(floor):homeTheme(current.current.player.home);
         const hd = district(current.current.homeHood);
         const windowView: WindowView = {
           sky: lighting(currentHour()).sky,
@@ -624,6 +628,7 @@ export default function IsometricScene(props: Props) {
           palms: hd.trees.some(([, , palm]) => palm),
         };
         roomFloorArt(ground, angle, theme);
+        if(mansion){label(ground,['Salon de réception','Suite privée','Rooftop des créateurs'][floor]??'Étage privé',0,-225,17);for(let step=0;step<5;step++)box(ground,8.7,7.4+step*.3,.8,.3,4+step*5,['#dfca8b','#a28d5c','#c2ad71']);}
         // Back walls rotate with the camera; the front walls are cut away.
         const walls = [
           { x: 0, y: 0, w: 10, d: 0.15 },
@@ -639,8 +644,8 @@ export default function IsometricScene(props: Props) {
           )
           .slice(0, 2);
         back.forEach((w) => {
-          box(ground, w.x, w.y, w.w, w.d, 100, theme.wall);
-          wallArt(ground, angle, w, theme, windowView);
+          box(ground, w.x, w.y, w.w, w.d, mansion&&floor===2?28:100, theme.wall);
+          if(!mansion||floor!==2)wallArt(ground, angle, w, theme, windowView);
         });
         for (const rect of [
           { x: .4, y: .5, w: 2, d: 3 },
@@ -687,6 +692,7 @@ export default function IsometricScene(props: Props) {
             label(tag, "Sortie →", q.x, q.y + 3, 11);
             exitViews.push(tag);
           }
+          if(!mansion||floor===1){
           box(objects, 0.4, 0.5, 2, 3, 16, ["#638e86", "#416c67", "#507b73"]);
           box(objects, 0.55, 0.65, 1.7, 0.8, 23, [
             "#fcf0d3",
@@ -709,6 +715,22 @@ export default function IsometricScene(props: Props) {
             16,
           );
           bedLinen(objects, angle);
+          }else{
+            // Keep the lounge inside the existing bed footprint so routes stay open.
+            const upholstery:[string,string,string]=floor===2?["#eed39c","#ba965c","#d4b57b"]:["#64b4aa","#34796f","#47968b"];
+            box(objects,.4,.5,2,2.8,16,upholstery);
+            box(objects,.4,.5,2,.24,40,upholstery);
+            box(objects,.4,.5,.22,2.8,29,upholstery);
+            box(objects,2.18,.5,.22,2.8,29,upholstery);
+            box(objects,.7,2.5,1.4,.7,23,["#e4c77c","#a48745","#c0a35d"]);
+            if(floor===2){
+              box(objects,.7,.7,.5,.5,53,["#d6ac62","#99743f","#b99150"]);
+              box(objects,.65,.65,.6,.6,67,["#6fa882","#3a7556","#508d69"]);
+            }else{
+              box(objects,.9,2.65,.7,.3,28,["#efd79c","#bba16e","#d1b984"]);
+              box(objects,1.05,2.68,.3,.2,31,["#ab769f","#714c70","#906087"]);
+            }
+          }
           box(objects, 7.5, 0.5, 1.5, 1.7, 76, [
             "#eee9d6",
             "#ced9ce",
@@ -1201,12 +1223,13 @@ export default function IsometricScene(props: Props) {
               { x: place.x + place.w / 2, y: place.y + place.d / 2 },
               angle,
             );
-          const h = place.outdoor?66:(place.h ?? 76) + (place.architecture === "terrace" ? 18 : 0);
+          const mansion=place.kind==='home'?current.current.player.luxury?.mansion:undefined;
+          const h = mansion?(mansion==='mansion-almadies'?145:108):place.outdoor?66:(place.h ?? 76) + (place.architecture === "terrace" ? 18 : 0);
           c.zIndex = p.y + 25;
           objects.addChild(c);
           buildings.push(c);
           if(place.outdoor)beachSite(c,place,angle,{box});
-          else building(c, place, h, place.color,place.architecture);
+          else building(c, place, h,mansion?(mansion==='mansion-almadies'?'#dfb455':'#43b9b3'):place.color,place.architecture);
           solidOutlines.set(c,place.id==='beach-sport'?[]:solidOutline(place,place.outdoor?60:h,angle));
           c.cacheAsTexture({ resolution: 1, antialias: true });
           const sign=new Container();sign.position.set(p.x,p.y-h-22);sign.zIndex=c.zIndex+.5;objects.addChild(sign);
@@ -1673,7 +1696,7 @@ export default function IsometricScene(props: Props) {
     const peerActors = new Map<string, { rig: CharacterRig; peer: OnlinePlayer }>();
     const syncVisibility = () => {
       if (!ready || disposed) return;
-      if (document.hidden) app.stop();
+      if (document.hidden||current.current.paused) app.stop();
       else { lightClock = 1; app.start(); }
     };
     (async () => {
@@ -1716,10 +1739,10 @@ export default function IsometricScene(props: Props) {
           const day = dayPhase(currentHour());
           if (state.player.inventory !== sceneInputs[0] || state.layout !== sceneInputs[1] ||
               state.player.homeLights !== sceneInputs[2] || state.player.home !== sceneInputs[3] ||
-              day !== sceneInputs[4] || state.activeFurniture !== sceneInputs[5] || state.player.vehicleColors !== sceneInputs[6]) {
-            sceneInputs = [state.player.inventory, state.layout, state.player.homeLights, state.player.home, day, state.activeFurniture, state.player.vehicleColors];
+              day !== sceneInputs[4] || state.activeFurniture !== sceneInputs[5] || state.player.vehicleColors !== sceneInputs[6] || state.player.luxury?.mansion!==sceneInputs[7] || state.homeFloor!==sceneInputs[8]) {
+            sceneInputs = [state.player.inventory, state.layout, state.player.homeLights, state.player.home, day, state.activeFurniture, state.player.vehicleColors,state.player.luxury?.mansion,state.homeFloor];
             inventory = state.player.inventory.join(",") + JSON.stringify(state.layout) +
-              JSON.stringify(state.player.homeLights) + state.player.home + day + state.activeFurniture + JSON.stringify(state.player.vehicleColors);
+              JSON.stringify(state.player.homeLights) + state.player.home + day + state.activeFurniture + JSON.stringify(state.player.vehicleColors)+(state.player.luxury?.mansion??'')+(state.homeFloor??0);
           }
           if (state.editing !== previousEditing) {
             path = [];
@@ -2383,6 +2406,7 @@ export default function IsometricScene(props: Props) {
                         height: peer.height,
                         outfit: peer.outfit,
                         outfitColor: peer.outfit_color,
+                        luxury:peer.luxury_equipped,
                       }, peer.username, phase, "idle");
                     updateSilhouette(record.rig);
                   }
@@ -2393,6 +2417,7 @@ export default function IsometricScene(props: Props) {
           }
         });
         document.addEventListener("visibilitychange", syncVisibility);
+        el.addEventListener('scene-visibility',syncVisibility);
         syncVisibility();
       } catch (e) {
         if (!disposed)
@@ -2413,6 +2438,7 @@ export default function IsometricScene(props: Props) {
       el.removeEventListener('pointerleave',clearHover);
       el.removeEventListener("wheel", wheel);
       document.removeEventListener("visibilitychange", syncVisibility);
+      el.removeEventListener('scene-visibility',syncVisibility);
       if (ready) {releaseCaches(world);app.destroy({removeView:true,releaseGlobalResources:true}, { children: true });}
     };
   }, []);

@@ -65,7 +65,7 @@ for (const gesture of ["wave", "phone"]) {
     assert.ok((gesture === "wave" ? rig.waveBlend : rig.phoneBlend) < 0.01, `${gesture} settles away`);
     assert.deepEqual([rig.figure, rig.body, rig.shadow, rig.caption], retained, "gestures retain the scaled figure, body, shadow and caption");
     assert.deepEqual(rig.children, [rig.figure, rig.caption], "caption stays outside the scaled figure");
-    assert.deepEqual(rig.figure.children, [rig.shadow, rig.body], "shadow and body share the world scale");
+    assert.deepEqual(rig.figure.children, [rig.shadow, rig.luxuryInk, rig.body, rig.companionInk], "shadow, retained luxury layers and body share the world scale");
   }
 }
 // Sleeping characters never wave or check their phone.

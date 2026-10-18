@@ -4,6 +4,7 @@ import { ChatCircleDots, Check, Microphone, PaperPlaneTilt, UserPlus, Waveform }
 import { useEffect, useRef, useState } from "react";
 import { Avatar, type AvatarAppearance } from "../avatar/avatar";
 import { VoiceRoom } from "../voice-room";
+import { luxuryItem } from '@/lib/luxury';
 import {
   acceptFriend,
   fetchRecentMessages,
@@ -94,6 +95,7 @@ export function PlayerSocialPanel({ peer, me, myId, location, isDemo, onGreet }:
       <div><h2 className="text-2xl font-bold tracking-tight">{peer.username}</h2><p className="mt-1 text-sm text-white/60">{peer.job_name || "Dakarois"}</p><span className="mt-3 inline-flex items-center gap-2 text-xs text-[#79bc91]"><span className="h-2 w-2 animate-pulse rounded-full bg-[#79bc91]" />À quelques pas</span></div>
     </div>
 
+    {peer.luxury_equipped && <div aria-label="Collection prestige" className="mt-4 flex flex-wrap gap-2">{Object.values(peer.luxury_equipped).map(id => luxuryItem(id)).filter(Boolean).map(item => <span key={item!.id} className="rounded-full border border-[#dec175]/40 bg-[#dec175]/10 px-3 py-2 text-xs text-[#efd184]">✦ {item!.name}</span>)}</div>}
     <div className="mt-4 grid grid-cols-2 gap-2">
       <button className={`${button} bg-[#d7bd78] text-[#29251c]`} onClick={onGreet}><Waveform className="mr-2 inline" size={18} weight="bold" />Saluer</button>
       <button className={`${button} bg-white/7`} disabled={loadingRelationship || relationship === "friends" || relationship === "outgoing"} onClick={changeRelationship}>

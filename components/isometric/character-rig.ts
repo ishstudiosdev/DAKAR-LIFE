@@ -35,6 +35,9 @@ export class CharacterRig extends Container {
   private headInk = new Graphics();
   private actionInk = new Graphics();
   private shadow = new Graphics();
+  private luxuryInk=new Graphics();
+  private companionInk=new Graphics();
+  private luxuryKey='';
   private lastTime = 0;
   private seatedBlend = 0;
   private walkingBlend = 0;
@@ -57,7 +60,7 @@ export class CharacterRig extends Container {
   constructor(private readonly worldScale = 1) {
     super();
     this.figure.scale.set(worldScale);
-    this.figure.addChild(this.shadow, this.body);
+    this.figure.addChild(this.shadow,this.luxuryInk,this.body,this.companionInk);
     this.addChild(this.figure, this.caption);
     this.body.sortableChildren=true;
     this.hairBack.zIndex=0;this.ink.zIndex=1;this.headInk.zIndex=2;this.actionInk.zIndex=3;
@@ -79,6 +82,14 @@ export class CharacterRig extends Container {
       ? Math.min(0.1, Math.max(0, time - this.lastTime))
       : 0.05;
     this.lastTime = time;
+    const luxury=appearance.luxury??{},luxuryKey=(luxury.aura??'')+'|'+(luxury.companion??'');
+    if(luxuryKey!==this.luxuryKey){
+      this.luxuryKey=luxuryKey;this.luxuryInk.clear();this.companionInk.clear();
+      if(luxury.aura){const color=luxury.aura==='aura-sabar'?'#f0c55b':'#69e4e7';this.luxuryInk.ellipse(0,1,32,12).stroke({color,width:3,alpha:.85}).ellipse(0,1,37,15).stroke({color,width:1,alpha:.4});for(const [x,y]of [[-29,-12],[31,-18],[-22,-65],[28,-84]])this.luxuryInk.poly([x,y-4,x+3,y,x,y+4,x-3,y]).fill(color);this.luxuryInk.poly([-14,-108,-11,-119,-4,-113,0,-124,4,-113,11,-119,14,-108]).fill(color);}
+      if(luxury.companion){const color=luxury.companion==='companion-baobab'?'#f4d481':'#bd92e4';this.companionInk.ellipse(-13,-2,12,3).stroke({color:'#6bdcca',width:2}).ellipse(13,-2,12,3).stroke({color:'#6bdcca',width:2}).roundRect(-10,-2,20,13,6).fill(color).circle(0,3,4).fill('#204c5b').circle(0,3,2).fill('#92efe0');}
+    }
+    this.luxuryInk.alpha=.75+Math.sin(time*2)*.15;
+    this.companionInk.position.set(42,-60+Math.sin(time*2.4)*5);
     // Ease into/out of locomotion; one phase drives feet, arms and body bob.
     this.walkingBlend += ((pose === "walk" ? 1 : 0) - this.walkingBlend) * Math.min(1, dt * 10);
     this.gaitPhase += dt * 10 * this.walkingBlend;

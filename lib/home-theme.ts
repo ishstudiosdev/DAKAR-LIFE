@@ -73,6 +73,10 @@ export const HOME_THEMES: Record<string, HomeTheme> = {
 export const homeTheme = (home: string): HomeTheme =>
   HOME_THEMES[home] ?? HOME_THEMES["Chambre de bonne"];
 
+export function mansionTheme(floor:number):HomeTheme{
+  return {...HOME_THEMES.Villa,wall:floor===0?['#f7f1df','#e7e8d6','#bfd2c8']:floor===1?['#ece3f4','#d7c5e3','#b4a1c4']:['#ccebe8','#a5d5cf','#7eb9b4'],floor:floor===2?'planks':'marble',floorColors:floor===0?['#f3e9d6','#ded9cc']:floor===1?['#e6e1ed','#d6ccd9']:['#bb9f75','#c6ad83'],skirting:'#cfb25e',door:'#417b77'};
+}
+
 /** What the window looks out on: the player's own district. */
 export type WindowView = {
   sky: [string, string];

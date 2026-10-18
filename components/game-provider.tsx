@@ -18,6 +18,8 @@ import { VEHICLES } from "@/lib/garage";
 import { migrateGarage } from "@/lib/vehicle-migration";
 import { beginVehiclePurchase, finishVehiclePurchase, refundVehiclePurchase } from "@/lib/vehicle-purchase";
 export type Player = {
+  luxury?: import('@/lib/luxury').LuxuryLoadout;
+  progressionApplied?: {version:number;careAt?:number;totals:{money:number;xp:number;status:number};needs:import('@/lib/needs-decay').Needs;equipped:import('@/lib/luxury').LuxuryLoadout};
   pendingVehicle?: {id:string;cost:number};
   vehicleSerials?: Record<string,number>;
   pendingClothing?: {id: string; cost: number};

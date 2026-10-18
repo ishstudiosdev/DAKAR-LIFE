@@ -22,6 +22,7 @@ type PlayerAppearance = {
 };
 
 export type OnlinePlayer = {
+  luxury_equipped?: import('./luxury').LuxuryLoadout;
   id: string;
   username: string;
   location_name: string;
@@ -42,8 +43,14 @@ export type OnlinePlayer = {
 };
 
 let authUid: string | null = null;
+let authPending: Promise<string | null> | null = null;
 
-export async function ensureAuth(): Promise<string | null> {
+export function ensureAuth(): Promise<string | null> {
+  if (!authPending) authPending = establishAuth().finally(() => { authPending = null; });
+  return authPending;
+}
+
+async function establishAuth(): Promise<string | null> {
   if (isDemo) return null;
   if (authUid) return authUid;
   const supabase = await getSupabase();
@@ -119,7 +126,7 @@ export function subscribeToOnlinePlayers(
       const { data } = await supabase
         .from("players")
         .select(
-          "id,username,location_name,skin_tone,is_president,last_seen,cfa_balance,job_name,hair_style,hair_color,eye_shape,height,outfit,outfit_color,position_x,position_z,space_name",
+          "id,username,location_name,skin_tone,is_president,last_seen,cfa_balance,job_name,hair_style,hair_color,eye_shape,height,outfit,outfit_color,position_x,position_z,space_name,luxury_equipped",
         )
         .gte("last_seen", cutoff);
       onChange((data as OnlinePlayer[]) ?? []);

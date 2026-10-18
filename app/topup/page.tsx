@@ -1,102 +1,38 @@
-"use client";
-import { useEffect, useState } from "react";
-import { Shell } from "@/components/shell";
-import { useGame, money } from "@/components/game-provider";
-import { ShieldCheck, Waveform } from "@/components/icons";
-
-const packs: [number, number, string][] = [
-  [1000, 100000, "Essentiel"],
-  [2000, 250000, "Populaire"],
-  [5000, 700000, "Meilleure valeur"],
-];
-
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Shell } from '@/components/shell';
+import { money, useGame } from '@/components/game-provider';
+import { useProgression } from '@/components/progression-provider';
+import { getSupabase } from '@/lib/supabase';
+import { CREDIT_PACKS } from '@/lib/luxury';
 export default function Topup() {
-  const { earn, notify, supabaseId, isDemo } = useGame();
-  const [loading, setLoading] = useState<number | null>(null);
-
-  useEffect(() => {
-    const status = new URLSearchParams(window.location.search).get("status");
-    if (status === "success")
-      notify("Paiement confirmé. Ton solde sera crédité dans quelques secondes.");
-    if (status === "error") notify("Le paiement Wave a été annulé.");
-  }, []);
-
-  const pay = async (real: number, virtual: number) => {
-    if (isDemo || !supabaseId) {
-      earn(virtual);
-      notify(`Paiement Wave simulé : +${money(virtual)}`);
-      return;
-    }
-    setLoading(real);
-    try {
-      const res = await fetch("/api/wave/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amountFcfa: real, playerId: supabaseId }),
-      });
-      const data = await res.json();
-      if (data.demo) {
-        earn(virtual);
-        notify(`Paiement Wave simulé : +${money(virtual)}`);
-        return;
-      }
-      if (!res.ok || !data.launchUrl) {
-        notify(data.error || "Le paiement Wave a échoué.");
-        return;
-      }
-      window.location.href = data.launchUrl;
-    } catch {
-      notify("Impossible de joindre Wave.");
-    } finally {
-      setLoading(null);
-    }
-  };
-
-  return (
-    <Shell title="Recharge ton solde">
-      <div className="mx-auto max-w-2xl">
-        <div className="panel mb-5 p-5">
-          <div className="flex items-start gap-3">
-            <ShieldCheck size={24} className="text-[#52b788]" />
-            <div>
-              <h2 className="font-black">Paiement sécurisé par Wave</h2>
-              <p className="mt-1 text-sm leading-relaxed text-[#c9a882]">
-                {isDemo
-                  ? "Le mode démo crédite directement ton compte. En production, un webhook Wave vérifié par signature valide la transaction avant le crédit."
-                  : "Tu seras redirigé vers Wave pour confirmer le paiement. Ton solde est crédité automatiquement dès que le webhook Wave confirme la transaction."}
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="grid gap-3">
-          {packs.map(([real, virtual, label], i) => (
-            <article
-              key={real}
-              className={`panel flex items-center gap-4 p-5 ${i === 2 ? "border-[#e8a045]" : ""}`}
-            >
-              <div className="rounded-xl bg-[#1db6e8] p-3 text-white">
-                <Waveform size={28} weight="bold" />
-              </div>
-              <div>
-                <p className="text-xs text-[#c9a882]">{label}</p>
-                <h2 className="text-xl font-black">{money(virtual)}</h2>
-                {i > 0 && <p className="text-xs text-[#52b788]">Bonus inclus</p>}
-              </div>
-              <button
-                onClick={() => pay(real, virtual)}
-                disabled={loading !== null}
-                className="focus-ring ml-auto rounded-xl bg-white px-4 py-3 text-sm font-black text-black disabled:opacity-50"
-              >
-                {loading === real ? "Connexion..." : `${real.toLocaleString("fr-FR")} FCFA`}
-              </button>
-            </article>
-          ))}
-        </div>
-        <p className="mt-5 text-center text-xs leading-relaxed text-[#a8835f]">
-          Les VCFA sont une monnaie virtuelle utilisable uniquement dans DakarLife.
-          Aucun remboursement ni conversion en argent réel.
-        </p>
-      </div>
-    </Shell>
-  );
+    const { notify, isDemo } = useGame(), progression = useProgression(), [loading, setLoading] = useState(''), [error, setError] = useState('');
+    useEffect(() => { if (new URLSearchParams(location.search).get('status') === 'pending') {
+        notify('Paiement reçu par Wave : le crédit attend la confirmation du serveur.');
+        void progression.refresh();
+        let checks = 0;
+        const timer = setInterval(() => { void progression.refresh(); if (++checks >= 10) clearInterval(timer); }, 3000);
+        return () => clearInterval(timer);
+    } }, []);
+    const pay = async (packId: string) => {
+        setLoading(packId);
+        setError('');
+        try {
+            const supabase = await getSupabase(), session = await supabase?.auth.getSession();
+            if (!session?.data.session)
+                throw Error('Les paiements réels demandent un compte en ligne. Les défis restent gratuits.');
+            const response = await fetch('/api/wave/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.data.session.access_token}` }, body: JSON.stringify({ packId }) }), data = await response.json();
+            if (!response.ok)
+                throw Error(data.error);
+            window.location.assign(data.launchUrl);
+        }
+        catch (e) {
+            setError(e instanceof Error ? e.message : 'Wave est indisponible.');
+        }
+        finally {
+            setLoading('');
+        }
+    };
+    return <Shell title="Accélère ta collection"><div className="mx-auto max-w-3xl"><p className="text-sm leading-relaxed text-[#d7c3a0]">Tous les objets de luxe se gagnent en jouant. Une recharge ajoute les mêmes éclats que les défis et de la monnaie pour la vie quotidienne. Aucun tirage aléatoire : tu choisis exactement ce que tu achètes.</p><div className="mt-5 flex justify-between rounded-2xl border border-[#c9aa64]/30 bg-[#153b38] p-5"><span>Ton solde d’éclats</span><b className="text-[#efd184]">✦ {progression.account?.credits ?? 0}</b></div>{isDemo && <p className="mt-4 rounded-xl bg-white/5 p-4 text-sm text-[#e9d49f]">Serveur local : les paiements réels sont indisponibles. Joue les défis pour gagner des éclats.</p>}<div className="mt-5 grid gap-3">{CREDIT_PACKS.map(pack => <article key={pack.id} className="panel flex flex-wrap items-center justify-between gap-4 p-5"><div><h2 className="text-2xl font-bold text-[#efd184]">✦ {pack.credits} éclats</h2><p className="mt-1 text-sm text-[#d7c3a0]">+{money(pack.vcfa)} pour tes besoins et tes projets</p></div><button disabled={!!loading || isDemo} onClick={() => pay(pack.id)} className="min-h-12 rounded-xl bg-[#efd184] px-5 font-bold text-[#173632] disabled:opacity-40">{loading === pack.id ? 'Connexion à Wave…' : `${pack.fcfa.toLocaleString('fr-FR')} FCFA`}</button></article>)}</div>{error && <p role="status" className="mt-4 rounded-xl bg-red-900/20 p-4 text-sm text-[#f4c6aa]">{error}</p>}<p className="mt-5 text-xs leading-relaxed text-white/50">Le retour depuis Wave ne donne aucun crédit à lui seul. Une notification signée confirme le montant et crédite ton compte une seule fois. Éclats et VCFA ne sont pas convertibles en argent réel.</p><Link href="/game" className="mt-6 inline-flex min-h-11 items-center text-[#7ddac3] underline">Retourner jouer →</Link></div></Shell>;
 }
