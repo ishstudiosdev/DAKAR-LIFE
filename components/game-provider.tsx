@@ -49,6 +49,8 @@ export type Player = {
   social: number;
   hygiene: number;
   location: string;
+  /** Last valid tile visited in the 3D city; independent of the 2D camera state. */
+  world3DPosition?: { x: number; y: number };
   /** Home neighborhood id chosen at character creation (see lib/isometric-world). */
   neighborhood: string;
   home: string;

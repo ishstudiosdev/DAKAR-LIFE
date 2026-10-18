@@ -6,6 +6,7 @@ import { useGame } from "@/components/game-provider";
 import { THREE_D_SHOPS } from "@/components/world-3d-shops";
 import { World3DHome } from "@/components/world-3d-home";
 import { World3DVenue } from "@/components/world-3d-venue";
+import { World3DPhone } from "@/components/world-3d-phone";
 import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { BOULEVARDS, buildCity, cityPath, cityPlaces, CITY_H, CITY_W, DISTRICTS, districtAt, entrance, homePlace, isWater, pedestrianWalkable, resolveNeighborhood, type Place, type Point } from "@/lib/isometric-world";
@@ -77,7 +78,8 @@ function addPerson(scene: THREE.Scene, player: { skinTone: string; outfitColor: 
 export default function World3D() {
   const rootRef = useRef<HTMLDivElement>(null);
   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
-  const homeHood = resolveNeighborhood(game.player.neighborhood, game.player.location);
+  const initialHomeHood = useRef(resolveNeighborhood(game.player.neighborhood, game.player.location));
+  const homeHood = game.player.neighborhood ? resolveNeighborhood(game.player.neighborhood) : initialHomeHood.current;
   const map = useMemo(() => buildCity(homeHood), [homeHood]);
   const places = useMemo(() => cityPlaces(homeHood), [homeHood]);
   const [nearId, setNearId] = useState<string | null>(null);
@@ -86,7 +88,8 @@ export default function World3D() {
   const [active, setActive] = useState("");
   const [venueId, setVenueId] = useState<string | null>(null);
   const [homeOpen, setHomeOpen] = useState(false);
-  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen;
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen;
   const activityRef = useRef<{ quote: CityActivityQuote; timeout: ReturnType<typeof setTimeout> } | null>(null);
   const routeRef = useRef<Point[]>([]);
   const positionRef = useRef<Point>(entrance(homePlace(homeHood)));
@@ -133,9 +136,10 @@ export default function World3D() {
   const interactRef = useRef(interact); interactRef.current = interact;
 
   useEffect(() => {
-    positionRef.current = entrance(homePlace(homeHood));
+    const saved = gameRef.current.player.world3DPosition;
+    positionRef.current = saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) && pedestrianWalkable(map, Math.round(saved.x), Math.round(saved.y)) ? { x: saved.x, y: saved.y } : entrance(homePlace(homeHood));
     routeRef.current = [];
-  }, [homeHood]);
+  }, [homeHood, map]);
 
   useEffect(() => {
     const root = rootRef.current; if (!root) return;
@@ -171,6 +175,13 @@ export default function World3D() {
     const character = addPerson(scene, gameRef.current.player);
     let yaw = 0.6, pitch = 0.65, distance = 13, dragging = false, px = 0, py = 0;
     const keys = new Set<string>();
+    let lastSaved = gameRef.current.player.world3DPosition;
+    const savePosition = () => {
+      const point = { x: Math.round(positionRef.current.x), y: Math.round(positionRef.current.y) };
+      if (lastSaved?.x === point.x && lastSaved?.y === point.y) return;
+      lastSaved = point;
+      gameRef.current.update({ world3DPosition: point, location: districtAt(point).name });
+    };
     const down = (e: KeyboardEvent) => { const k = e.key.toLowerCase(); if (shopOpenRef.current) return; if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); if (k === "e" && !e.repeat) interactRef.current(); };
     const up = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
     const pdown = (e: PointerEvent) => { dragging = true; px = e.clientX; py = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); };
@@ -178,10 +189,10 @@ export default function World3D() {
     const pup = () => { dragging = false; };
     const wheel = (e: WheelEvent) => { e.preventDefault(); distance = THREE.MathUtils.clamp(distance + e.deltaY * 0.014, 5, 30); };
     const resize = () => { camera.aspect = root.clientWidth / Math.max(1, root.clientHeight); camera.updateProjectionMatrix(); renderer.setSize(root.clientWidth, root.clientHeight); };
-    window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("resize", resize);
+    window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("resize", resize); window.addEventListener("pagehide", savePosition);
     renderer.domElement.addEventListener("pointerdown", pdown); renderer.domElement.addEventListener("pointermove", pmove);
     renderer.domElement.addEventListener("pointerup", pup); renderer.domElement.addEventListener("pointercancel", pup); renderer.domElement.addEventListener("wheel", wheel, { passive: false }); resize();
-    const clock = new THREE.Clock(); let frame = 0; let lastHud = 0;
+    const clock = new THREE.Clock(); let frame = 0; let lastHud = 0, lastSave = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick);
       const dt = Math.min(clock.getDelta(), 0.06);
@@ -220,9 +231,10 @@ export default function World3D() {
         const debug = `${Math.round(pos.x)}, ${Math.round(pos.y)} · ${routeRef.current.length} steps`;
         setRouteDebug((prior) => prior === debug ? prior : debug);
       }
+      if (clock.elapsedTime - lastSave > 3) { lastSave = clock.elapsedTime; savePosition(); }
     }; tick();
     return () => {
-      cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize);
+      cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); window.removeEventListener("pagehide", savePosition);
       renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove);
       renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel);
       scene.traverse((object) => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; for (const material of materials) { if (material instanceof THREE.MeshBasicMaterial) material.map?.dispose(); material.dispose(); } } });
@@ -233,6 +245,7 @@ export default function World3D() {
   const nearPlace = places.find((p) => p.id === nearId);
   return <>
     <div ref={rootRef} className="h-full w-full cursor-grab active:cursor-grabbing">{error && <div className="grid h-full place-items-center text-black">{error}</div>}</div>
+    <button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="absolute right-4 top-32 rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl sm:right-6">▣ Mango phone</button>
     <aside className="absolute bottom-20 left-4 max-h-[45vh] w-[min(88vw,320px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/85 p-3 text-xs shadow-xl backdrop-blur-md sm:left-6">
       <div className="mb-2 font-semibold text-[#efc291]">{districtName || "Dakar"} · {places.length} places</div>
       <div className="flex gap-2">
@@ -251,5 +264,6 @@ export default function World3D() {
     </div>}
     {venueId && <World3DVenue placeId={venueId} onLeave={() => setVenueId(null)} />}
     {homeOpen && <World3DHome onLeave={() => setHomeOpen(false)} />}
+    {phoneOpen && <World3DPhone onClose={() => setPhoneOpen(false)} />}
   </>;
 }

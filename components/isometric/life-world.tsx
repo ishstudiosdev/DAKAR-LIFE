@@ -854,6 +854,7 @@ export function LifeWorld() {
         </button>
       </div>
       <nav className="absolute bottom-40 right-3 z-20 flex flex-col gap-2">
+        <Link href="/world-3d" className={button + " !bg-[#315c58] !text-center !text-xs"} aria-label="Tester le monde 3D en cours de migration">Tester 3D</Link>
         {!inside&&!shop&&ownsCar&&<button className={button+' !bg-[#244e60] !px-2 !py-2'} disabled={!!activity||!!rideStage} aria-pressed={clickTravel==='car'} aria-label={clickTravel==='car'?'Mode de déplacement : voiture':'Mode de déplacement : marche'} title="Choisir comment rejoindre un bâtiment" onClick={()=>setClickTravel(v=>v==='walk'?'car':'walk')}>
           {clickTravel==='car'?'🚘':'🚶'}<small className="block text-[10px]">{clickTravel==='car'?'Voiture':'Marche'}</small>
         </button>}
