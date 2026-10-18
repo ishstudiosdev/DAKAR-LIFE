@@ -19,7 +19,8 @@ export default function Prototype3DPage() {
         </div>
         <Link href="/game?heure=14" className="pointer-events-auto rounded-xl border border-white/20 bg-[#171b19]/85 px-4 py-3 text-xs font-semibold shadow-xl backdrop-blur-md hover:bg-[#252c27]">← Back to 2D game</Link>
       </div>
-      {hydrated && <div className="pointer-events-none absolute right-4 top-24 rounded-xl border border-white/15 bg-[#171b19]/85 px-4 py-3 text-right text-xs shadow-xl backdrop-blur-md sm:right-7 sm:top-28">
+      <Link href="/world-3d" className="absolute right-4 top-24 rounded-xl border border-white/20 bg-[#171b19]/85 px-4 py-3 text-xs font-semibold shadow-xl backdrop-blur-md hover:bg-[#252c27] sm:right-7 sm:top-28">Explore the full 3D map →</Link>
+      {hydrated && <div className="pointer-events-none absolute right-4 top-40 rounded-xl border border-white/15 bg-[#171b19]/85 px-4 py-3 text-right text-xs shadow-xl backdrop-blur-md sm:right-7 sm:top-44">
         <div className="font-semibold text-[#f5c28b]">{player.username || "Dakar Life"}</div>
         <div className="mt-1 text-white/75">{player.balance.toLocaleString("fr-FR")} FCFA · {player.xp} XP</div>
         <div className="mt-1 text-[10px] text-white/50">Shared with your saved game</div>

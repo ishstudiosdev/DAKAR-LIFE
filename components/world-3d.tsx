@@ -1,0 +1,235 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import * as THREE from "three";
+import { useGame } from "@/components/game-provider";
+import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
+import { BOULEVARDS, buildCity, cityPath, cityPlaces, CITY_H, CITY_W, DISTRICTS, districtAt, entrance, homePlace, isWater, pedestrianWalkable, resolveNeighborhood, type Place, type Point } from "@/lib/isometric-world";
+
+const X = (x: number) => x - CITY_W / 2;
+const Z = (y: number) => y - CITY_H / 2;
+const C = (hex: string, fallback = 0xc6ae87) => { try { return new THREE.Color(hex); } catch { return new THREE.Color(fallback); } };
+function block(parent: THREE.Object3D, w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.ColorRepresentation, cast = true) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.87 }));
+  mesh.position.set(x, y, z); mesh.castShadow = cast; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+}
+function label(parent: THREE.Object3D, title: string, width: number, at: [number, number, number]) {
+  const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#233e39"; ctx.fillRect(0, 0, 512, 128);
+  ctx.fillStyle = "#fff0d5"; ctx.font = "bold 45px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(title.toUpperCase(), 256, 65, 485);
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(width, 0.45), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
+  face.position.set(...at); parent.add(face);
+}
+function addBuilding(scene: THREE.Scene, place: Place) {
+  if (place.outdoor) return;
+  const g = new THREE.Group(); g.position.set(X(place.x + place.w / 2), 0, Z(place.y + place.d / 2)); scene.add(g);
+  const h = Math.max(1.35, Math.min(7.8, (place.h ?? 72) / 25));
+  const body = C(place.color); body.lerp(new THREE.Color(0xcbb99c), 0.52);
+  const w = place.w - 0.22, d = place.d - 0.22;
+  block(g, w, h, d, 0, h / 2, 0, body);
+  block(g, w + 0.25, 0.2, d + 0.24, 0, h + 0.1, 0, 0xe3d0aa);
+  block(g, w + 0.12, 0.09, d + 0.1, 0, h + 0.24, 0, 0xa88d68);
+  const glass = place.architecture === "glass";
+  const accent = glass ? 0x477682 : place.architecture === "civic" ? 0xb68c62 : 0x315e5a;
+  const floors = Math.max(1, Math.floor(h / 1.5));
+  const columns = Math.max(1, Math.floor(w / 1.2));
+  for (let floor = 1; floor < floors; floor++) for (let col = 0; col < columns; col++) {
+    const wx = -w / 2 + (col + 0.5) * w / columns;
+    const wy = floor * h / floors + 0.3;
+    block(g, Math.min(0.7, w / columns - 0.2), 0.62, 0.06, wx, wy, d / 2 + 0.05, accent, false);
+    block(g, Math.min(0.78, w / columns - 0.12), 0.08, 0.17, wx, wy - 0.35, d / 2 + 0.12, 0xe7d6b6, false);
+  }
+  block(g, Math.min(1.1, w * 0.34), 1.45, 0.08, 0, 0.76, d / 2 + 0.06, 0x273d3c);
+  block(g, w * 0.8, 0.12, 0.75, 0, 1.66, d / 2 + 0.34, place.architecture === "market" ? 0xa54d33 : 0x466f64);
+  const signY = Math.min(h - 0.45, 1.96);
+  label(g, place.name, Math.min(w * 0.82, 4.6), [0, signY, d / 2 + 0.11]);
+  if (place.architecture === "civic") {
+    for (let i = -2; i <= 2; i++) block(g, 0.18, 1.62, 0.16, i * 0.95, 0.84, d / 2 + 0.25, 0xe5ceb0);
+  }
+}
+function addTree(scene: THREE.Scene, x: number, z: number, palm: boolean) {
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, palm ? 2 : 1.45, 7), new THREE.MeshStandardMaterial({ color: 0x775d42 }));
+  trunk.position.set(x, palm ? 1 : 0.72, z); trunk.castShadow = true; scene.add(trunk);
+  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(palm ? 0.95 : 0.85, 1), new THREE.MeshStandardMaterial({ color: palm ? 0x48764d : 0x628050, roughness: 1 }));
+  crown.scale.set(palm ? 1.1 : 1, palm ? 0.32 : 0.9, 1);
+  crown.position.set(x, palm ? 2.35 : 1.8, z); crown.castShadow = true; scene.add(crown);
+}
+function addPerson(scene: THREE.Scene, player: { skinTone: string; outfitColor: string }) {
+  const g = new THREE.Group(); scene.add(g);
+  const skin = C(player.skinTone, 0x8d5b40), shirt = C(player.outfitColor, 0x2f7770);
+  block(g, 0.45, 0.73, 0.28, 0, 1.1, 0, shirt);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshStandardMaterial({ color: skin })); head.position.y = 1.62; head.castShadow = true; g.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.185, 10, 8), new THREE.MeshStandardMaterial({ color: 0x24211e })); hair.scale.y = 0.42; hair.position.y = 1.75; g.add(hair);
+  for (const side of [-1, 1]) {
+    block(g, 0.12, 0.65, 0.12, side * 0.14, 0.39, 0, 0x3e4140);
+    block(g, 0.1, 0.63, 0.1, side * 0.3, 1.08, 0, skin);
+  }
+  return g;
+}
+
+export default function World3D() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
+  const homeHood = resolveNeighborhood(game.player.neighborhood, game.player.location);
+  const map = useMemo(() => buildCity(homeHood), [homeHood]);
+  const places = useMemo(() => cityPlaces(homeHood), [homeHood]);
+  const [nearId, setNearId] = useState<string | null>(null);
+  const nearRef = useRef<string | null>(null);
+  const [selectedId, setSelectedId] = useState("sandaga-market");
+  const [active, setActive] = useState("");
+  const activityRef = useRef<{ quote: CityActivityQuote; timeout: ReturnType<typeof setTimeout> } | null>(null);
+  const routeRef = useRef<Point[]>([]);
+  const positionRef = useRef<Point>(entrance(homePlace(homeHood)));
+  const [districtName, setDistrictName] = useState("");
+  const [routeDebug, setRouteDebug] = useState("");
+  const [error, setError] = useState("");
+  const visit = (id: string) => {
+    const place = places.find((p) => p.id === id);
+    if (!place) return;
+    const route = cityPath(map, { x: Math.round(positionRef.current.x), y: Math.round(positionRef.current.y) }, entrance(place));
+    if (!route.length && (Math.abs(positionRef.current.x - entrance(place).x) > 1 || Math.abs(positionRef.current.y - entrance(place).y) > 1)) {
+      gameRef.current.notify("No walkable route to this place yet."); return;
+    }
+    routeRef.current = route;
+    setSelectedId(id);
+  };
+  const interact = () => {
+    const id = nearRef.current;
+    if (!id || activityRef.current) return;
+    const current = gameRef.current;
+    if (id === "home") {
+      current.update((p) => ({ energy: Math.min(100, p.energy + 20), hunger: Math.min(100, p.hunger + 25), homeVisited: true, location: districtAt(positionRef.current).name }));
+      current.notify("Repas et repos chez toi · +25 faim · +20 énergie"); return;
+    }
+    const mission = activitiesAt(id)[0];
+    if (!mission) { current.notify("This venue's full 3D interaction is still being migrated."); return; }
+    const quote = quoteCityActivity(current.player, mission, Date.now());
+    if (!quote.allowed) { current.notify(quote.reason ?? "Mission unavailable"); return; }
+    setActive(mission.title);
+    const timeout = setTimeout(() => {
+      gameRef.current.update((p) => finishCityActivity(p, quote, Date.now()));
+      gameRef.current.notify(`${mission.title} · +${quote.money} FCFA · +${quote.xp} XP`);
+      activityRef.current = null; setActive("");
+    }, quote.duration);
+    activityRef.current = { quote, timeout };
+  };
+  const interactRef = useRef(interact); interactRef.current = interact;
+
+  useEffect(() => {
+    positionRef.current = entrance(homePlace(homeHood));
+    routeRef.current = [];
+  }, [homeHood]);
+
+  useEffect(() => {
+    const root = rootRef.current; if (!root) return;
+    let renderer: THREE.WebGLRenderer;
+    try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" }); }
+    catch { setError("WebGL is unavailable in this browser."); return; }
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(root.clientWidth, root.clientHeight);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.7;
+    root.appendChild(renderer.domElement);
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbecdc7); scene.fog = new THREE.Fog(0xbecdc7, 25, 72);
+    const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 180);
+    scene.add(new THREE.HemisphereLight(0xffefd5, 0x728075, 2.35));
+    const sun = new THREE.DirectionalLight(0xffe2b9, 3.1); sun.position.set(-12, 22, 16); sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -20; sun.shadow.camera.right = 20;
+    sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20; scene.add(sun);
+    for (const d of DISTRICTS) {
+      block(scene, d.bounds.w, 0.12, d.bounds.d, X(d.bounds.x + d.bounds.w / 2), -0.11, Z(d.bounds.y + d.bounds.d / 2), C(d.ground[0]), false);
+      for (const road of d.roads) block(scene, road.w, 0.025, road.d, X(road.x + road.w / 2), -0.022, Z(road.y + road.d / 2), C(d.road), false);
+      for (const zone of d.zones) block(scene, zone.w, 0.018, zone.d, X(zone.x + zone.w / 2), -0.025, Z(zone.y + zone.d / 2), C(zone.colors[0]), false);
+      for (const p of d.places) addBuilding(scene, p);
+      for (const [x, y, palm] of d.trees) addTree(scene, X(x + 0.5), Z(y + 0.5), palm);
+      for (const prop of d.props) if (prop.kind === "stall") {
+        const px = X(prop.x + 0.5), pz = Z(prop.y + 0.5);
+        block(scene, 0.85, 0.46, 0.65, px, 0.32, pz, 0x936c43);
+        block(scene, 1.1, 0.08, 0.9, px, 1.23, pz, C(prop.color ?? "#bd784c"));
+      }
+    }
+    for (const road of BOULEVARDS) block(scene, road.w, 0.028, road.d, X(road.x + road.w / 2), -0.02, Z(road.y + road.d / 2), 0x5b6669, false);
+    addBuilding(scene, homePlace(homeHood));
+    for (let x = 0; x < CITY_W; x++) for (let y = 0; y < CITY_H; y++) if (isWater(x, y) && (x === 0 || y === 0 || x === CITY_W - 1 || y === CITY_H - 1))
+      block(scene, 1, 0.03, 1, X(x + 0.5), -0.02, Z(y + 0.5), 0x5d9faf, false);
+    const character = addPerson(scene, gameRef.current.player);
+    let yaw = 0.6, pitch = 0.65, distance = 13, dragging = false, px = 0, py = 0;
+    const keys = new Set<string>();
+    const down = (e: KeyboardEvent) => { const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); if (k === "e" && !e.repeat) interactRef.current(); };
+    const up = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
+    const pdown = (e: PointerEvent) => { dragging = true; px = e.clientX; py = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); };
+    const pmove = (e: PointerEvent) => { if (!dragging) return; yaw -= (e.clientX - px) * 0.006; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - py) * 0.004, 0.3, 1.2); px = e.clientX; py = e.clientY; };
+    const pup = () => { dragging = false; };
+    const wheel = (e: WheelEvent) => { e.preventDefault(); distance = THREE.MathUtils.clamp(distance + e.deltaY * 0.014, 5, 30); };
+    const resize = () => { camera.aspect = root.clientWidth / Math.max(1, root.clientHeight); camera.updateProjectionMatrix(); renderer.setSize(root.clientWidth, root.clientHeight); };
+    window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("resize", resize);
+    renderer.domElement.addEventListener("pointerdown", pdown); renderer.domElement.addEventListener("pointermove", pmove);
+    renderer.domElement.addEventListener("pointerup", pup); renderer.domElement.addEventListener("pointercancel", pup); renderer.domElement.addEventListener("wheel", wheel, { passive: false }); resize();
+    const clock = new THREE.Clock(); let frame = 0; let lastHud = 0;
+    const tick = () => {
+      frame = requestAnimationFrame(tick);
+      const dt = Math.min(clock.getDelta(), 0.06);
+      const pos = positionRef.current;
+      const ix = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
+      const iz = Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup"));
+      let mx = 0, mz = 0;
+      if (ix || iz) {
+        routeRef.current = [];
+        mx = Math.cos(yaw) * ix + Math.sin(yaw) * iz;
+        mz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz;
+        const length = Math.hypot(mx, mz); mx /= length; mz /= length;
+      } else if (routeRef.current.length) {
+        const next = routeRef.current[0]; mx = next.x - pos.x; mz = next.y - pos.y;
+        const length = Math.hypot(mx, mz);
+        if (length < 0.12) { pos.x = next.x; pos.y = next.y; routeRef.current.shift(); }
+        else { mx /= length; mz /= length; }
+      }
+      if (mx || mz) {
+        const step = Math.min(dt * 4.8, routeRef.current.length ? Math.hypot(routeRef.current[0].x - pos.x, routeRef.current[0].y - pos.y) : 0.3);
+        const nx = pos.x + mx * step, nz = pos.y + mz * step;
+        if (pedestrianWalkable(map, Math.round(nx), Math.round(pos.y))) pos.x = nx;
+        if (pedestrianWalkable(map, Math.round(pos.x), Math.round(nz))) pos.y = nz;
+        character.rotation.y = Math.atan2(mx, mz);
+      }
+      character.position.set(X(pos.x + 0.5), 0, Z(pos.y + 0.5));
+      const target = character.position.clone().add(new THREE.Vector3(0, 1.2, 0));
+      camera.position.set(target.x + Math.sin(yaw) * Math.cos(pitch) * distance, target.y + Math.sin(pitch) * distance, target.z + Math.cos(yaw) * Math.cos(pitch) * distance);
+      camera.lookAt(target); renderer.render(scene, camera);
+      if (clock.elapsedTime - lastHud > 0.25) {
+        lastHud = clock.elapsedTime;
+        const nearby = places.find((p) => { const e = entrance(p); return Math.hypot(e.x - pos.x, e.y - pos.y) < 2.1; });
+        if (nearby?.id !== nearRef.current) { nearRef.current = nearby?.id ?? null; setNearId(nearby?.id ?? null); }
+        const name = districtAt(pos).name; setDistrictName((prior) => prior === name ? prior : name);
+        const debug = `${Math.round(pos.x)}, ${Math.round(pos.y)} · ${routeRef.current.length} steps`;
+        setRouteDebug((prior) => prior === debug ? prior : debug);
+      }
+    }; tick();
+    return () => {
+      cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize);
+      renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove);
+      renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel);
+      scene.traverse((object) => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; for (const material of materials) { if (material instanceof THREE.MeshBasicMaterial) material.map?.dispose(); material.dispose(); } } });
+      renderer.dispose(); renderer.domElement.remove();
+    };
+  }, [homeHood, map, places]);
+  useEffect(() => () => { if (activityRef.current) clearTimeout(activityRef.current.timeout); }, []);
+  const nearPlace = places.find((p) => p.id === nearId);
+  return <>
+    <div ref={rootRef} className="h-full w-full cursor-grab active:cursor-grabbing">{error && <div className="grid h-full place-items-center text-black">{error}</div>}</div>
+    <aside className="absolute bottom-20 left-4 max-h-[45vh] w-[min(88vw,320px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/85 p-3 text-xs shadow-xl backdrop-blur-md sm:left-6">
+      <div className="mb-2 font-semibold text-[#efc291]">{districtName || "Dakar"} · {places.length} places</div>
+      <div className="flex gap-2">
+        <select aria-label="Destination" className="min-w-0 flex-1 rounded-lg bg-white/10 p-2 text-white" value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
+          {DISTRICTS.map((d) => <optgroup key={d.id} label={d.name}>{places.filter((p) => p.id === "home" ? d.id === homeHood : d.places.some((local) => local.id === p.id)).map((p) => <option className="text-black" key={p.id} value={p.id}>{p.name}</option>)}</optgroup>)}
+        </select>
+        <button className="rounded-lg bg-[#dfaa73] px-3 font-semibold text-[#17211b] hover:bg-[#f3c99c]" onClick={() => visit(selectedId)}>Walk</button>
+      </div>
+      <p className="mt-2 text-white/55">{routeDebug} · WASD / arrows move · drag orbit · scroll zoom</p>
+    </aside>
+    {(nearPlace || active) && <div className="absolute bottom-20 left-1/2 w-[min(85vw,360px)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#16201c]/90 p-3 text-center text-xs shadow-xl backdrop-blur-md">
+      {active ? <span>{active} · in progress</span> : <button className="w-full font-semibold text-[#f2c38e]" onClick={interact}>Press E · {nearPlace?.id === "home" ? "Eat and rest at home" : `Activity at ${nearPlace?.name}`}</button>}
+    </div>}
+  </>;
+}
