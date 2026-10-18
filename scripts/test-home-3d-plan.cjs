@@ -11,7 +11,7 @@ function load(name) {
   return module.exports;
 }
 
-const { home3DPlan, home3DBlocked, home3DPath } = load("home-3d-plan");
+const { home3DPlan, home3DBlocked, home3DPath, home3DFurnitureApproach } = load("home-3d-plan");
 const tiers = ["Chambre de bonne", "Chambre en colocation", "Studio", "Appartement", "Villa"];
 const expectedRooms = [1, 2, 3, 4, 5];
 tiers.forEach((tier, index) => {
@@ -30,4 +30,10 @@ const villa = home3DPlan("Villa");
 assert.equal(home3DBlocked(15, 14, villa), true, "outside is blocked");
 assert.equal(home3DBlocked(7, 5, villa, [{ x: 7, y: 5, w: 2, d: 1 }]), true, "saved furniture remains solid");
 assert.equal(home3DPlan("Chambre de bonne", 2).length, 5, "mansion unlocks full plan");
+const sofa = { x: 7, y: 4, w: 2, d: 3 };
+const blockedRight = { x: 9, y: 4, w: 1, d: 3 };
+const approach = home3DFurnitureApproach({ x: 5, y: 8 }, sofa, villa, [sofa, blockedRight]);
+assert.ok(approach, "placed furniture remains usable when one side is blocked");
+assert.notEqual(approach.stand.x, 9, "chooses another side instead of the blocked right edge");
+assert.deepEqual(approach.path.at(-1), approach.stand, "route reaches the chosen furniture side");
 console.log("Passed: tiered 3D home plans, wing reachability, core action access, bounds and furniture collision.");

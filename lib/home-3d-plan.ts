@@ -42,3 +42,22 @@ export function home3DPath(from: Point, to: Point, rooms: HomeRoom[], furniture:
   }
   return [];
 }
+
+/** Find a reachable standing tile on any side of a placed piece of furniture. */
+export function home3DFurnitureApproach(from: Point, item: Footprint, rooms: HomeRoom[], furniture: Footprint[]): { stand: Point; path: Point[] } | null {
+  const candidates: Point[] = [];
+  for (let x = item.x; x < item.x + item.w; x++) {
+    candidates.push({ x, y: item.y - 1 }, { x, y: item.y + item.d });
+  }
+  for (let y = item.y; y < item.y + item.d; y++) {
+    candidates.push({ x: item.x - 1, y }, { x: item.x + item.w, y });
+  }
+  let best: { stand: Point; path: Point[] } | null = null;
+  for (const stand of candidates) {
+    if (home3DBlocked(stand.x, stand.y, rooms, furniture)) continue;
+    const path = home3DPath(from, stand, rooms, furniture);
+    if (!path.length && Math.hypot(from.x - stand.x, from.y - stand.y) >= 0.6) continue;
+    if (!best || path.length < best.path.length) best = { stand, path };
+  }
+  return best;
+}

@@ -9,7 +9,7 @@ import { HOME_OBJECTS } from "@/lib/home-objects";
 import { DECOR, footprint, placementError, savedLayout, type FurniturePlacement } from "@/lib/home-layout";
 import { district, resolveNeighborhood, type Point } from "@/lib/isometric-world";
 import { heartbeat } from "@/lib/multiplayer";
-import { home3DBlocked, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
+import { home3DBlocked, home3DFurnitureApproach, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
 import { homeTheme, mansionTheme } from "@/lib/home-theme";
 import { luxuryItem } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
@@ -120,8 +120,13 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
   const choose = (target: HomeTarget) => {
     if (busy) return;
     const obstacles = layout.map(footprint);
-    const route = home3DPath({ x: Math.round(posRef.current.x), y: Math.round(posRef.current.y) }, target.stand, rooms, obstacles);
-    if (!route.length && Math.hypot(posRef.current.x - target.stand.x, posRef.current.y - target.stand.y) > 0.6) { setStatus("Passage bloqué vers cet objet."); return; }
+    const from = { x: Math.round(posRef.current.x), y: Math.round(posRef.current.y) };
+    const furniture = layout.find((item) => item.id === target.id);
+    const approach = furniture ? home3DFurnitureApproach(from, footprint(furniture), rooms, obstacles) : null;
+    const stand = furniture ? approach?.stand : target.stand;
+    if (!stand) { setStatus("Passage bloqué vers cet objet."); return; }
+    const route = approach?.path ?? home3DPath(from, stand, rooms, obstacles);
+    if (!route.length && Math.hypot(posRef.current.x - stand.x, posRef.current.y - stand.y) > 0.6) { setStatus("Passage bloqué vers cet objet."); return; }
     routeRef.current = route; pendingRef.current = target; setStatus(`Vers ${target.name}…`);
     if (!route.length) { pendingRef.current = null; startAction(target); }
   };
