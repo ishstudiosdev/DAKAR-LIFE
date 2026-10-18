@@ -15,6 +15,7 @@ import { World3DPhone } from "@/components/world-3d-phone";
 import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
+import { isMuted, onMuteChange, setAmbience, setMuted, unlockAudio } from "@/lib/sound";
 import type { Needs } from "@/lib/needs-decay";
 import { FIRST_DAY_STEPS, questActive } from "@/lib/first-day";
 import { rng, spawnResidents } from "@/lib/residents";
@@ -124,8 +125,18 @@ export default function World3D() {
   const routeRef = useRef<Point[]>([]);
   const positionRef = useRef<Point>(entrance(homePlace(homeHood)));
   const [districtName, setDistrictName] = useState("");
+  const [ambientHood, setAmbientHood] = useState(() => districtAt(positionRef.current).id);
+  const [soundOff, setSoundOff] = useState(isMuted);
   const [routeDebug, setRouteDebug] = useState("");
   const [error, setError] = useState("");
+  useEffect(() => onMuteChange(setSoundOff), []);
+  useEffect(() => {
+    const unlock = () => unlockAudio();
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); setAmbience(null); };
+  }, []);
+  useEffect(() => { setAmbience(homeOpen || !!venueId ? null : ambientHood); }, [ambientHood, homeOpen, venueId]);
   const visit = (id: string) => {
     if (transitRef.current) return;
     const place = places.find((p) => p.id === id);
@@ -315,7 +326,9 @@ export default function World3D() {
         if (nearby?.id !== nearRef.current) { nearRef.current = nearby?.id ?? null; setNearId(nearby?.id ?? null); }
         const nearbyResident = residents.find((resident) => Math.hypot(resident.position.x - pos.x, resident.position.y - pos.y) < 2.3);
         setNearResident((prior) => prior === (nearbyResident?.name ?? null) ? prior : nearbyResident?.name ?? null);
-        const name = districtAt(pos).name; setDistrictName((prior) => prior === name ? prior : name);
+        const district = districtAt(pos);
+        setDistrictName((prior) => prior === district.name ? prior : district.name);
+        setAmbientHood((prior) => prior === district.id ? prior : district.id);
         const debug = `${Math.round(pos.x)}, ${Math.round(pos.y)} · ${routeRef.current.length} steps`;
         setRouteDebug((prior) => prior === debug ? prior : debug);
       }
@@ -351,7 +364,7 @@ export default function World3D() {
     : undefined;
   return <>
     <div ref={rootRef} className="h-full w-full cursor-grab active:cursor-grabbing">{error && <div className="grid h-full place-items-center text-black">{error}</div>}</div>
-    <button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="absolute right-4 top-32 rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl sm:right-6">▣ Mango phone</button>
+    <div className="absolute right-4 top-32 flex gap-2 sm:right-6"><button aria-label={soundOff ? "Activer le son" : "Couper le son"} aria-pressed={soundOff} onClick={() => setMuted(!soundOff)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">{soundOff ? "🔇" : "🔊"}</button><button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl">▣ Mango phone</button></div>
     <aside className="absolute left-4 top-32 max-h-[40vh] w-[min(88vw,320px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/85 p-3 text-xs shadow-xl backdrop-blur-md sm:left-6">
       <div className="mb-2 font-semibold text-[#efc291]">{districtName || "Dakar"} · {places.length} places</div>
       <div className="flex gap-2">
