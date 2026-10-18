@@ -14,6 +14,9 @@ import { THREE_D_SHOPS, World3DShops } from "@/components/world-3d-shops";
 import { NpcBusinessPanel } from "@/components/isometric/npc-business-panel";
 import { ChallengeGame } from "@/components/isometric/challenge-game";
 import { LuxuryHub } from "@/components/isometric/luxury-hub";
+import { heartbeat } from "@/lib/multiplayer";
+import type { OnlinePlayer } from "@/lib/multiplayer";
+import { PlayerSocialPanel } from "@/components/isometric/player-social-panel";
 import type { QuestEvent } from "@/lib/first-day";
 
 const fixtureColor: Record<string, number> = {
@@ -50,16 +53,28 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
   const place = useMemo(() => DISTRICTS.flatMap((district) => district.places).find((item) => item.id === placeId), [placeId]);
   const mount = useRef<HTMLDivElement>(null);
   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
+  const peersRef = useRef<OnlinePlayer[]>([]);
+  peersRef.current = game.onlinePlayers.filter((peer) => peer.id !== game.supabaseId && peer.space_name === config?.space);
   const [shopOpen, setShopOpen] = useState(false);
   const [businessOpen, setBusinessOpen] = useState(false);
   const [luxuryOpen, setLuxuryOpen] = useState(false);
   const [challengeId, setChallengeId] = useState<string | null>(null);
-  const shopOpenRef = useRef(false); shopOpenRef.current = shopOpen || businessOpen || luxuryOpen || !!challengeId;
+  const [nearPeerId, setNearPeerId] = useState<string | null>(null);
+  const [selectedPeer, setSelectedPeer] = useState<OnlinePlayer | null>(null);
+  const shopOpenRef = useRef(false); shopOpenRef.current = shopOpen || businessOpen || luxuryOpen || !!challengeId || !!selectedPeer;
   const [nearHost, setNearHost] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const routeRef = useRef<Point[]>([]);
   const positionRef = useRef<Point>(config?.spawn ?? { x: 5, y: 8 });
+  useEffect(() => {
+    if (game.isDemo || !game.supabaseId || !config) return;
+    const id = game.supabaseId;
+    const location = DISTRICTS.find((district) => district.places.some((item) => item.id === placeId))?.name ?? config.area;
+    const pulse = () => { const point = positionRef.current; void heartbeat(id, location, [point.x, point.y], config.space); };
+    pulse(); const timer = setInterval(pulse, 1000);
+    return () => clearInterval(timer);
+  }, [game.isDemo, game.supabaseId, config, placeId]);
   const actionRef = useRef<{ timer: ReturnType<typeof setTimeout> } | null>(null);
   const goToHost = () => {
     if (!config) return;
@@ -134,6 +149,23 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
     const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.7, 0.27), new THREE.MeshStandardMaterial({ color: gameRef.current.player.outfitColor })); torso.position.y = 1.05; avatar.add(torso);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshStandardMaterial({ color: gameRef.current.player.skinTone })); head.position.y = 1.55; avatar.add(head);
     for (const dx of [-0.14, 0.14]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.63, 0.1), new THREE.MeshStandardMaterial({ color: 0x3d4340 })); leg.position.set(dx, 0.37, 0); avatar.add(leg); }
+    const peerActors = new Map<string, THREE.Group>();
+    const syncPeers = () => {
+      const visible = new Set<string>();
+      for (const peer of peersRef.current) {
+        if (!Number.isFinite(peer.position_x) || !Number.isFinite(peer.position_z) || peer.position_x < 0 || peer.position_x >= room.width || peer.position_z < 0 || peer.position_z >= room.depth) continue;
+        visible.add(peer.id);
+        let actor = peerActors.get(peer.id);
+        if (!actor) {
+          actor = new THREE.Group(); scene.add(actor); peerActors.set(peer.id, actor);
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.7, 0.27), new THREE.MeshStandardMaterial({ color: peer.outfit_color })); body.position.y = 1.05; actor.add(body);
+          const face = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshStandardMaterial({ color: peer.skin_tone })); face.position.y = 1.55; actor.add(face);
+          for (const dx of [-0.14, 0.14]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.63, 0.1), new THREE.MeshStandardMaterial({ color: 0x3d4340 })); leg.position.set(dx, 0.37, 0); actor.add(leg); }
+        }
+        actor.position.set(peer.position_x - room.width / 2, 0, peer.position_z - room.depth / 2);
+      }
+      for (const [id, actor] of peerActors) if (!visible.has(id)) { scene.remove(actor); actor.traverse((part) => { if (part instanceof THREE.Mesh) { part.geometry.dispose(); const mats = Array.isArray(part.material) ? part.material : [part.material]; for (const material of mats) material.dispose(); } }); peerActors.delete(id); }
+    };
     let yaw = 0.7, distance = Math.max(15, room.width * 1.3), dragging = false, px = 0;
     const keys = new Set<string>();
     const down = (e: KeyboardEvent) => { if (shopOpenRef.current) return; const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); };
@@ -160,13 +192,14 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
       avatar.position.set(p.x - room.width / 2, 0, p.y - room.depth / 2);
       const focus = avatar.position.clone(); camera.position.set(focus.x + Math.sin(yaw) * distance * 0.68, distance * 0.65, focus.z + Math.cos(yaw) * distance * 0.68); camera.lookAt(focus.x, 0, focus.z);
       renderer.render(scene, camera);
-      if (clock.elapsedTime - hudAt > 0.3) { hudAt = clock.elapsedTime; const target = config.stops.activity ?? config.stops[config.sellerTarget]; setNearHost(!!target && Math.hypot(target.x - p.x, target.y - p.y) < 2.1); }
+      if (clock.elapsedTime - hudAt > 0.3) { hudAt = clock.elapsedTime; syncPeers(); const target = config.stops.activity ?? config.stops[config.sellerTarget]; setNearHost(!!target && Math.hypot(target.x - p.x, target.y - p.y) < 2.1); const nearPeer = peersRef.current.find((peer) => Math.hypot(peer.position_x - p.x, peer.position_z - p.y) < 2.3); setNearPeerId((prior) => prior === (nearPeer?.id ?? null) ? prior : nearPeer?.id ?? null); }
     }; tick();
     return () => { cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) m.dispose(); } }); renderer.dispose(); renderer.domElement.remove(); };
   }, [config, room]);
   useEffect(() => () => { if (actionRef.current) clearTimeout(actionRef.current.timer); }, []);
   if (!config) return null;
   const mission = activitiesAt(placeId)[0];
+  const nearPeer = game.onlinePlayers.find((peer) => peer.id === nearPeerId && peer.space_name === config.space);
   const shift = quoteShift(game.player, getJobSalary(game.player.job), luxuryBonuses(game.player.luxury));
   return <div className="absolute inset-0 z-20 bg-[#cbb799] text-white">
     <div ref={mount} className="h-full w-full cursor-grab active:cursor-grabbing">{error}</div>
@@ -180,6 +213,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
       {THREE_D_SHOPS.has(placeId) && <button disabled={!!busy} onClick={() => setShopOpen(true)} className="rounded-lg bg-[#e6b979] px-4 py-3 font-semibold text-[#18231d] disabled:opacity-45">Browse {config.area}</button>}
       {mission && <button disabled={!nearHost || !!busy} onClick={startMission} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{busy || mission.title}</button>}
       {mission && <button disabled={!nearHost || !!busy} onClick={() => setBusinessOpen(true)} className="rounded-lg bg-[#537a6a] px-4 py-3 font-semibold disabled:opacity-45">Parler à {config.sellerName}</button>}
+      {nearPeer && <button disabled={!!busy} onClick={() => setSelectedPeer(nearPeer)} className="rounded-lg bg-[#537a6a] px-4 py-3 font-semibold disabled:opacity-45">Rencontrer {nearPeer.username}</button>}
       {(placeId === "fashion" || placeId === "cafe") && <button disabled={!nearHost || !!busy || !shift.allowed} onClick={startShift} title={shift.reason ?? undefined} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{shift.allowed ? `Shift · +${money(shift.salary)} · +${shift.xp} XP` : shift.reason}</button>}
       {place?.kind === "food" && placeId !== "cafe" && <button disabled={!nearHost || !!busy || game.player.balance < 1500} onClick={orderFood} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{place.offer ?? "Manger"} · 1 500 VCFA · +30 faim</button>}
       {!nearHost && mission && <button onClick={goToHost} className="rounded-lg bg-white/12 px-4 py-3">Walk to host</button>}
@@ -189,5 +223,6 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
     {businessOpen && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={`Parler avec ${config.sellerName}`} className="relative max-h-[88dvh] w-[min(94vw,540px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#243b35] p-5 shadow-2xl"><button onClick={() => setBusinessOpen(false)} aria-label="Fermer la conversation" className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-1 text-xl">×</button><NpcBusinessPanel placeId={placeId} onChallenge={(id) => { setBusinessOpen(false); setChallengeId(id); }} onLuxury={() => { setBusinessOpen(false); setLuxuryOpen(true); }} /></section></div>}
     {luxuryOpen && <LuxuryHub onClose={() => setLuxuryOpen(false)} onChallenge={(id) => { setLuxuryOpen(false); setChallengeId(id); }} />}
     {challengeId && <ChallengeGame challengeId={challengeId} onClose={() => setChallengeId(null)} />}
+    {selectedPeer && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={`Rencontre avec ${selectedPeer.username}`} className="relative max-h-[90dvh] w-[min(94vw,540px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#243b35] p-5 shadow-2xl"><button aria-label="Fermer la rencontre" onClick={() => setSelectedPeer(null)} className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-1 text-xl">×</button><PlayerSocialPanel peer={game.onlinePlayers.find((peer) => peer.id === selectedPeer.id) ?? selectedPeer} me={{ username: game.player.username, skinTone: game.player.skinTone }} myId={game.supabaseId} location={config.space} isDemo={game.isDemo} onGreet={() => { game.update((player) => ({ social: Math.min(100, player.social + 8) })); onQuestEvent({ type: "greeted", name: selectedPeer.username }); game.notify(`Tu as salué ${selectedPeer.username}.`); }} /></section></div>}
   </div>;
 }

@@ -6,7 +6,8 @@ import { useGame } from "@/components/game-provider";
 import { HomeEditor } from "@/components/isometric/home-editor";
 import { HOME_OBJECTS } from "@/lib/home-objects";
 import { DECOR, footprint, placementError, savedLayout, type FurniturePlacement } from "@/lib/home-layout";
-import { type Point } from "@/lib/isometric-world";
+import { district, resolveNeighborhood, type Point } from "@/lib/isometric-world";
+import { heartbeat } from "@/lib/multiplayer";
 import { home3DBlocked, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
 import { homeTheme, mansionTheme } from "@/lib/home-theme";
 import { luxuryItem } from "@/lib/luxury";
@@ -43,6 +44,14 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     }),
   ], [layout]);
   const posRef = useRef<Point>({ x: 5, y: 8 });
+  useEffect(() => {
+    if (game.isDemo || !game.supabaseId) return;
+    const id = game.supabaseId;
+    const location = district(resolveNeighborhood(game.player.neighborhood, game.player.location)).name;
+    const pulse = () => { const point = posRef.current; void heartbeat(id, location, [point.x, point.y], `home:${id}`); };
+    pulse(); const timer = setInterval(pulse, 1000);
+    return () => clearInterval(timer);
+  }, [game.isDemo, game.supabaseId, game.player.neighborhood, game.player.location]);
   const routeRef = useRef<Point[]>([]);
   const pendingRef = useRef<HomeTarget | null>(null);
   const [busy, setBusy] = useState("");

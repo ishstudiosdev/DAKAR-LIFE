@@ -12,6 +12,8 @@ import { THREE_D_SHOPS } from "@/components/world-3d-shops";
 import { World3DHome } from "@/components/world-3d-home";
 import { World3DVenue } from "@/components/world-3d-venue";
 import { World3DPhone } from "@/components/world-3d-phone";
+import { PlayerSocialPanel } from "@/components/isometric/player-social-panel";
+import { heartbeat, type OnlinePlayer } from "@/lib/multiplayer";
 import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
@@ -88,6 +90,8 @@ function addPerson(scene: THREE.Scene, player: { skinTone: string; outfitColor: 
 export default function World3D() {
   const rootRef = useRef<HTMLDivElement>(null);
   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
+  const peersRef = useRef<OnlinePlayer[]>([]);
+  peersRef.current = game.onlinePlayers.filter((peer) => peer.id !== game.supabaseId && peer.space_name === "dakar-city-v1");
   const initialHomeHood = useRef(resolveNeighborhood(game.player.neighborhood, game.player.location));
   const homeHood = game.player.neighborhood ? resolveNeighborhood(game.player.neighborhood) : initialHomeHood.current;
   const map = useMemo(() => buildCity(homeHood), [homeHood]);
@@ -108,6 +112,8 @@ export default function World3D() {
   const emitRef = useRef(emit); emitRef.current = emit;
   const [nearId, setNearId] = useState<string | null>(null);
   const [nearResident, setNearResident] = useState<string | null>(null);
+  const [nearPeerId, setNearPeerId] = useState<string | null>(null);
+  const [selectedPeer, setSelectedPeer] = useState<OnlinePlayer | null>(null);
   const nearRef = useRef<string | null>(null);
   const [selectedId, setSelectedId] = useState("sandaga-market");
   const [active, setActive] = useState("");
@@ -120,7 +126,7 @@ export default function World3D() {
   const greetingTimes = useRef(new Map<string, number>());
   const [needsOpen, setNeedsOpen] = useState(false);
   const recoveryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || travelOpen || needsOpen || !!recoveryRef.current || transitRef.current?.phase === "riding";
+  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || travelOpen || needsOpen || !!selectedPeer || !!recoveryRef.current || transitRef.current?.phase === "riding";
   const activityRef = useRef<{ quote: CityActivityQuote; timeout: ReturnType<typeof setTimeout> } | null>(null);
   const routeRef = useRef<Point[]>([]);
   const positionRef = useRef<Point>(entrance(homePlace(homeHood)));
@@ -137,6 +143,13 @@ export default function World3D() {
     return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); setAmbience(null); };
   }, []);
   useEffect(() => { setAmbience(homeOpen || !!venueId ? null : ambientHood); }, [ambientHood, homeOpen, venueId]);
+  useEffect(() => {
+    if (game.isDemo || !game.supabaseId || homeOpen || venueId) return;
+    const id = game.supabaseId;
+    const pulse = () => { const point = positionRef.current; void heartbeat(id, districtAt(point).name, [point.x, point.y], "dakar-city-v1"); };
+    pulse(); const timer = setInterval(pulse, 1000);
+    return () => clearInterval(timer);
+  }, [game.isDemo, game.supabaseId, homeOpen, venueId]);
   const visit = (id: string) => {
     if (transitRef.current) return;
     const place = places.find((p) => p.id === id);
@@ -253,6 +266,21 @@ export default function World3D() {
       person.position.set(X(resident.position.x + 0.5), 0, Z(resident.position.y + 0.5));
       person.rotation.y = (resident.position.x + resident.position.y) % 4 * Math.PI / 2;
     }
+    const peerActors = new Map<string, THREE.Group>();
+    const syncPeers = () => {
+      const visible = new Set<string>();
+      for (const peer of peersRef.current) {
+        if (!Number.isFinite(peer.position_x) || !Number.isFinite(peer.position_z) || peer.position_x < 0 || peer.position_x >= CITY_W || peer.position_z < 0 || peer.position_z >= CITY_H) continue;
+        visible.add(peer.id);
+        let actor = peerActors.get(peer.id);
+        if (!actor) {
+          actor = addPerson(scene, { skinTone: peer.skin_tone, outfitColor: peer.outfit_color });
+          peerActors.set(peer.id, actor);
+        }
+        actor.position.set(X(peer.position_x + 0.5), 0, Z(peer.position_z + 0.5));
+      }
+      for (const [id, actor] of peerActors) if (!visible.has(id)) { scene.remove(actor); actor.traverse((part) => { if (part instanceof THREE.Mesh) { part.geometry.dispose(); const mats = Array.isArray(part.material) ? part.material : [part.material]; for (const material of mats) material.dispose(); } }); peerActors.delete(id); }
+    };
     for (let x = 0; x < CITY_W; x++) for (let y = 0; y < CITY_H; y++) if (isWater(x, y) && (x === 0 || y === 0 || x === CITY_W - 1 || y === CITY_H - 1))
       block(scene, 1, 0.03, 1, X(x + 0.5), -0.02, Z(y + 0.5), 0x5d9faf, false);
     const character = addPerson(scene, gameRef.current.player);
@@ -322,10 +350,13 @@ export default function World3D() {
       camera.lookAt(target); renderer.render(scene, camera);
       if (clock.elapsedTime - lastHud > 0.25) {
         lastHud = clock.elapsedTime;
+        syncPeers();
         const nearby = places.find((p) => { const e = entrance(p); return Math.hypot(e.x - pos.x, e.y - pos.y) < 2.1; });
         if (nearby?.id !== nearRef.current) { nearRef.current = nearby?.id ?? null; setNearId(nearby?.id ?? null); }
         const nearbyResident = residents.find((resident) => Math.hypot(resident.position.x - pos.x, resident.position.y - pos.y) < 2.3);
         setNearResident((prior) => prior === (nearbyResident?.name ?? null) ? prior : nearbyResident?.name ?? null);
+        const nearbyPeer = peersRef.current.find((peer) => Math.hypot(peer.position_x - pos.x, peer.position_z - pos.y) < 2.3);
+        setNearPeerId((prior) => prior === (nearbyPeer?.id ?? null) ? prior : nearbyPeer?.id ?? null);
         const district = districtAt(pos);
         setDistrictName((prior) => prior === district.name ? prior : district.name);
         setAmbientHood((prior) => prior === district.id ? prior : district.id);
@@ -344,6 +375,7 @@ export default function World3D() {
   }, [homeHood, map, places, residents]);
   useEffect(() => () => { if (activityRef.current) clearTimeout(activityRef.current.timeout); if (recoveryRef.current) clearTimeout(recoveryRef.current); if (transitRef.current?.timer) clearTimeout(transitRef.current.timer); }, []);
   const nearPlace = places.find((p) => p.id === nearId);
+  const nearPeer = game.onlinePlayers.find((peer) => peer.id === nearPeerId && peer.space_name === "dakar-city-v1");
   const day = game.player.firstDay;
   const questOn = questActive(day);
   const step = questOn ? FIRST_DAY_STEPS[day.step]?.id : undefined;
@@ -382,6 +414,7 @@ export default function World3D() {
       {active ? <span>{active} · in progress</span> : <>
         {nearPlace && <button className="w-full font-semibold text-[#f2c38e]" onClick={interact}>Press E · {nearPlace.id === "home" ? "Enter your home" : `${venueForPlace(nearPlace.id) ? "Enter" : "Activity at"} ${nearPlace.name}`}</button>}
         {nearResident && <button className="mt-2 w-full rounded-lg bg-white/10 px-3 py-2 font-semibold text-white/80 hover:bg-white/20" onClick={greetResident}>Saluer {nearResident} · +8 social</button>}
+        {nearPeer && <button className="mt-2 w-full rounded-lg bg-[#537a6a] px-3 py-2 font-semibold text-white hover:bg-[#66927e]" onClick={() => setSelectedPeer(nearPeer)}>Rencontrer {nearPeer.username} · ami, chat et vocal</button>}
         {nearPlace && THREE_D_SHOPS.has(nearPlace.id) && activitiesAt(nearPlace.id).length > 0 && <button className="mt-2 w-full rounded-lg bg-white/10 px-3 py-2 text-white/80 hover:bg-white/20" onClick={() => startMission(nearPlace.id)}>Do activity · {activitiesAt(nearPlace.id)[0].title}</button>}
       </>}
     </div>}
@@ -391,6 +424,7 @@ export default function World3D() {
     {venueId && <World3DVenue placeId={venueId} onLeave={() => setVenueId(null)} onQuestEvent={emit} />}
     {homeOpen && <World3DHome onLeave={() => setHomeOpen(false)} onQuestEvent={emit} />}
     {phoneOpen && <World3DPhone onClose={() => setPhoneOpen(false)} />}
+    {selectedPeer && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={`Rencontre avec ${selectedPeer.username}`} className="relative max-h-[90dvh] w-[min(94vw,540px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#243b35] p-5 shadow-2xl"><button aria-label="Fermer la rencontre" onClick={() => setSelectedPeer(null)} className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-1 text-xl">×</button><PlayerSocialPanel peer={game.onlinePlayers.find((peer) => peer.id === selectedPeer.id) ?? selectedPeer} me={{ username: game.player.username, skinTone: game.player.skinTone }} myId={game.supabaseId} location={districtAt(positionRef.current).name} isDemo={game.isDemo} onGreet={() => { game.update((player) => ({ social: Math.min(100, player.social + 8) })); emit({ type: "greeted", name: selectedPeer.username }); game.notify(`Tu as salué ${selectedPeer.username}.`); }} /></section></div>}
     {questOn && !day.introSeen && <QuestIntro name={game.player.username} onStart={() => game.update((player) => player.firstDay ? { firstDay: { ...player.firstDay, introSeen: true } } : {})} />}
     {questOn && <QuestSummary day={day} xpGained={game.player.xp - day.startXp} onContinue={() => game.update((player) => player.firstDay ? { firstDay: { ...player.firstDay, finished: true } } : {})} />}
   </>;
