@@ -1,0 +1,149 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import * as THREE from "three";
+import { useGame } from "@/components/game-provider";
+import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
+import { businessInterior, type BusinessId, type InteriorFixture } from "@/lib/business-interiors";
+import { venue, venueForPlace, venuePath } from "@/lib/venues";
+import type { Point } from "@/lib/isometric-world";
+import { THREE_D_SHOPS, World3DShops } from "@/components/world-3d-shops";
+
+const fixtureColor: Record<string, number> = {
+  counter: 0x9b7350, table: 0xa77b55, shelf: 0x846d56, plant: 0x668a5e,
+  planter: 0x668a5e, lamp: 0xe5bb79, sofa: 0x9c746b, chair: 0x806a58,
+  screen: 0x365c62, arcade: 0x575093, ramp: 0x8a9ea6, bed: 0xe4d7bb,
+  rack: 0x8e785f, car: 0x5a899a, basin: 0xc5d5d3, mirror: 0x93bfc4,
+  grill: 0x494943, pottery: 0xb86b4d, boat: 0x4e8e9d, weights: 0x545963,
+  stage: 0x8b6752, drum: 0xa66044, camera: 0x393d43, art: 0xb98e64,
+  speaker: 0x333844, desk: 0x89745f, produce: 0xb5994b, fish: 0x6e9bb4,
+  parcel: 0xc39767, surf: 0x5ba3ae, mic: 0x6b6b71,
+};
+const cube = (scene: THREE.Scene, w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.ColorRepresentation) => {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
+  mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
+};
+function renderFixture(scene: THREE.Scene, f: InteriorFixture, width: number, depth: number) {
+  const x = f.x + f.w / 2 - width / 2, z = f.y + f.d / 2 - depth / 2;
+  const color = f.color ?? fixtureColor[f.kind] ?? 0x9b7858;
+  const low = ["table", "chair", "sofa", "bed", "ramp", "stage", "boat", "car"].includes(f.kind);
+  const tall = ["shelf", "rack", "screen", "arcade", "mirror"].includes(f.kind);
+  const height = low ? 0.55 : tall ? 1.45 : 1.0;
+  cube(scene, f.w * 0.88, height, f.d * 0.88, x, height / 2, z, color);
+  if (f.kind === "table" || f.kind === "desk") for (const sx of [-1, 1]) for (const sz of [-1, 1]) cube(scene, 0.08, 0.38, 0.08, x + sx * f.w * 0.32, 0.19, z + sz * f.d * 0.32, 0x604a39);
+  if (f.kind === "plant" || f.kind === "planter") { const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 1), new THREE.MeshStandardMaterial({ color: 0x527f58 })); leaf.position.set(x, height + 0.2, z); leaf.castShadow = true; scene.add(leaf); }
+  if (f.kind === "screen" || f.kind === "mirror") cube(scene, f.w * 0.76, height * 0.68, 0.06, x, height * 0.63, z + f.d * 0.45, f.kind === "mirror" ? 0xa8cbd0 : 0x252e35);
+  if (f.kind === "car") { for (const dx of [-f.w * 0.28, f.w * 0.28]) for (const dz of [-f.d * 0.42, f.d * 0.42]) { const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.09, 10), new THREE.MeshStandardMaterial({ color: 0x272a2a })); wheel.rotation.z = Math.PI / 2; wheel.position.set(x + dx, 0.16, z + dz); scene.add(wheel); } }
+}
+
+export function World3DVenue({ placeId, onLeave }: { placeId: string; onLeave: () => void }) {
+  const kind = venueForPlace(placeId);
+  const config = kind ? venue(kind) : null;
+  const room = useMemo(() => businessInterior(placeId as BusinessId), [placeId]);
+  const mount = useRef<HTMLDivElement>(null);
+  const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
+  const [shopOpen, setShopOpen] = useState(false);
+  const shopOpenRef = useRef(false); shopOpenRef.current = shopOpen;
+  const [nearHost, setNearHost] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const routeRef = useRef<Point[]>([]);
+  const positionRef = useRef<Point>(config?.spawn ?? { x: 5, y: 8 });
+  const actionRef = useRef<{ quote: CityActivityQuote; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const goToHost = () => {
+    if (!config) return;
+    const target = config.stops.activity ?? config.stops[config.sellerTarget];
+    if (!target) return;
+    const route = venuePath(config, positionRef.current, target);
+    if (!route.length && Math.hypot(positionRef.current.x - target.x, positionRef.current.y - target.y) > 1.2) { gameRef.current.notify("No clear route to the host."); return; }
+    routeRef.current = route;
+  };
+  const startMission = () => {
+    if (actionRef.current || !nearHost) return;
+    const mission = activitiesAt(placeId)[0]; if (!mission) return;
+    const current = gameRef.current; const quote = quoteCityActivity(current.player, mission, Date.now());
+    if (!quote.allowed) { current.notify(quote.reason ?? "Activity unavailable"); return; }
+    setBusy(mission.title);
+    const timer = setTimeout(() => {
+      gameRef.current.update((p) => finishCityActivity(p, quote, Date.now()));
+      gameRef.current.notify(`${mission.title} · +${quote.money} FCFA · +${quote.xp} XP`);
+      actionRef.current = null; setBusy("");
+    }, quote.duration);
+    actionRef.current = { quote, timer };
+  };
+  useEffect(() => {
+    const root = mount.current; if (!root || !config) return;
+    positionRef.current = config.spawn; routeRef.current = [];
+    let renderer: THREE.WebGLRenderer;
+    try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" }); }
+    catch { setError("WebGL unavailable."); return; }
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(root.clientWidth, root.clientHeight);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.65;
+    root.appendChild(renderer.domElement);
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(room.wall);
+    scene.add(new THREE.HemisphereLight(0xfff3dd, 0x758077, 2.4));
+    const sun = new THREE.DirectionalLight(0xffdcb2, 2.9); sun.position.set(-6, 12, 8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
+    const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 70);
+    cube(scene, room.width, 0.15, room.depth, 0, -0.1, 0, room.floor);
+    cube(scene, room.width, 2.7, 0.17, 0, 1.35, -room.depth / 2, room.wall);
+    cube(scene, 0.17, 2.7, room.depth, -room.width / 2, 1.35, 0, room.wall);
+    cube(scene, room.width, 0.13, 0.2, 0, 0.1, -room.depth / 2 + 0.15, room.trim);
+    for (const f of room.fixtures) renderFixture(scene, f, room.width, room.depth);
+    const host = new THREE.Group(); scene.add(host);
+    cube(scene, 0.5, 0.85, 0.3, -0.8, 1, -room.depth / 2 + 3, room.accent);
+    const hostHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a5b40 })); hostHead.position.set(-0.8, 1.62, -room.depth / 2 + 3); scene.add(hostHead);
+    const avatar = new THREE.Group(); scene.add(avatar);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.7, 0.27), new THREE.MeshStandardMaterial({ color: gameRef.current.player.outfitColor })); torso.position.y = 1.05; avatar.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshStandardMaterial({ color: gameRef.current.player.skinTone })); head.position.y = 1.55; avatar.add(head);
+    for (const dx of [-0.14, 0.14]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.63, 0.1), new THREE.MeshStandardMaterial({ color: 0x3d4340 })); leg.position.set(dx, 0.37, 0); avatar.add(leg); }
+    let yaw = 0.7, distance = Math.max(15, room.width * 1.3), dragging = false, px = 0;
+    const keys = new Set<string>();
+    const down = (e: KeyboardEvent) => { if (shopOpenRef.current) return; const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); };
+    const up = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
+    const pdown = (e: PointerEvent) => { dragging = true; px = e.clientX; renderer.domElement.setPointerCapture(e.pointerId); };
+    const pmove = (e: PointerEvent) => { if (dragging) { yaw -= (e.clientX - px) * 0.006; px = e.clientX; } };
+    const pup = () => { dragging = false; };
+    const wheel = (e: WheelEvent) => { e.preventDefault(); distance = THREE.MathUtils.clamp(distance + e.deltaY * 0.012, 9, 25); };
+    const resize = () => { camera.aspect = root.clientWidth / Math.max(1, root.clientHeight); camera.updateProjectionMatrix(); renderer.setSize(root.clientWidth, root.clientHeight); };
+    window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("resize", resize);
+    renderer.domElement.addEventListener("pointerdown", pdown); renderer.domElement.addEventListener("pointermove", pmove);
+    renderer.domElement.addEventListener("pointerup", pup); renderer.domElement.addEventListener("pointercancel", pup); renderer.domElement.addEventListener("wheel", wheel, { passive: false }); resize();
+    const obstacle = (x: number, z: number) => x < 0 || z < 0 || x >= room.width || z >= room.depth || config.obstacles.some((f) => x >= f.x && z >= f.y && x < f.x + f.w && z < f.y + f.d);
+    const clock = new THREE.Clock(); let frame = 0, hudAt = 0;
+    const tick = () => {
+      frame = requestAnimationFrame(tick); const dt = Math.min(clock.getDelta(), 0.06); const p = positionRef.current;
+      const ix = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
+      const iz = Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup"));
+      let vx = 0, vz = 0;
+      if (shopOpenRef.current) keys.clear();
+      if (!shopOpenRef.current && (ix || iz)) { routeRef.current = []; vx = Math.cos(yaw) * ix + Math.sin(yaw) * iz; vz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz; const len = Math.hypot(vx, vz); vx /= len; vz /= len; }
+      else if (!shopOpenRef.current && routeRef.current.length) { const next = routeRef.current[0]; vx = next.x - p.x; vz = next.y - p.y; const len = Math.hypot(vx, vz); if (len < 0.12) { p.x = next.x; p.y = next.y; routeRef.current.shift(); } else { vx /= len; vz /= len; } }
+      if (vx || vz) { const step = Math.min(dt * 3.6, routeRef.current.length ? Math.hypot(routeRef.current[0].x - p.x, routeRef.current[0].y - p.y) : 0.25); if (!obstacle(Math.round(p.x + vx * step), Math.round(p.y))) p.x += vx * step; if (!obstacle(Math.round(p.x), Math.round(p.y + vz * step))) p.y += vz * step; avatar.rotation.y = Math.atan2(vx, vz); }
+      avatar.position.set(p.x - room.width / 2, 0, p.y - room.depth / 2);
+      const focus = avatar.position.clone(); camera.position.set(focus.x + Math.sin(yaw) * distance * 0.68, distance * 0.65, focus.z + Math.cos(yaw) * distance * 0.68); camera.lookAt(focus.x, 0, focus.z);
+      renderer.render(scene, camera);
+      if (clock.elapsedTime - hudAt > 0.3) { hudAt = clock.elapsedTime; const target = config.stops.activity ?? config.stops[config.sellerTarget]; setNearHost(!!target && Math.hypot(target.x - p.x, target.y - p.y) < 2.1); }
+    }; tick();
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) m.dispose(); } }); renderer.dispose(); renderer.domElement.remove(); };
+  }, [config, room]);
+  useEffect(() => () => { if (actionRef.current) clearTimeout(actionRef.current.timer); }, []);
+  if (!config) return null;
+  const mission = activitiesAt(placeId)[0];
+  return <div className="absolute inset-0 z-20 bg-[#cbb799] text-white">
+    <div ref={mount} className="h-full w-full cursor-grab active:cursor-grabbing">{error}</div>
+    <div className="pointer-events-none absolute left-4 top-4 rounded-xl border border-white/15 bg-[#17221f]/90 px-4 py-3 shadow-xl backdrop-blur-md">
+      <p className="text-[10px] uppercase tracking-[.2em] text-[#efc590]">{room.title}</p>
+      <h2 className="text-lg font-semibold">{config.area}</h2>
+      <p className="text-xs text-white/65">{config.sellerName} · {room.fixtures.length} furnishings</p>
+    </div>
+    <button disabled={!!busy} onClick={onLeave} className="absolute right-4 top-4 rounded-xl bg-[#17221f]/90 px-4 py-3 text-xs font-semibold shadow-xl disabled:opacity-50">Return to street ↗</button>
+    <div className="absolute bottom-4 left-1/2 flex w-[min(94vw,620px)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#17221f]/90 p-3 text-xs shadow-xl backdrop-blur-md">
+      {THREE_D_SHOPS.has(placeId) && <button onClick={() => setShopOpen(true)} className="rounded-lg bg-[#e6b979] px-4 py-3 font-semibold text-[#18231d]">Browse {config.area}</button>}
+      {mission && <button disabled={!nearHost || !!busy} onClick={startMission} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{busy || mission.title}</button>}
+      {!nearHost && mission && <button onClick={goToHost} className="rounded-lg bg-white/12 px-4 py-3">Walk to host</button>}
+      <span className="text-white/55">WASD move · drag orbit · scroll zoom</span>
+    </div>
+    {shopOpen && <World3DShops placeId={placeId} onLeave={() => setShopOpen(false)} />}
+  </div>;
+}
