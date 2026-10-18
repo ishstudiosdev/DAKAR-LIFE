@@ -23,7 +23,7 @@ import { isMuted, onMuteChange, setAmbience, setMuted, unlockAudio } from "@/lib
 import type { Needs } from "@/lib/needs-decay";
 import { FIRST_DAY_STEPS, questActive } from "@/lib/first-day";
 import { rng, spawnResidents } from "@/lib/residents";
-import { BOULEVARDS, buildCity, cityPath, cityPlaces, CITY_H, CITY_W, DISTRICTS, districtAt, entrance, homePlace, isRoad, isWater, pedestrianWalkable, resolveNeighborhood, type Place, type Point, type RidePlan } from "@/lib/isometric-world";
+import { BOULEVARDS, buildCity, cityPath, cityPlaces, CITY_H, CITY_W, DISTRICTS, districtAt, entrance, homePlace, isRoad, isWater, pedestrianWalkable, resolveNeighborhood, type Place, type Point, type Prop, type RidePlan } from "@/lib/isometric-world";
 
 const X = (x: number) => x - CITY_W / 2;
 const Z = (y: number) => y - CITY_H / 2;
@@ -75,6 +75,51 @@ function addTree(scene: THREE.Scene, x: number, z: number, palm: boolean) {
   const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(palm ? 0.95 : 0.85, 1), new THREE.MeshStandardMaterial({ color: palm ? 0x48764d : 0x628050, roughness: 1 }));
   crown.scale.set(palm ? 1.1 : 1, palm ? 0.32 : 0.9, 1);
   crown.position.set(x, palm ? 2.35 : 1.8, z); crown.castShadow = true; scene.add(crown);
+}
+function addCityProp(scene: THREE.Scene, prop: Prop) {
+  const group = new THREE.Group();
+  group.position.set(X(prop.x + prop.w / 2), 0, Z(prop.y + prop.d / 2));
+  scene.add(group);
+  const cylinder = (top: number, bottom: number, height: number, y: number, color: THREE.ColorRepresentation, sides = 12) => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, height, sides), new THREE.MeshStandardMaterial({ color, roughness: 0.82 }));
+    mesh.position.y = y; mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
+    return mesh;
+  };
+  if (prop.kind === "stall") {
+    block(group, 0.85, 0.46, 0.65, 0, 0.32, 0, 0x936c43);
+    block(group, 1.1, 0.08, 0.9, 0, 1.23, 0, C(prop.color ?? "#bd784c"));
+    for (const x of [-0.43, 0.43]) block(group, 0.06, 0.78, 0.06, x, 0.82, 0, 0x755037);
+  } else if (prop.kind === "fountain") {
+    const radius = Math.min(prop.w, prop.d) * 0.38;
+    cylinder(radius, radius, 0.26, 0.13, 0x9b9f94, 20);
+    cylinder(radius * 0.82, radius * 0.82, 0.025, 0.275, 0x55a8af, 20);
+    cylinder(0.12, 0.2, 0.9, 0.73, 0xdfceb0);
+    cylinder(radius * 0.28, radius * 0.35, 0.12, 1.2, 0xd8c9ad);
+  } else if (prop.kind === "bench") {
+    block(group, 0.82, 0.12, 1.32, 0, 0.55, 0, 0x956848);
+    block(group, 0.14, 0.67, 1.32, -0.37, 0.9, 0, 0x956848);
+    for (const z of [-0.47, 0.47]) for (const x of [-0.28, 0.28]) block(group, 0.07, 0.48, 0.07, x, 0.24, z, 0x575b52);
+  } else if (prop.kind === "parasol") {
+    cylinder(0.035, 0.045, 1.7, 0.85, 0x8b6b4b, 8);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.67, 0.43, 8), new THREE.MeshStandardMaterial({ color: C(prop.color ?? "#e4ae70"), roughness: 0.9 }));
+    shade.position.y = 1.8; shade.castShadow = true; group.add(shade);
+  } else if (prop.kind === "tower") {
+    const height = Math.max(3.8, Math.min(7, (prop.h ?? 142) / 25));
+    block(group, prop.w * 0.42, height, prop.d * 0.42, 0, height / 2, 0, 0xd8c9a9);
+    block(group, prop.w * 0.53, 0.22, prop.d * 0.53, 0, height + 0.1, 0, 0xa7a18e);
+    for (const y of [1.4, 2.65, 3.9]) if (y < height - 0.4) for (const x of [-0.42, 0.42]) block(group, 0.28, 0.62, 0.06, x, y, prop.d * 0.21 + 0.04, 0x507d89, false);
+  } else if (prop.kind === "statue") {
+    block(group, prop.w * 0.7, 0.62, prop.d * 0.7, 0, 0.31, 0, 0xb6a58c);
+    cylinder(0.28, 0.34, 1.3, 1.27, 0x926f50, 8);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), new THREE.MeshStandardMaterial({ color: 0x926f50 }));
+    head.position.y = 2.13; head.castShadow = true; group.add(head);
+  } else if (prop.kind === "boat") {
+    block(group, 0.78, 0.24, Math.max(1.7, prop.d * 0.82), 0, 0.13, 0, C(prop.color ?? "#c97a55"));
+    block(group, 0.58, 0.07, prop.d * 0.62, 0, 0.29, 0, 0xe6d0a7);
+    cylinder(0.025, 0.035, 1.3, 0.96, 0x7b644a, 7);
+    const sail = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.88), new THREE.MeshStandardMaterial({ color: 0xf4e4c7, side: THREE.DoubleSide }));
+    sail.position.set(0.38, 1.23, 0); sail.rotation.y = Math.PI / 2; group.add(sail);
+  }
 }
 function addPerson(scene: THREE.Scene, player: { skinTone: string; outfitColor: string }) {
   const g = new THREE.Group(); scene.add(g);
@@ -271,11 +316,7 @@ export default function World3D() {
       for (const zone of d.zones) block(scene, zone.w, 0.018, zone.d, X(zone.x + zone.w / 2), -0.025, Z(zone.y + zone.d / 2), C(zone.colors[0]), false);
       for (const p of d.places) addBuilding(scene, p);
       for (const [x, y, palm] of d.trees) addTree(scene, X(x + 0.5), Z(y + 0.5), palm);
-      for (const prop of d.props) if (prop.kind === "stall") {
-        const px = X(prop.x + 0.5), pz = Z(prop.y + 0.5);
-        block(scene, 0.85, 0.46, 0.65, px, 0.32, pz, 0x936c43);
-        block(scene, 1.1, 0.08, 0.9, px, 1.23, pz, C(prop.color ?? "#bd784c"));
-      }
+      for (const prop of d.props) addCityProp(scene, prop);
     }
     for (const road of BOULEVARDS) block(scene, road.w, 0.028, road.d, X(road.x + road.w / 2), -0.02, Z(road.y + road.d / 2), 0x5b6669, false);
     addBuilding(scene, homePlace(homeHood));
