@@ -6,6 +6,8 @@ import * as THREE from "three";
 import { useGame } from "@/components/game-provider";
 import { DailyBonus } from "@/components/daily-bonus";
 import { CulturalEventsHud } from "@/components/cultural-events";
+import { CityActivityList } from "@/components/isometric/city-activity-list";
+import { NpcBusinessPanel } from "@/components/isometric/npc-business-panel";
 import { NeedsStatus } from "@/components/isometric/needs-status";
 import { QuestIntro, QuestSummary, QuestTracker } from "@/components/isometric/quest-tracker";
 import { TravelMenu, type Trip } from "@/components/isometric/travel-menu";
@@ -202,6 +204,8 @@ export default function World3D() {
   const [venueId, setVenueId] = useState<string | null>(null);
   const [homeOpen, setHomeOpen] = useState(() => questActive(game.player.firstDay) && game.player.firstDay.step === 0);
   const [phoneOpen, setPhoneOpen] = useState(false);
+  const [outdoorPlaceId, setOutdoorPlaceId] = useState<string | null>(null);
+  const [outdoorNow, setOutdoorNow] = useState(Date.now);
   const [luxuryOpen, setLuxuryOpen] = useState(false);
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [eventsOpen, setEventsOpen] = useState(false);
@@ -212,7 +216,7 @@ export default function World3D() {
   const [needsOpen, setNeedsOpen] = useState(false);
   const touchRef = useRef<MovementInput>({ x: 0, y: 0 });
   const recoveryRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || luxuryOpen || !!challengeId || eventsOpen || travelOpen || needsOpen || !!selectedPeer || !!active || !!recoveryRef.current || transitRef.current?.phase === "riding";
+  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || !!outdoorPlaceId || luxuryOpen || !!challengeId || eventsOpen || travelOpen || needsOpen || !!selectedPeer || !!active || !!recoveryRef.current || transitRef.current?.phase === "riding";
   if (shopOpenRef.current) touchRef.current = { x: 0, y: 0 };
   const activityRef = useRef<{ quote: CityActivityQuote; timeout: ReturnType<typeof setTimeout> } | null>(null);
   const routeRef = useRef<Point[]>([]);
@@ -230,6 +234,12 @@ export default function World3D() {
     return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); setAmbience(null); };
   }, []);
   useEffect(() => { setAmbience(homeOpen || !!venueId ? null : ambientHood); }, [ambientHood, homeOpen, venueId]);
+  useEffect(() => {
+    if (!outdoorPlaceId) return;
+    setOutdoorNow(Date.now());
+    const timer = setInterval(() => setOutdoorNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [outdoorPlaceId]);
   useEffect(() => {
     if (game.isDemo || !game.supabaseId || homeOpen || venueId) return;
     const id = game.supabaseId;
@@ -340,6 +350,7 @@ export default function World3D() {
       setHomeOpen(true); return;
     }
     if (venueForPlace(id)) { routeRef.current = []; setVenueId(id); return; }
+    if (places.find((place) => place.id === id)?.outdoor) { routeRef.current = []; setOutdoorPlaceId(id); return; }
     startMission(id);
   };
   const interactRef = useRef(interact); interactRef.current = interact;
@@ -549,7 +560,7 @@ export default function World3D() {
     {travelLabel && <div role="status" className="absolute left-1/2 top-5 -translate-x-1/2 rounded-xl bg-[#16201c]/90 px-4 py-3 text-sm font-semibold shadow-xl">{travelLabel}</div>}
     {(nearPlace || nearResident || active) && <div className="absolute bottom-36 left-1/2 w-[min(85vw,360px)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#16201c]/90 p-3 text-center text-xs shadow-xl backdrop-blur-md">
       {active ? <span>{active} · in progress</span> : <>
-        {nearPlace && <button className="w-full font-semibold text-[#f2c38e]" onClick={interact}>Press E · {nearPlace.id === "home" ? "Enter your home" : `${venueForPlace(nearPlace.id) ? "Enter" : "Activity at"} ${nearPlace.name}`}</button>}
+        {nearPlace && <button className="w-full font-semibold text-[#f2c38e]" onClick={interact}>Press E · {nearPlace.id === "home" ? "Enter your home" : `${venueForPlace(nearPlace.id) ? "Enter" : nearPlace.outdoor ? "Explore" : "Activity at"} ${nearPlace.name}`}</button>}
         {nearResident && <button className="mt-2 w-full rounded-lg bg-white/10 px-3 py-2 font-semibold text-white/80 hover:bg-white/20" onClick={greetResident}>Saluer {nearResident} · +8 social</button>}
         {nearPeer && <button className="mt-2 w-full rounded-lg bg-[#537a6a] px-3 py-2 font-semibold text-white hover:bg-[#66927e]" onClick={() => setSelectedPeer(nearPeer)}>Rencontrer {nearPeer.username} · ami, chat et vocal</button>}
         {nearPlace && THREE_D_SHOPS.has(nearPlace.id) && activitiesAt(nearPlace.id).length > 0 && <button className="mt-2 w-full rounded-lg bg-white/10 px-3 py-2 text-white/80 hover:bg-white/20" onClick={() => startMission(nearPlace.id)}>Do activity · {activitiesAt(nearPlace.id)[0].title}</button>}
@@ -561,6 +572,7 @@ export default function World3D() {
     {venueId && <World3DVenue placeId={venueId} onLeave={() => setVenueId(null)} onGoHome={() => { setVenueId(null); visit("home"); gameRef.current.notify("En route vers chez toi pour aménager."); }} onQuestEvent={emit} />}
     {homeOpen && <World3DHome onLeave={() => setHomeOpen(false)} onQuestEvent={emit} />}
     {phoneOpen && <World3DPhone onClose={() => setPhoneOpen(false)} />}
+    {outdoorPlaceId && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={`Explorer ${places.find((place) => place.id === outdoorPlaceId)?.name ?? "Dakar"}`} className="relative max-h-[90dvh] w-[min(94vw,540px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#243b35] p-5 text-white shadow-2xl"><button aria-label="Fermer le lieu" onClick={() => setOutdoorPlaceId(null)} className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-1 text-xl">×</button><h2 className="pr-9 text-xl font-semibold">{places.find((place) => place.id === outdoorPlaceId)?.name}</h2><NpcBusinessPanel placeId={outdoorPlaceId} onChallenge={(id) => { setOutdoorPlaceId(null); setChallengeId(id); }} onLuxury={() => { setOutdoorPlaceId(null); setLuxuryOpen(true); }} /><CityActivityList placeId={outdoorPlaceId} player={game.player} now={outdoorNow} busy={!!active} onStart={(activity) => { setOutdoorPlaceId(null); startMission(activity.placeId); }} /></section></div>}
     {luxuryOpen && <LuxuryHub onClose={() => setLuxuryOpen(false)} onChallenge={(id) => { setLuxuryOpen(false); setChallengeId(id); }} />}
     {challengeId && <ChallengeGame challengeId={challengeId} onClose={() => setChallengeId(null)} />}
     {selectedPeer && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={`Rencontre avec ${selectedPeer.username}`} className="relative max-h-[90dvh] w-[min(94vw,540px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#243b35] p-5 shadow-2xl"><button aria-label="Fermer la rencontre" onClick={() => setSelectedPeer(null)} className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-1 text-xl">×</button><PlayerSocialPanel peer={game.onlinePlayers.find((peer) => peer.id === selectedPeer.id) ?? selectedPeer} me={{ username: game.player.username, skinTone: game.player.skinTone }} myId={game.supabaseId} location={districtAt(positionRef.current).name} isDemo={game.isDemo} onGreet={() => { game.update((player) => ({ social: Math.min(100, player.social + 8) })); emit({ type: "greeted", name: selectedPeer.username }); game.notify(`Tu as salué ${selectedPeer.username}.`); }} /></section></div>}
