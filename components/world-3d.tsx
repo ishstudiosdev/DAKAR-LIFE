@@ -219,6 +219,7 @@ export default function World3D() {
   const touchRef = useRef<MovementInput>({ x: 0, y: 0 });
   const recoveryRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || !!outdoorPlaceId || luxuryOpen || !!challengeId || eventsOpen || travelOpen || needsOpen || !!selectedPeer || !!active || !!recoveryRef.current || transitRef.current?.phase === "riding";
+  const cityHiddenRef = useRef(false); cityHiddenRef.current = !!venueId || homeOpen;
   if (shopOpenRef.current) touchRef.current = { x: 0, y: 0 };
   const activityRef = useRef<{ quote: CityActivityQuote; timeout: ReturnType<typeof setTimeout> } | null>(null);
   const routeRef = useRef<Point[]>([]);
@@ -455,6 +456,7 @@ export default function World3D() {
     const tick = () => {
       frame = requestAnimationFrame(tick);
       const dt = world3DFrameSeconds(clock.getDelta());
+      if (cityHiddenRef.current || document.hidden) { keys.clear(); return; }
       syncWorld3DAvatar(character, gameRef.current.player);
       const pos = positionRef.current;
       const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
