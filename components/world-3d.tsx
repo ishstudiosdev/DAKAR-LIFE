@@ -19,6 +19,7 @@ import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
 import { sidewalkTiles } from "@/lib/world-3d-streets";
+import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
 import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
@@ -33,6 +34,7 @@ const Z = (y: number) => y - CITY_H / 2;
 const C = (hex: string, fallback = 0xc6ae87) => { try { return new THREE.Color(hex); } catch { return new THREE.Color(fallback); } };
 function block(parent: THREE.Object3D, w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.ColorRepresentation, cast = true) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.87 }));
+  mesh.userData.cityStaticBox = true;
   mesh.position.set(x, y, z); mesh.castShadow = cast; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 }
 function label(parent: THREE.Object3D, title: string, width: number, at: [number, number, number]) {
@@ -367,6 +369,9 @@ export default function World3D() {
       scene.add(sidewalk);
     }
     addBuilding(scene, homePlace(homeHood));
+    for (let x = 0; x < CITY_W; x++) for (let y = 0; y < CITY_H; y++) if (isWater(x, y) && (x === 0 || y === 0 || x === CITY_W - 1 || y === CITY_H - 1))
+      block(scene, 1, 0.03, 1, X(x + 0.5), -0.02, Z(y + 0.5), 0x5d9faf, false);
+    batchStaticCityBoxes(scene);
     for (const resident of residents) {
       const person = createWorld3DAvatar(resident.look); scene.add(person);
       person.position.set(X(resident.position.x + 0.5), 0, Z(resident.position.y + 0.5));
@@ -387,8 +392,6 @@ export default function World3D() {
       }
       for (const [id, actor] of peerActors) if (!visible.has(id)) { scene.remove(actor); actor.traverse((part) => { if (part instanceof THREE.Mesh) { part.geometry.dispose(); const mats = Array.isArray(part.material) ? part.material : [part.material]; for (const material of mats) material.dispose(); } }); peerActors.delete(id); }
     };
-    for (let x = 0; x < CITY_W; x++) for (let y = 0; y < CITY_H; y++) if (isWater(x, y) && (x === 0 || y === 0 || x === CITY_W - 1 || y === CITY_H - 1))
-      block(scene, 1, 0.03, 1, X(x + 0.5), -0.02, Z(y + 0.5), 0x5d9faf, false);
     const character = createWorld3DAvatar(gameRef.current.player); scene.add(character);
     let yaw = 0.6, pitch = 0.65, distance = 13, dragging = false, px = 0, py = 0;
     const keys = new Set<string>();
