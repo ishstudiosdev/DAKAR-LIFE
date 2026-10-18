@@ -48,25 +48,62 @@ function addBuilding(scene: THREE.Scene, place: Place) {
   const h = Math.max(1.35, Math.min(7.8, (place.h ?? 72) / 25));
   const body = C(place.color); body.lerp(new THREE.Color(0xcbb99c), 0.52);
   const w = place.w - 0.22, d = place.d - 0.22;
+  const style = place.architecture ?? "terrace";
+  const glass = style === "glass";
+  const civic = style === "civic";
+  const market = style === "market";
+  const terrace = style === "terrace";
+  block(g, w + 0.18, 0.12, d + 0.18, 0, 0.02, 0, 0xb9ac91, false);
   block(g, w, h, d, 0, h / 2, 0, body);
-  block(g, w + 0.25, 0.2, d + 0.24, 0, h + 0.1, 0, 0xe3d0aa);
-  block(g, w + 0.12, 0.09, d + 0.1, 0, h + 0.24, 0, 0xa88d68);
-  const glass = place.architecture === "glass";
-  const accent = glass ? 0x477682 : place.architecture === "civic" ? 0xb68c62 : 0x315e5a;
-  const floors = Math.max(1, Math.floor(h / 1.5));
-  const columns = Math.max(1, Math.floor(w / 1.2));
-  for (let floor = 1; floor < floors; floor++) for (let col = 0; col < columns; col++) {
-    const wx = -w / 2 + (col + 0.5) * w / columns;
-    const wy = floor * h / floors + 0.3;
-    block(g, Math.min(0.7, w / columns - 0.2), 0.62, 0.06, wx, wy, d / 2 + 0.05, accent, false);
-    block(g, Math.min(0.78, w / columns - 0.12), 0.08, 0.17, wx, wy - 0.35, d / 2 + 0.12, 0xe7d6b6, false);
+  const roofColor = glass ? 0x879994 : civic ? 0xd4bc96 : market ? 0xa76946 : 0xe3d0aa;
+  block(g, w + (style === "pavilion" ? 0.62 : 0.25), 0.18, d + (style === "pavilion" ? 0.62 : 0.24), 0, h + 0.09, 0, roofColor);
+  if (terrace || civic) {
+    for (const side of [-1, 1]) {
+      block(g, w + 0.28, 0.35, 0.12, 0, h + 0.3, side * d / 2, roofColor, false);
+      block(g, 0.12, 0.35, d + 0.28, side * w / 2, h + 0.3, 0, roofColor, false);
+    }
+  } else if (glass) {
+    block(g, w * 0.3, 0.35, d * 0.28, w * 0.18, h + 0.36, -d * 0.16, 0x738a88);
   }
-  block(g, Math.min(1.1, w * 0.34), 1.45, 0.08, 0, 0.76, d / 2 + 0.06, 0x273d3c);
-  block(g, w * 0.8, 0.12, 0.75, 0, 1.66, d / 2 + 0.34, place.architecture === "market" ? 0xa54d33 : 0x466f64);
+  const accent = glass ? 0x416e79 : civic ? 0x9b7855 : 0x315e5a;
+  const floors = Math.max(1, Math.floor(h / (glass ? 1.35 : 1.5)));
+  const columns = Math.max(1, Math.floor(w / (glass ? 1.05 : 1.2)));
+  for (let floor = 1; floor < floors; floor++) {
+    const wy = floor * h / floors + 0.25;
+    if (glass) block(g, w * 0.9, 0.055, 0.1, 0, wy - 0.53, d / 2 + 0.075, 0xc4c6b3, false);
+    for (let col = 0; col < columns; col++) {
+      const wx = -w / 2 + (col + 0.5) * w / columns;
+      const windowWidth = Math.max(0.24, Math.min(glass ? 0.83 : 0.68, w / columns - 0.18));
+      block(g, windowWidth, glass ? 0.86 : 0.62, 0.06, wx, wy, d / 2 + 0.05, accent, false);
+      if (!glass) block(g, windowWidth + 0.08, 0.07, 0.17, wx, wy - 0.35, d / 2 + 0.12, 0xe7d6b6, false);
+    }
+    if (terrace && floor > 1) {
+      block(g, w * 0.74, 0.07, 0.54, 0, wy - 0.63, d / 2 + 0.28, 0xc4a47d, false);
+      block(g, w * 0.74, 0.14, 0.04, 0, wy - 0.28, d / 2 + 0.54, 0x786e5e, false);
+    }
+  }
+  const sideRows = Math.max(1, Math.floor(d / 1.6));
+  for (let floor = 1; floor < floors; floor++) for (let row = 0; row < sideRows; row++) {
+    block(g, 0.06, glass ? 0.83 : 0.55, Math.min(0.65, d / sideRows - 0.2), w / 2 + 0.045, floor * h / floors + 0.25, -d / 2 + (row + 0.5) * d / sideRows, accent, false);
+  }
+  block(g, Math.min(1.35, w * 0.34), 1.45, 0.08, 0, 0.76, d / 2 + 0.06, glass ? 0x496f77 : 0x273d3c);
+  if (market) {
+    for (let i = 0; i < Math.min(7, Math.floor(w)); i++) {
+      const stripeW = w * 0.82 / Math.min(7, Math.floor(w));
+      block(g, stripeW, 0.08, 0.82, -w * 0.41 + stripeW * (i + 0.5), 1.72, d / 2 + 0.4, i % 2 ? 0xf0d5ac : 0x9c503c, false);
+    }
+  } else {
+    block(g, w * 0.8, 0.12, style === "pavilion" ? 1.0 : 0.75, 0, 1.66, d / 2 + 0.34, civic ? 0xd4bc96 : glass ? 0x779a9c : 0x466f64);
+  }
   const signY = Math.min(h - 0.45, 1.96);
   label(g, place.name, Math.min(w * 0.82, 4.6), [0, signY, d / 2 + 0.11]);
-  if (place.architecture === "civic") {
-    for (let i = -2; i <= 2; i++) block(g, 0.18, 1.62, 0.16, i * 0.95, 0.84, d / 2 + 0.25, 0xe5ceb0);
+  if (civic) {
+    const count = Math.max(3, Math.min(7, Math.floor(w / 1.2)));
+    for (let i = 0; i < count; i++) block(g, 0.19, 1.68, 0.18, -w * 0.4 + i * w * 0.8 / (count - 1), 0.9, d / 2 + 0.35, 0xe5ceb0);
+    block(g, w * 0.9, 0.2, 0.9, 0, 1.79, d / 2 + 0.36, 0xd9bd91);
+  } else if (style === "arena") {
+    block(g, w * 0.7, 0.32, 0.9, 0, 0.16, d / 2 + 0.42, 0xba9b73);
+    block(g, w * 0.48, 0.22, 0.7, 0, 0.4, d / 2 + 0.55, 0xd6bd92);
   }
 }
 function addTree(scene: THREE.Scene, x: number, z: number, palm: boolean) {
