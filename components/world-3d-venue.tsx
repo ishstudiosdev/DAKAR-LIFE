@@ -21,7 +21,10 @@ import { LuxuryHub } from "@/components/isometric/luxury-hub";
 import { heartbeat } from "@/lib/multiplayer";
 import type { OnlinePlayer } from "@/lib/multiplayer";
 import { PlayerSocialPanel } from "@/components/isometric/player-social-panel";
+import dynamic from "next/dynamic";
 import type { QuestEvent } from "@/lib/first-day";
+
+const VoiceRoom = dynamic(() => import("@/components/voice-room").then((module) => module.VoiceRoom), { ssr: false });
 
 const fixtureColor: Record<string, number> = {
   counter: 0x9b7350, table: 0xa77b55, shelf: 0x846d56, plant: 0x668a5e,
@@ -65,6 +68,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [nearPeerId, setNearPeerId] = useState<string | null>(null);
   const [selectedPeer, setSelectedPeer] = useState<OnlinePlayer | null>(null);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [busy, setBusy] = useState("");
   const shopOpenRef = useRef(false); shopOpenRef.current = shopOpen || businessOpen || luxuryOpen || !!challengeId || !!selectedPeer || !!busy;
   const [nearHost, setNearHost] = useState(false);
@@ -220,6 +224,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
   const mission = activitiesAt(placeId)[0];
   const nearPeer = game.onlinePlayers.find((peer) => peer.id === nearPeerId && peer.space_name === config.space);
   const shift = quoteShift(game.player, getJobSalary(game.player.job), luxuryBonuses(game.player.luxury));
+  const voiceLocation = placeId === "car" ? "Garage Mamadou" : placeId === "salon" ? "Salon Marième" : placeId === "cafe" ? "Café Teranga" : DISTRICTS.find((district) => district.places.some((item) => item.id === placeId))?.name ?? config.area;
   return <div className="absolute inset-0 z-20 bg-[#cbb799] text-white">
     <div ref={mount} className="h-full w-full cursor-grab active:cursor-grabbing">{error}</div>
     <World3DControls input={touchRef} disabled={shopOpenRef.current || !!busy} />
@@ -229,6 +234,8 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
       <p className="text-xs text-white/65">{config.sellerName} · {room.fixtures.length} furnishings</p>
     </div>
     <button disabled={!!busy} onClick={onLeave} className="absolute right-4 top-4 rounded-xl bg-[#17221f]/90 px-4 py-3 text-xs font-semibold shadow-xl disabled:opacity-50">Return to street ↗</button>
+    <button aria-expanded={voiceOpen} onClick={() => setVoiceOpen((open) => !open)} className="absolute right-4 top-16 rounded-xl border border-white/15 bg-[#17221f]/90 px-4 py-3 text-xs font-semibold shadow-xl">🎙 Vocal</button>
+    {voiceOpen && <div className="absolute right-4 top-32 z-10 w-[min(92vw,340px)] rounded-xl border border-white/15 bg-[#17221f]/95 p-3 shadow-xl"><div className="mb-2 flex items-center justify-between text-xs font-semibold"><span>Vocal · {voiceLocation}</span><button onClick={() => setVoiceOpen(false)} aria-label="Fermer le vocal" className="rounded-lg bg-white/10 px-2 py-1">×</button></div><VoiceRoom location={voiceLocation} peopleHere={game.onlinePlayers.filter((peer) => peer.id !== game.supabaseId && peer.space_name === config.space).length + 1} /></div>}
     <div className="absolute bottom-4 left-1/2 flex w-[min(94vw,620px)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#17221f]/90 p-3 text-xs shadow-xl backdrop-blur-md">
       {THREE_D_SHOPS.has(placeId) && <button disabled={!!busy} onClick={() => setShopOpen(true)} className="rounded-lg bg-[#e6b979] px-4 py-3 font-semibold text-[#18231d] disabled:opacity-45">Browse {config.area}</button>}
       {mission && <button disabled={!nearHost || !!busy} onClick={startMission} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{busy || mission.title}</button>}

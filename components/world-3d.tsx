@@ -39,6 +39,7 @@ const X = (x: number) => x - CITY_W / 2;
 const Z = (y: number) => y - CITY_H / 2;
 const LuxuryHub = dynamic(() => import("@/components/isometric/luxury-hub").then((module) => module.LuxuryHub), { ssr: false });
 const ChallengeGame = dynamic(() => import("@/components/isometric/challenge-game").then((module) => module.ChallengeGame), { ssr: false });
+const VoiceRoom = dynamic(() => import("@/components/voice-room").then((module) => module.VoiceRoom), { ssr: false });
 const C = (hex: string, fallback = 0xc6ae87) => { try { return new THREE.Color(hex); } catch { return new THREE.Color(fallback); } };
 function block(parent: THREE.Object3D, w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.ColorRepresentation, cast = true) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.87 }));
@@ -204,6 +205,7 @@ export default function World3D() {
   const [venueId, setVenueId] = useState<string | null>(null);
   const [homeOpen, setHomeOpen] = useState(() => questActive(game.player.firstDay) && game.player.firstDay.step === 0);
   const [phoneOpen, setPhoneOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [outdoorPlaceId, setOutdoorPlaceId] = useState<string | null>(null);
   const [outdoorNow, setOutdoorNow] = useState(Date.now);
   const [luxuryOpen, setLuxuryOpen] = useState(false);
@@ -544,7 +546,8 @@ export default function World3D() {
   return <>
     <div ref={rootRef} className="h-full w-full cursor-grab active:cursor-grabbing">{error && <div className="grid h-full place-items-center text-black">{error}</div>}</div>
     <World3DControls input={touchRef} disabled={shopOpenRef.current} />
-    <div className="absolute right-4 top-[264px] flex max-w-[calc(100vw-2rem)] flex-wrap justify-end gap-2 sm:right-6 sm:top-32"><button aria-label={soundOff ? "Activer le son" : "Couper le son"} aria-pressed={soundOff} onClick={() => setMuted(!soundOff)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">{soundOff ? "🔇" : "🔊"}</button><button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl">▣ Mango phone</button><button onClick={() => setLuxuryOpen(true)} className="rounded-xl border border-[#dfc577]/40 bg-[#1b403a]/95 px-3 py-3 text-xs font-semibold text-[#efd184] shadow-xl">✦ La belle vie</button><CulturalEventsHud onOpenChange={setEventsOpen} /></div>
+    <div className="absolute right-4 top-[264px] flex max-w-[calc(100vw-2rem)] flex-wrap justify-end gap-2 sm:right-6 sm:top-32"><button aria-label={soundOff ? "Activer le son" : "Couper le son"} aria-pressed={soundOff} onClick={() => setMuted(!soundOff)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">{soundOff ? "🔇" : "🔊"}</button><button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl">▣ Mango phone</button><button aria-expanded={voiceOpen} onClick={() => setVoiceOpen((open) => !open)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">🎙 Vocal</button><button onClick={() => setLuxuryOpen(true)} className="rounded-xl border border-[#dfc577]/40 bg-[#1b403a]/95 px-3 py-3 text-xs font-semibold text-[#efd184] shadow-xl">✦ La belle vie</button><CulturalEventsHud onOpenChange={setEventsOpen} /></div>
+    {voiceOpen && !venueId && !homeOpen && <div className="absolute right-4 top-[330px] z-10 w-[min(92vw,340px)] rounded-xl border border-white/15 bg-[#16201c]/95 p-3 text-white shadow-xl sm:right-6 sm:top-48"><div className="mb-2 flex items-center justify-between text-xs font-semibold"><span>Vocal de proximité · {districtName || "Dakar"}</span><button onClick={() => setVoiceOpen(false)} aria-label="Fermer le vocal" className="rounded-lg bg-white/10 px-2 py-1">×</button></div><VoiceRoom key={districtName} location={districtName || districtAt(positionRef.current).name} peopleHere={game.onlinePlayers.filter((peer) => peer.id !== game.supabaseId && peer.space_name === "dakar-city-v1").length + 1} /></div>}
     <aside className="absolute left-4 top-32 max-h-[40vh] w-[min(88vw,320px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/85 p-3 text-xs shadow-xl backdrop-blur-md sm:left-6">
       <div className="mb-2 font-semibold text-[#efc291]">{districtName || "Dakar"} · {places.length} places</div>
       <div className="flex gap-2">
