@@ -1,4 +1,4 @@
-import { CHALLENGES, challengeDuration, scoreChallenge, type Difficulty, type GameInput } from './cultural-challenges';
+import { CHALLENGES, challengeDuration, challengeRewards, scoreChallenge, type Difficulty, type GameInput } from './cultural-challenges';
 import { LUXURY, luxuryItem, luxuryBonuses, type LuxuryLoadout } from './luxury';
 import { npcBusiness, npcReaction } from './npc-business';
 import type { Needs } from './needs-decay';
@@ -130,12 +130,11 @@ export function applyProgression(state: Progression, command: ProgressionCommand
         if (now - run.started > 180000)
             throw Error('Manche expirée.');
         const game = CHALLENGES.find(c => c.id === run.challengeId)!, score = scoreChallenge(game.kind, run.seed, run.difficulty, command.inputs ?? []);
-        const quality = score.score / 1000, difficulty = run.difficulty, reaction = npcReaction(run.needs), bonus = run.bonuses;
-        const credits = score.score < 200 ? 0 : Math.floor((1 + quality * 3) * difficulty);
-        const mastery = score.score >= 500 ? Math.round(quality * difficulty * 5) : 0;
-        const money = Math.round((180 + quality * 550) * difficulty * reaction.payMultiplier * bonus.pay);
-        const xp = Math.round((8 + quality * 24) * difficulty * bonus.xp * (Math.min(run.needs.fun, run.needs.social) < 20 ? .7 : 1));
-        const status = Math.round((2 + quality * 6) * difficulty * bonus.status);
+        const difficulty = run.difficulty, reaction = npcReaction(run.needs), bonus = run.bonuses;
+        const base = challengeRewards(game,difficulty,score.score), {credits,mastery}=base;
+        const money = Math.round(base.money * reaction.payMultiplier * bonus.pay);
+        const xp = Math.round(base.xp * bonus.xp * (Math.min(run.needs.fun, run.needs.social) < 20 ? .7 : 1));
+        const status = Math.round(base.status * bonus.status);
         const result: RunResult = { runId: run.id, challengeId: run.challengeId, difficulty, score: score.score, accuracy: score.accuracy, combo: score.bestCombo, credits, mastery, money, xp, status, at: now };
         state.credits += credits;
         state.mastery += mastery;
