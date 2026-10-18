@@ -23,6 +23,8 @@ import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
 import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
+import { fuelUsed, ownedVehicles, ownsVehicle } from "@/lib/garage";
+import { validRoadRide } from "@/lib/vehicle-motion";
 import { isMuted, onMuteChange, setAmbience, setMuted, unlockAudio } from "@/lib/sound";
 import type { Needs } from "@/lib/needs-decay";
 import { FIRST_DAY_STEPS, questActive } from "@/lib/first-day";
@@ -241,7 +243,23 @@ export default function World3D() {
   };
   const startRide = (plan: RidePlan, trip: Trip) => {
     if (transitRef.current || activityRef.current || recoveryRef.current) return;
-    if (plan.fare && !gameRef.current.spend(plan.fare)) return;
+    if (!validRoadRide(map, plan)) { gameRef.current.notify("Aucune route sûre pour ce trajet."); return; }
+    const current = gameRef.current;
+    if (plan.kind === "car") {
+      const car = ownedVehicles(current.player.inventory).find((item) => item.id === current.player.activeVehicle)
+        ?? ownedVehicles(current.player.inventory)[0];
+      if (!car) { current.notify("Tu ne possèdes pas encore de voiture."); return; }
+      const fuel = current.player.vehicleFuel?.[car.id] ?? 100;
+      const condition = current.player.vehicleCondition?.[car.id] ?? car.condition;
+      const used = fuelUsed(plan.route.length, car);
+      if (condition <= 0 || fuel < used) { current.notify("Voiture indisponible. Passe au Garage Mamadou."); return; }
+      current.update((player) => ({
+        activeVehicle: car.id,
+        vehicleFuel: { ...player.vehicleFuel, [car.id]: Math.max(0, fuel - used) },
+        vehicleCondition: { ...player.vehicleCondition, [car.id]: Math.max(1, condition - Math.max(1, Math.ceil(plan.route.length / 35))) },
+      }));
+    }
+    if (plan.fare && !current.spend(plan.fare)) return;
     routeRef.current = [...plan.walk];
     transitRef.current = { plan, phase: "pickup", timer: null };
     setSelectedId(trip.place?.id ?? selectedId);
@@ -484,6 +502,8 @@ export default function World3D() {
   useEffect(() => () => { if (activityRef.current) clearTimeout(activityRef.current.timeout); if (recoveryRef.current) clearInterval(recoveryRef.current); if (transitRef.current?.timer) clearTimeout(transitRef.current.timer); }, []);
   const nearPlace = places.find((p) => p.id === nearId);
   const nearPeer = game.onlinePlayers.find((peer) => peer.id === nearPeerId && peer.space_name === "dakar-city-v1");
+  const ownedCars = ownedVehicles(game.player.inventory);
+  const activeCar = ownedCars.find((car) => car.id === game.player.activeVehicle) ?? ownedCars[0];
   const day = game.player.firstDay;
   const questOn = questActive(day);
   const step = questOn ? FIRST_DAY_STEPS[day.step]?.id : undefined;
@@ -529,7 +549,7 @@ export default function World3D() {
     </div>}
     {!venueId && !homeOpen && !travelOpen && <NeedsStatus needs={game.player} balance={game.player.balance} inside={false} busy={!!active || phoneOpen || !!travelLabel} open={needsOpen} onToggle={() => setNeedsOpen((open) => !open)} onRecover={recoverNeed} />}
     <DailyBonus />
-    {travelOpen && <div className="absolute inset-0 z-20 grid place-items-center bg-[#101a16]/65 p-3 text-white backdrop-blur-sm"><section role="dialog" aria-label="Se déplacer" aria-modal="true" className="relative max-h-[90dvh] w-[min(94vw,520px)] overflow-y-auto rounded-2xl bg-[#303e33] p-5 shadow-2xl"><button onClick={() => setTravelOpen(false)} className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-2" aria-label="Fermer le transport">×</button><TravelMenu city={map} origin={{ x: Math.round(positionRef.current.x), y: Math.round(positionRef.current.y) }} homeHood={homeHood} here={districtAt(positionRef.current).id} ownsCar={false} fuel={0} condition={0} balance={game.player.balance} busy={!!active || !!transitRef.current} walkingMultiplier={needsWalkMultiplier(game.player)} onWalk={(trip) => { const route = cityPath(map, { x: Math.round(positionRef.current.x), y: Math.round(positionRef.current.y) }, trip.target); if (!route.length && Math.hypot(positionRef.current.x - trip.target.x, positionRef.current.y - trip.target.y) > 1) { game.notify("Aucun chemin à pied vers cette destination."); return; } routeRef.current = route; if (trip.place) setSelectedId(trip.place.id); setTravelOpen(false); }} onRide={startRide} /></section></div>}
+    {travelOpen && <div className="absolute inset-0 z-20 grid place-items-center bg-[#101a16]/65 p-3 text-white backdrop-blur-sm"><section role="dialog" aria-label="Se déplacer" aria-modal="true" className="relative max-h-[90dvh] w-[min(94vw,520px)] overflow-y-auto rounded-2xl bg-[#303e33] p-5 shadow-2xl"><button onClick={() => setTravelOpen(false)} className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-2" aria-label="Fermer le transport">×</button><TravelMenu city={map} origin={{ x: Math.round(positionRef.current.x), y: Math.round(positionRef.current.y) }} homeHood={homeHood} here={districtAt(positionRef.current).id} ownsCar={ownsVehicle(game.player.inventory)} activeCar={activeCar} fuel={activeCar ? game.player.vehicleFuel?.[activeCar.id] ?? 100 : 0} condition={activeCar ? game.player.vehicleCondition?.[activeCar.id] ?? activeCar.condition : 0} balance={game.player.balance} busy={!!active || !!transitRef.current} walkingMultiplier={needsWalkMultiplier(game.player)} onWalk={(trip) => { const route = cityPath(map, { x: Math.round(positionRef.current.x), y: Math.round(positionRef.current.y) }, trip.target); if (!route.length && Math.hypot(positionRef.current.x - trip.target.x, positionRef.current.y - trip.target.y) > 1) { game.notify("Aucun chemin à pied vers cette destination."); return; } routeRef.current = route; if (trip.place) setSelectedId(trip.place.id); setTravelOpen(false); }} onRide={startRide} /></section></div>}
     {venueId && <World3DVenue placeId={venueId} onLeave={() => setVenueId(null)} onQuestEvent={emit} />}
     {homeOpen && <World3DHome onLeave={() => setHomeOpen(false)} onQuestEvent={emit} />}
     {phoneOpen && <World3DPhone onClose={() => setPhoneOpen(false)} />}
