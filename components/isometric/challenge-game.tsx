@@ -5,12 +5,13 @@ import { useProgression } from '../progression-provider';
 import { useGame, money } from '../game-provider';
 import { coin } from '@/lib/sound';
 import { useGameDialog } from '../use-game-dialog';
+import { recordActivity } from '@/lib/dakar-journey';
 const padColors = ['#ed946d', '#72d5c2', '#c9a0e9', '#efcc69'];
 export function ChallengeGame({ challengeId, onClose }: {
     challengeId: string;
     onClose: () => void;
 }) {
-    const progression = useProgression(), { player } = useGame(), challenge = CHALLENGES.find(c => c.id === challengeId)!;
+    const progression = useProgression(), { player, update } = useGame(), challenge = CHALLENGES.find(c => c.id === challengeId)!;
     const dialog = useGameDialog(() => { void leave(); });
     const [difficulty, setDifficulty] = useState<Difficulty>(1), [elapsed, setElapsed] = useState(0), [playing, setPlaying] = useState(false), [ended, setEnded] = useState(false), [feedback, setFeedback] = useState(''), [pressed, setPressed] = useState(-1);
     const start = useRef(0), hits = useRef<GameInput[]>([]), finished = useRef(false), runRef = useRef(progression.account?.run);
@@ -23,6 +24,7 @@ export function ChallengeGame({ challengeId, onClose }: {
     const complete = async () => { if (finished.current || !runRef.current)
         return; finished.current = true; setPlaying(false); setFeedback('Le jury calcule ton résultat…'); const result = await progression.act({ action: 'finish', runId: runRef.current.id, inputs: hits.current }); if (result) {
         setEnded(true);
+        if(result.lastResult&&result.lastResult.score>0)update(current=>recordActivity(current,challengeId,`challenge:${result.lastResult!.runId}`,Date.now()));
         setFeedback('');
         coin();
     }

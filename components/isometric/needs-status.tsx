@@ -1,5 +1,6 @@
 "use client";
 import { BatteryMedium, Drop, ForkKnife, Smiley, UsersThree, X } from '@phosphor-icons/react';
+import { GameplayHelp } from "./gameplay-help";
 import type { Needs } from '@/lib/needs-decay';
 import { eligibleForMealAid, NEED_LABELS, needConsequence, needsCondition } from '@/lib/needs-effects';
 
@@ -35,9 +36,10 @@ export function NeedsStatus({needs,balance,inside,busy,open,onToggle,onRecover}:
       <p className="pt-2 text-xs leading-relaxed text-[#e3dcc7]">Un shift consomme 12 énergie, 8 faim, 4 humeur, 3 hygiène et 2 social. Si tu manques d’argent et que ta faim est sous 20, un repas solidaire est disponible chez toi. Les besoins ne baissent pas dans un onglet masqué.</p>
     </section>}
     <footer className="absolute inset-x-3 bottom-3 z-40 rounded-2xl bg-[#3f4538]/95 p-3 text-[#fff8e7] shadow-xl sm:left-1/2 sm:w-[560px] sm:-translate-x-1/2">
+      <div className="flex items-center gap-1"><GameplayHelp topic="needs"/>
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls="needs-details" className="focus-ring mb-1 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-1 text-left hover:bg-white/5">
         <span role="status" className="text-xs font-bold">{condition.title}</span><span className="text-right text-[11px] text-[#e3dcc7]">{condition.canWork?`${Math.round(condition.payMultiplier*100)} % salaire · ${Math.round(condition.xpMultiplier*100)} % XP`:'Travail suspendu'} · Détails</span>
-      </button>
+      </button></div>
       <div className="grid grid-cols-5 gap-3">{meters.map(({key,Icon,color})=><button type="button" key={key} onClick={onToggle} aria-label={`${NEED_LABELS[key]} : ${Math.round(needs[key])} sur 100. ${needConsequence(key,needs[key])}`} className="focus-ring min-h-11 rounded-lg text-left hover:bg-white/5">
         <span className="mb-2 flex items-center justify-between"><Icon size={18} style={{color}}/><span className="text-[10px] tabular-nums text-[#e3dcc7]">{Math.round(needs[key])}</span></span>
         <span className="block h-1.5 overflow-hidden rounded-full bg-black/20"><span style={{width:`${needs[key]}%`,background:needs[key]<20?'#ec6d61':color}} className="block h-full rounded-full"/></span>

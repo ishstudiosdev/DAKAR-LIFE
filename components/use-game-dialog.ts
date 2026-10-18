@@ -10,7 +10,7 @@ export function useGameDialog(close: () => void) {
     const keys = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); latest.current(); }
       if (event.key !== 'Tab') return;
-      const controls = [...(root.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],select,input,[tabindex="0"]') ?? [])].filter(el => el.getClientRects().length);
+      const controls = [...(root.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],select:not(:disabled),input:not(:disabled),textarea:not(:disabled),[tabindex="0"]') ?? [])].filter(el => el.getClientRects().length);
       const first = controls[0], last = controls.at(-1);
       if (!first) return;
       if (event.shiftKey && (document.activeElement === first || !root.current?.contains(document.activeElement))) { event.preventDefault(); last?.focus(); }

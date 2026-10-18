@@ -17,7 +17,9 @@ import { beginClothingPurchase, finishClothingPurchase, refundClothingPurchase }
 import { VEHICLES } from "@/lib/garage";
 import { migrateGarage } from "@/lib/vehicle-migration";
 import { beginVehiclePurchase, finishVehiclePurchase, refundVehiclePurchase } from "@/lib/vehicle-purchase";
+import { actJourney, type Journey, type JourneyCommand } from '@/lib/dakar-journey';
 export type Player = {
+  journey?: Journey;
   luxury?: import('@/lib/luxury').LuxuryLoadout;
   progressionApplied?: {version:number;careAt?:number;totals:{money:number;xp:number;status:number};needs:import('@/lib/needs-decay').Needs;equipped:import('@/lib/luxury').LuxuryLoadout};
   pendingVehicle?: {id:string;cost:number};
@@ -122,6 +124,7 @@ const initial: Player = {
   loginStreak: 0,
 };
 type Ctx = {
+  journeyAction: (command: JourneyCommand) => {ok:boolean;message:string};
   purchaseLimitedVehicle: (id:string) => Promise<boolean>;
   purchaseLimitedClothing: (id: string) => Promise<boolean>;
   clothingBusy: boolean;
@@ -304,6 +307,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             sympathyBonus: next.sympathyBonus,
           }),
         );
+      playerRef.current = next;
       return next;
     });
   const notify = (s: string) => {
@@ -388,6 +392,18 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       player,
       hydrated,
       update,
+      journeyAction: (command: JourneyCommand) => {
+        try {
+          const result = actJourney(playerRef.current, command, Date.now());
+          playerRef.current = result.player;
+          setPlayer(result.player);
+          notify(result.message);
+          return {ok:true,message:result.message};
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Action indisponible.';
+          return {ok:false,message};
+        }
+      },
       toast,
       notify,
       supabaseId,

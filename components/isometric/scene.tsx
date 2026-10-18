@@ -78,6 +78,7 @@ import { homeTheme,mansionTheme, type WindowView } from "@/lib/home-theme";
 import { currentHour, dayPhase, lighting, worldTint } from "@/lib/daytime";
 import { socialApproachPoints, sociallyClose } from "@/lib/player-social";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
+import { CAREERS, PROJECTS } from '@/lib/dakar-journey';
 
 /** Darkens a #rrggbb colour for the shaded side of a box. */
 function shade(hex: string, f: number) {
@@ -90,6 +91,9 @@ export type QuestTarget =
   /** The nearest resident not yet greeted. */
   | { space: "city"; resident: true; exclude: string[] };
 type Props = {
+  /** A second, temporary renderer must not clear the main world's shared pools. */
+  secondary?: boolean;
+  homeOwner?: string;
   paused?: boolean;
   homeFloor?:number;
   layout: FurniturePlacement[];
@@ -607,6 +611,8 @@ export default function IsometricScene(props: Props) {
           occluder: (view) => { buildings.push(view); },
           vehicleColors: current.current.player.vehicleColors,
         });
+        const completedProject=PROJECTS.find(p=>p.place===venue(current.current.shopKind).placeId&&current.current.player.journey?.completed.includes(p.id));
+        if(completedProject)label(ground,completedProject.scene,0,-180,15,'#28533f');
       } else if (interior) {
         const platform = new Graphics();
         ground.addChildAt(platform, 0);
@@ -930,6 +936,15 @@ export default function IsometricScene(props: Props) {
             }
           }
         }
+        const journey=current.current.player.journey;
+        if(journey?.hostedDay===new Date().toISOString().slice(0,10)) {
+          const guests=CAREERS.filter(c=>(journey.trust[c.id]??0)>=10).slice(0,3);
+          guests.forEach((guest,i)=>{
+            const spot={x:4+i,y:5},look=lookFor(guest.mentor);
+            const rig=person(spot,look,guest.mentor,false);
+            sellers.push({id:`guest:${guest.id}`,rig,p:spot,look,name:guest.mentor});
+          });
+        }
         const roomTop = [
           { x: 0, y: 0 },
           { x: 10, y: 0 },
@@ -940,7 +955,7 @@ export default function IsometricScene(props: Props) {
           .sort((a, b) => a.y - b.y)[0];
         label(
           ground,
-          `CHEZ TOI · ${current.current.player.luxury?.mansion?(current.current.player.luxury.mansion==='mansion-almadies'?'PALAIS DES ALMADIES':'VILLA CORNICHE'):current.current.player.home.toUpperCase()}`,
+          `CHEZ ${current.current.homeOwner?.toUpperCase()??'TOI'} · ${current.current.player.luxury?.mansion?(current.current.player.luxury.mansion==='mansion-almadies'?'PALAIS DES ALMADIES':'VILLA CORNICHE'):current.current.player.home.toUpperCase()}`,
           roomTop.x,
           roomTop.y - 115,
           16,
@@ -1230,10 +1245,26 @@ export default function IsometricScene(props: Props) {
           buildings.push(c);
           if(place.outdoor)beachSite(c,place,angle,{box});
           else building(c, place, h,mansion?(mansion==='mansion-almadies'?'#dfb455':'#43b9b3'):place.color,place.architecture);
+          const journey=current.current.player.journey;
+          const finishedProject=PROJECTS.find(project=>project.place===place.id&&journey?.completed.includes(project.id));
+          if(finishedProject){
+            // Retained additions sit on the existing lot and do not obstruct paths.
+            const top=h+6;
+            if(finishedProject.id==='cour')for(let i=0;i<3;i++){
+              box(c,place.x+.5+i,place.y+.5,.65,.65,top+12,['#8bc57b','#43815c','#5fa46b'],top);
+            }
+            else if(finishedProject.id==='quai')for(let i=0;i<3;i++){
+              box(c,place.x+.5+i,place.y+.5,.7,.7,top+9,['#e6be61','#9e713e','#c58e48'],top);
+            }
+            else box(c,place.x+.4,place.y+.4,place.w-.8,.6,top+12,['#edc96e','#b36245','#d48359'],top);
+          }
           solidOutlines.set(c,place.id==='beach-sport'?[]:solidOutline(place,place.outdoor?60:h,angle));
           c.cacheAsTexture({ resolution: 1, antialias: true });
           const sign=new Container();sign.position.set(p.x,p.y-h-22);sign.zIndex=c.zIndex+.5;objects.addChild(sign);
           cityShopSign(sign,place.name,0,0,place.color);
+          const ownedCareer=CAREERS.find(career=>career.place===place.id&&journey?.businesses[career.id]);
+          if(ownedCareer)label(sign,`${current.current.player.username} · ${ownedCareer.business}`,0,25,10,'#244b35');
+          if(finishedProject)label(sign,finishedProject.scene,0,ownedCareer?40:25,10,'#244b35');
           const icon=new Graphics(),symbol=businessIdentity(place.id);
           if(symbol)drawBusinessSymbol(icon,symbol,place.color);
           if(icon.context.instructions.length){icon.scale.set(.45);icon.position.set(0,-32);sign.addChild(icon);}
@@ -1341,7 +1372,9 @@ export default function IsometricScene(props: Props) {
       occluders=buildings.map(view=>{const b=view.getLocalBounds();return{view,minX:b.minX+view.x,maxX:b.maxX+view.x,minY:b.minY+view.y,maxY:b.maxY+view.y,outline:solidOutlines.get(view)};});
     }
     function updateSilhouette(rig:CharacterRig) {
-      if(!rig.visible)return;
+      // See-through silhouettes belong to outdoor building occlusion only.
+      // Interior walls and fixtures must not paint an outline over room NPCs.
+      if(interior||!rig.visible)return;
       const scale=interior?1:CITY_CHARACTER_SCALE;
       const hidden=occluders.some(o=>o.view.visible&&o.view.zIndex>rig.zIndex&&rig.x>o.minX-14*scale&&rig.x<o.maxX+14*scale&&rig.y>o.minY&&rig.y-98*scale<o.maxY&&(!o.outline||figureBehindSolid(rig.position,scale,o.outline)));
       if(!hidden)return;
@@ -1731,7 +1764,7 @@ export default function IsometricScene(props: Props) {
           phase += dt;
           if(!interior)advanceTraffic(traffic,dt);
           for(const entry of signs) {
-            const target=hovered?.id===entry.place.id?Math.min(4,Math.max(1.6,1.35/zoom)):1;
+            const target=hovered?.id===entry.place.id?1.6:1;
             entry.scale=reducedMotion?target:entry.scale+(target-entry.scale)*Math.min(1,dt*12);
             entry.sign.scale.set(entry.scale);entry.sign.zIndex=hovered?.id===entry.place.id?100000:entry.building.zIndex+.5;
             entry.sign.visible=entry.building.visible;
@@ -1739,10 +1772,10 @@ export default function IsometricScene(props: Props) {
           const day = dayPhase(currentHour());
           if (state.player.inventory !== sceneInputs[0] || state.layout !== sceneInputs[1] ||
               state.player.homeLights !== sceneInputs[2] || state.player.home !== sceneInputs[3] ||
-              day !== sceneInputs[4] || state.activeFurniture !== sceneInputs[5] || state.player.vehicleColors !== sceneInputs[6] || state.player.luxury?.mansion!==sceneInputs[7] || state.homeFloor!==sceneInputs[8]) {
-            sceneInputs = [state.player.inventory, state.layout, state.player.homeLights, state.player.home, day, state.activeFurniture, state.player.vehicleColors,state.player.luxury?.mansion,state.homeFloor];
+              day !== sceneInputs[4] || state.activeFurniture !== sceneInputs[5] || state.player.vehicleColors !== sceneInputs[6] || state.player.luxury?.mansion!==sceneInputs[7] || state.homeFloor!==sceneInputs[8] || state.player.journey!==sceneInputs[9]) {
+            sceneInputs = [state.player.inventory, state.layout, state.player.homeLights, state.player.home, day, state.activeFurniture, state.player.vehicleColors,state.player.luxury?.mansion,state.homeFloor,state.player.journey];
             inventory = state.player.inventory.join(",") + JSON.stringify(state.layout) +
-              JSON.stringify(state.player.homeLights) + state.player.home + day + state.activeFurniture + JSON.stringify(state.player.vehicleColors)+(state.player.luxury?.mansion??'')+(state.homeFloor??0);
+              JSON.stringify(state.player.homeLights) + state.player.home + day + state.activeFurniture + JSON.stringify(state.player.vehicleColors)+(state.player.luxury?.mansion??'')+(state.homeFloor??0)+JSON.stringify([state.player.journey?.completed,Object.keys(state.player.journey?.businesses??{}),state.player.journey?.hostedDay]);
           }
           if (state.editing !== previousEditing) {
             path = [];
@@ -2439,7 +2472,7 @@ export default function IsometricScene(props: Props) {
       el.removeEventListener("wheel", wheel);
       document.removeEventListener("visibilitychange", syncVisibility);
       el.removeEventListener('scene-visibility',syncVisibility);
-      if (ready) {releaseCaches(world);app.destroy({removeView:true,releaseGlobalResources:true}, { children: true });}
+      if (ready) {releaseCaches(world);app.destroy({removeView:true,releaseGlobalResources:!current.current.secondary}, { children: true });}
     };
   }, []);
   return (

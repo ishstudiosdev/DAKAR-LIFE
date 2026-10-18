@@ -31,6 +31,7 @@ import { eligibleForMealAid, finishShift, needsWalkMultiplier, quoteShift, type 
 import type { Needs } from "@/lib/needs-decay";
 import { activitiesAt, quoteCityActivity, finishCityActivity, statusProgress, type CityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { CityActivityList } from "./city-activity-list";
+import { GameplayHelp } from "./gameplay-help";
 import { NeedsStatus } from "./needs-status";
 import {
   coin,
@@ -88,6 +89,8 @@ import { validRoadRide } from "@/lib/vehicle-motion";
 import {NpcBusinessPanel} from './npc-business-panel';
 import {luxuryBonuses,luxuryItem} from '@/lib/luxury';
 import {CHALLENGES} from '@/lib/cultural-challenges';
+import { CAREERS, recordActivity } from '@/lib/dakar-journey';
+const JourneyHub=dynamic(()=>import('./journey-hub').then(m=>m.JourneyHub),{ssr:false});
 const ChallengeGame=dynamic(()=>import('./challenge-game').then(m=>m.ChallengeGame),{ssr:false});
 const LuxuryHub=dynamic(()=>import('./luxury-hub').then(m=>m.LuxuryHub),{ssr:false});
 const Scene = dynamic(() => import("./scene"), {
@@ -120,6 +123,8 @@ type Activity = {
 };
 export function LifeWorld() {
   const [luxuryOpen,setLuxuryOpen]=useState(false),[challengeId,setChallengeId]=useState<string|null>(null);
+  const [journeyOpen,setJourneyOpen]=useState(false);
+  const [helpOpen,setHelpOpen]=useState(false);
   const [homeFloor,setHomeFloor]=useState(0);
   useEffect(()=>{const id=new URLSearchParams(location.search).get('challenge');if(id&&CHALLENGES.some(c=>c.id===id))setChallengeId(id);},[]);
   const [clickTravel,setClickTravel]=useState<'walk'|'car'>('walk');
@@ -298,14 +303,17 @@ export function LifeWorld() {
     }
     if (activity.effect === "work") {
       const quote = activity.work!;
-      g.update(current => finishShift(current, quote));
+      g.update(current => recordActivity({...current,...finishShift(current, quote)},activity.placeId??'sandaga-market',`shift:${activity.end}`,Date.now()));
       coin();
       g.notify(`Jërejëf ! +${money(quote.salary)} et +${quote.xp} XP pour ton travail.`);
       if (activity.placeId) emit({ type: "worked", placeId: activity.placeId });
     }
     if (activity.effect === "city" && activity.city) {
       const quote=activity.city;
-      g.update(current=>finishCityActivity(current,quote,Date.now()));
+      g.update(current=>{
+        const settled=finishCityActivity(current,quote,Date.now());
+        return Object.keys(settled).length?recordActivity({...current,...settled},quote.activity.placeId,`city:${quote.activity.id}:${quote.startedAt}`,Date.now()):{};
+      });
       coin();
       g.notify(`${quote.activity.title} : +${money(quote.money)}, +${quote.xp} XP et +${quote.status} statut !`);
       emit({type:"worked",placeId:quote.activity.placeId});
@@ -664,7 +672,7 @@ export function LifeWorld() {
   return (
     <main className="relative h-[100dvh] overflow-hidden bg-[#ead8b8] text-[#fff5df]">
       <Scene
-        paused={luxuryOpen||!!challengeId}
+        paused={luxuryOpen||journeyOpen||helpOpen||!!challengeId}
         homeFloor={homeFloor}
         shop={!!shop}
         shopKind={shop || "furniture"}
@@ -719,6 +727,8 @@ export function LifeWorld() {
         onExit={() => changeSpace(false)}
         questTarget={questTarget}
         onGreet={(name) => {
+          const mentor=CAREERS.find(c=>c.mentor===name);
+          if(mentor)game.journeyAction({type:'greet',id:mentor.id});
           // Greeting a neighbour lifts the Social need.
           update((x) => ({ social: Math.min(100, x.social + 8) }));
           emit({ type: "greeted", name });
@@ -783,12 +793,12 @@ export function LifeWorld() {
         className="pointer-events-none absolute inset-0 z-10 bg-[#ead8b8]"
       />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-[#423522]/30 to-transparent" />
-      <header className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3 sm:p-5">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3 sm:p-5">
         <button
           onClick={() => {
             if (draft === null) { setNeedsOpen(false); setProfile(true); }
           }}
-          className="flex items-center gap-2 rounded-2xl border border-white/30 bg-[#3f4538]/90 px-3 py-2 shadow-lg backdrop-blur-xl"
+          className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-white/30 bg-[#3f4538]/90 px-3 py-2 shadow-lg backdrop-blur-xl"
         >
           <Avatar appearance={appearance} size={25} />
           <span className="text-left">
@@ -801,17 +811,19 @@ export function LifeWorld() {
             <span className="mt-1 block h-1 w-full overflow-hidden rounded-full bg-white/20"><span className="block h-full bg-[#54dabb]" style={{width:`${reputation.progress*100}%`}}/></span>
           </span>
         </button>
+        <div className="pointer-events-auto flex items-center gap-1"><GameplayHelp topic="money" onOpenChange={setHelpOpen}/>
         <Link
           href="/topup"
           className="rounded-2xl border border-[#eacd80]/40 bg-[#3f4538]/90 px-3 py-4 text-sm font-bold text-[#ffda77] shadow-lg"
         >
           ◉ {money(player.balance)}
-        </Link>
+        </Link></div>
       </header>
       <div className="pointer-events-none absolute left-3 right-3 top-28 z-10 truncate rounded-full border border-white/40 bg-[#fff8e7]/90 px-4 py-2 text-xs font-bold text-[#5f573f] shadow-sm sm:right-auto">
         {clockLabel} · {area}
       </div>
       <div className="absolute left-3 top-36 z-20 flex flex-col items-start gap-2">
+        <button disabled={!!activity||!!rideStage||draft!==null} onClick={()=>{setPlace(null);setProfile(false);setMenu(false);setNeedsOpen(false);setJourneyOpen(true);}} className="min-h-11 rounded-xl bg-[#f4e6c6] px-4 py-2 text-sm font-bold text-[#24483b] disabled:opacity-50">Ma vie à Dakar</button>
         <button disabled={!!activity||!!rideStage} onClick={()=>setLuxuryOpen(true)} className="min-h-11 rounded-2xl border border-[#dfc577]/40 bg-[#1b403a]/95 px-4 py-2 text-sm font-bold text-[#efd184] shadow-lg disabled:opacity-50">✦ La belle vie</button>
         {inside&&player.luxury?.mansion&&<div className="rounded-2xl bg-[#193d37]/95 p-2 text-xs text-[#eed28a]"><p className="px-2 pb-2 font-bold">{luxuryItem(player.luxury.mansion)?.name}</p><div className="flex gap-1">{Array.from({length:luxuryItem(player.luxury.mansion)?.floors??2},(_,i)=><button key={i} disabled={!!activity} aria-pressed={homeFloor===i} onClick={()=>{setHomeFloor(i);setFocus(v=>v+1);}} className={`min-h-10 rounded-lg px-3 ${homeFloor===i?'bg-[#e7c66a] text-[#173632]':'bg-white/10'}`}>{['Salon','Suite','Rooftop'][i]}</button>)}</div></div>}
         {questOn && day.introSeen && !questComplete(day) && (
@@ -854,6 +866,7 @@ export function LifeWorld() {
         </button>
       </div>
       <nav className="absolute bottom-40 right-3 z-20 flex flex-col gap-2">
+        <GameplayHelp topic="movement" onOpenChange={setHelpOpen}/>
         {!inside&&!shop&&ownsCar&&<button className={button+' !bg-[#244e60] !px-2 !py-2'} disabled={!!activity||!!rideStage} aria-pressed={clickTravel==='car'} aria-label={clickTravel==='car'?'Mode de déplacement : voiture':'Mode de déplacement : marche'} title="Choisir comment rejoindre un bâtiment" onClick={()=>setClickTravel(v=>v==='walk'?'car':'walk')}>
           {clickTravel==='car'?'🚘':'🚶'}<small className="block text-[10px]">{clickTravel==='car'?'Voiture':'Marche'}</small>
         </button>}
@@ -1287,6 +1300,7 @@ export function LifeWorld() {
         )}
       </AnimatePresence>
       {luxuryOpen&&<LuxuryHub onClose={()=>setLuxuryOpen(false)} onChallenge={id=>{setLuxuryOpen(false);setChallengeId(id);}}/>}
+      {journeyOpen&&<JourneyHub onClose={()=>setJourneyOpen(false)} onVisit={id=>{const target=findPlace(id);if(!target){notify('Ce lieu est indisponible.');return;}setJourneyOpen(false);walkTo({key:id,label:target.place.name,sub:district(target.hood).name,target:entrance(target.place),place:target.place});}} onChallenge={id=>{setJourneyOpen(false);setChallengeId(id);}}/>}
       {challengeId&&<ChallengeGame challengeId={challengeId} onClose={()=>setChallengeId(null)}/>}
       {rideStage && (
         <div

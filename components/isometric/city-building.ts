@@ -1,7 +1,7 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { project, type Footprint, type Place, type Point } from '@/lib/isometric-world';
 import { businessIdentity } from '@/lib/business-identity';
-import { businessFrontage, businessLandmark } from './business-landmarks';
+import { businessFrontage } from './business-landmarks';
 
 type Tools = {
   box:(parent:Container,x:number,y:number,w:number,d:number,h:number,colors:string[],base?:number)=>unknown;
@@ -36,7 +36,6 @@ export function cityBuilding(c:Container,r:Footprint,h:number,color:string,angle
     const q=project({x:r.x+r.w/2,y:r.y+r.d/2},angle);
     const lines=new Graphics();c.addChild(lines);
     lines.ellipse(q.x,q.y-h-4,18,9).stroke({color:'#fff2cc',width:2});
-    if(place)businessLandmark(c,place,h,angle,tools);
     return;
   }
   const rows=identity==='car'||identity==='theatre'||identity==='film'?0:Math.max(1,Math.ceil((h-12)/37));
@@ -127,7 +126,9 @@ export function cityBuilding(c:Container,r:Footprint,h:number,color:string,angle
   if(style!=='glass'&&style!=='civic'&&identity!=='car') {
     for(let i=0;i<r.w;i++)box(c,r.x+i,r.y+r.d-.1,1,.8,40,[i%2?'#fff1d0':color,tint(color,.58),i%2?'#fff1d0':tint(color,.84)],34);
   }
-  if(place){businessFrontage(c,place,h,angle,tools);businessLandmark(c,place,h,angle,tools);}
+  // One interactive logo is rendered by the scene above each building.
+  // Keep facade details here, without a second fixed rooftop emblem.
+  if(place)businessFrontage(c,place,h,angle,tools);
 }
 
 export function cityShopSign(c:Container,name:string,x:number,y:number,color:string) {

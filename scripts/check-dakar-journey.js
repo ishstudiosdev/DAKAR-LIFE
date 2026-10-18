@@ -1,0 +1,65 @@
+async (page) => {
+  const errors=[],results=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width:1366,height:900});
+  await page.evaluate(()=>{
+    const now=Date.now(),today=new Date().toISOString().slice(0,10);
+    const journey={version:1,started:now,selected:'commerce',work:{commerce:3},trust:{commerce:12},chapters:{},choices:{},milestones:[],businesses:{},event:{key:String(Math.floor(now/(3*86400000))),done:0,claimed:false},projects:{cour:2},completed:[],support:'cour',personal:[],receipts:[],greetings:{},friends:[],helped:[],gatherings:0,hostedDay:'',journal:[]};
+    localStorage.setItem('dakarlife-character-v3',JSON.stringify({username:'Aminata QA',neighborhood:'sandaga'}));
+    localStorage.setItem('dakarlife-player',JSON.stringify({username:'Aminata QA',joined:true,introSeen:true,homeVisited:true,neighborhood:'sandaga',lastRentDate:today,lastLoginDate:today,balance:150000,xp:1000,reputation:500,hunger:90,energy:90,hygiene:90,fun:70,social:70,inventory:['iso-table','iso-plant'],homeLayout:[{id:'iso-table',x:7,y:4,rotation:0},{id:'iso-plant',x:1,y:5,rotation:0}],journey}));
+  });
+  await page.reload();
+  await page.getByRole('button',{name:'Ma vie à Dakar',exact:true}).click({timeout:60000});
+  const dialog=page.getByRole('dialog',{name:'Ma vie à Dakar'});
+  await dialog.getByRole('heading',{name:'Quel chemin veux-tu tracer ?'}).waitFor();
+  await page.screenshot({path:'output/playwright/journey-desktop.png'});
+  const nav=dialog.getByRole('navigation',{name:'Les pages de ta vie'});
+  await nav.getByRole('button',{name:'Mes liens',exact:true}).click();
+  await dialog.getByRole('button',{name:'Privilégier l’entraide',exact:true}).click();
+  await nav.getByRole('button',{name:'Mes affaires',exact:true}).click();
+  await dialog.getByRole('button',{name:/Ouvrir mon affaire/}).click();
+  await dialog.getByRole('button',{name:'Acheter les fournitures et accepter',exact:true}).click();
+  if(!await dialog.getByRole('button',{name:'Livrer la commande',exact:true}).isDisabled())throw Error('Unfinished order must not pay');
+  await page.screenshot({path:'output/playwright/journey-business.png'});
+  results.push('Mentor choice unlocks business; order charges supplies and blocks premature delivery');
+  await nav.getByRole('button',{name:'Le rendez-vous',exact:true}).click();
+  await dialog.getByText('Activités du rendez-vous',{exact:true}).waitFor();
+  await nav.getByRole('button',{name:'Nos projets',exact:true}).click();
+  await dialog.getByRole('button',{name:'Matériaux · 750 VCFA',exact:true}).first().click();
+  await page.screenshot({path:'output/playwright/journey-projects.png'});
+  await nav.getByRole('button',{name:'Chez les voisins',exact:true}).click();
+  await dialog.getByRole('button',{name:'Préparer l’attaya',exact:true}).click();
+  await dialog.getByRole('button',{name:'Préparer mon invitation',exact:true}).click();
+  const invitation=JSON.parse(await dialog.getByRole('textbox',{name:'Invitation à partager',exact:true}).inputValue());
+  invitation.name='Pape QA';invitation.id='pape-qa-home';invitation.contribution=2;
+  await dialog.getByRole('textbox',{name:'L’invitation d’un ami',exact:true}).fill(JSON.stringify(invitation));
+  await dialog.getByRole('button',{name:'Recevoir et visiter',exact:true}).click();
+  await dialog.locator('canvas').waitFor({timeout:30000});
+  await page.waitForTimeout(1200);
+  await dialog.getByRole('button',{name:'Tourner la vue',exact:true}).click();
+  await page.screenshot({path:'output/playwright/journey-home-visit.png'});
+  await dialog.getByRole('button',{name:'Fin de la visite',exact:true}).click();
+  results.push('Hosted attaya; generated invitation; received friend contribution; rendered and rotated home visit');
+  await page.setViewportSize({width:390,height:844});
+  await nav.getByRole('button',{name:'Mon parcours',exact:true}).click();
+  await page.screenshot({path:'output/playwright/journey-mobile.png'});
+  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);
+  if(overflow)throw Error('Horizontal page overflow on phone');
+  for(const section of ['Mes liens','Mes affaires','Le rendez-vous','Nos projets','Chez les voisins']){
+    const started=Date.now();await nav.getByRole('button',{name:section,exact:true}).click();results.push({section,interactionMs:Date.now()-started});
+  }
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({state:'hidden'});
+  await page.waitForTimeout(700);
+  if(await page.getByText(/Le quartier ne peut pas démarrer/).count())throw Error('Main renderer failed after home visit');
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('dakarlife-player')));
+  if(saved.journey.businesses.commerce.order.done!==0)throw Error('Unplayed order advanced');
+  if(saved.journey.projects.cour!==5)throw Error('Project contribution or friend contribution was lost');
+  if(saved.journey.gatherings!==1)throw Error('Hosting was not saved');
+  await page.reload();
+  await page.getByRole('button',{name:'Ma vie à Dakar',exact:true}).click({timeout:60000});
+  await page.getByRole('dialog',{name:'Ma vie à Dakar'}).getByRole('button',{name:'Mes affaires',exact:true}).click();
+  await page.getByRole('heading',{name:'La commande en cours',exact:true}).waitFor();
+  if(errors.length)throw Error(errors.join('\n'));
+  return {results,persistence:true,mobileOverflow:false,pageErrors:errors};
+}

@@ -15,15 +15,13 @@ Roof gardens, pergolas, balconies, cornices, floor bands, awnings and cast shado
 create depth without textures, asset downloads or a new renderer. All static
 geometry is constructed at scene setup or camera rotation and culled by bounds.
 
-Each business also has a purpose-specific landmark in `lib/business-identity.ts`.
-The garage has a three-dimensional display car and service bays; the furniture
-showroom has a sofa; cafés have cups and table settings. Other destinations use
-equipment such as surfboards, scissors, a camera, microphone, film reels, a
-radio mast, produce displays, theatre masks, skate ramps and an arena ring.
-These are retained vector shapes, with no extra image downloads or frame-by-frame
-landmark animation. Display equipment stays within the existing blocked lots.
-`node scripts/test-business-art.cjs --preview` checks all four camera angles and
-renders a contact sheet for visual inspection.
+Each business has one interactive identity icon above its name, using
+`lib/business-identity.ts`. It enlarges to 1.6× on hover and returns to 1×
+after the pointer leaves. Fixed rooftop business emblems were removed to avoid
+showing the same identity twice; facade details and the building architecture
+remain. Icons use retained vector shapes, with no extra image downloads.
+`node scripts/test-business-art.cjs --preview` checks building geometry at all
+four camera angles and renders a contact sheet for visual inspection.
 
 - Centre Ville: central garden, café, arcade, skate park and neighborhood services.
 - Sandaga: central market, artisan courts, kitchens, records and rooftop radio.
