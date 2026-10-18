@@ -6,7 +6,10 @@ import { useGame } from "@/components/game-provider";
 import { HomeEditor } from "@/components/isometric/home-editor";
 import { HOME_OBJECTS } from "@/lib/home-objects";
 import { DECOR, footprint, placementError, savedLayout, type FurniturePlacement } from "@/lib/home-layout";
-import { blocked, findPath, type Point } from "@/lib/isometric-world";
+import { type Point } from "@/lib/isometric-world";
+import { home3DBlocked, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
+import { homeTheme, mansionTheme } from "@/lib/home-theme";
+import { luxuryItem } from "@/lib/luxury";
 import { eligibleForMealAid, needsWalkMultiplier } from "@/lib/needs-effects";
 import type { QuestEvent } from "@/lib/first-day";
 
@@ -24,6 +27,11 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
   const [draft, setDraft] = useState<FurniturePlacement[] | null>(null);
   const [candidate, setCandidate] = useState<FurniturePlacement | null>(null);
   const layout = draft ?? saved;
+  const mansion = game.player.luxury?.mansion ? luxuryItem(game.player.luxury.mansion) : undefined;
+  const floors = mansion?.kind === "mansion" ? mansion.floors ?? 1 : 1;
+  const [floor, setFloor] = useState(0);
+  const rooms = useMemo(() => home3DPlan(game.player.home, mansion ? floors : 0), [game.player.home, mansion, floors]);
+  const theme = useMemo(() => mansion ? mansionTheme(floor) : homeTheme(game.player.home), [mansion, floor, game.player.home]);
   const targets = useMemo<HomeTarget[]>(() => [
     ...FIXED,
     ...layout.flatMap((item) => {
@@ -43,7 +51,8 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
   const editorOpen = draft !== null;
   const editorRef = useRef(editorOpen); editorRef.current = editorOpen;
   const candidateMesh = useRef<THREE.Mesh | null>(null);
-  const placementIssue = candidate && draft ? placementError(draft, candidate, { x: Math.round(posRef.current.x), y: Math.round(posRef.current.y) }) : null;
+  const editorPosition = { x: Math.min(9, Math.round(posRef.current.x)), y: Math.min(9, Math.round(posRef.current.y)) };
+  const placementIssue = candidate && draft ? placementError(draft, candidate, editorPosition) : null;
   useEffect(() => {
     const mesh = candidateMesh.current;
     if (!mesh) return;
@@ -83,7 +92,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
   const choose = (target: HomeTarget) => {
     if (busy) return;
     const obstacles = layout.map(footprint);
-    const route = findPath({ x: Math.round(posRef.current.x), y: Math.round(posRef.current.y) }, target.stand, true, obstacles);
+    const route = home3DPath({ x: Math.round(posRef.current.x), y: Math.round(posRef.current.y) }, target.stand, rooms, obstacles);
     if (!route.length && Math.hypot(posRef.current.x - target.stand.x, posRef.current.y - target.stand.y) > 0.6) { setStatus("Passage bloqué vers cet objet."); return; }
     routeRef.current = route; pendingRef.current = target; setStatus(`Vers ${target.name}…`);
     if (!route.length) { pendingRef.current = null; startAction(target); }
@@ -102,10 +111,18 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     const sun = new THREE.DirectionalLight(0xffdbac, 3); sun.position.set(-5, 12, 9); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
     const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 60);
-    bx(scene, 10, 0.18, 10, 0, -0.11, 0, 0xd8c39e);
-    for (let i = -4; i <= 4; i++) { bx(scene, 0.025, 0.01, 10, i + 0.5, 0.002, 0, 0xb99d79); bx(scene, 10, 0.01, 0.025, 0, 0.002, i + 0.5, 0xb99d79); }
-    bx(scene, 10, 2.5, 0.18, 0, 1.25, -5.05, 0xe9d5b0);
-    bx(scene, 0.18, 2.5, 10, -5.05, 1.25, 0, 0xe1caab);
+    for (const [index, room] of rooms.entries()) {
+      const cx = room.x + room.w / 2 - 5, cz = room.y + room.d / 2 - 5;
+      bx(scene, room.w, 0.18, room.d, cx, -0.11, cz, theme.floorColors[index % theme.floorColors.length]);
+      for (let x = room.x + 1; x < room.x + room.w; x++) bx(scene, 0.018, 0.01, room.d, x - 5, 0.002, cz, theme.grout);
+      for (let y = room.y + 1; y < room.y + room.d; y++) bx(scene, room.w, 0.01, 0.018, cx, 0.002, y - 5, theme.grout);
+      if (index > 0) {
+        bx(scene, room.w, 0.18, 0.16, cx, 0.09, room.y - 5, theme.skirting);
+        bx(scene, 0.16, 0.18, room.d, room.x - 5, 0.09, cz, theme.skirting);
+      }
+    }
+    bx(scene, 10, 2.5, 0.18, 0, 1.25, -5.05, theme.wall[0]);
+    bx(scene, 0.18, 2.5, 10, -5.05, 1.25, 0, theme.wall[1]);
     bx(scene, 1.4, 1.2, 0.08, -2.4, 1.55, -4.92, 0x648893);
     bx(scene, 1.4, 1.2, 0.08, 1.6, 1.55, -4.92, 0x648893);
     bx(scene, 2.7, 0.42, 3.3, -3.5, 0.4, -3.1, 0x987459);
@@ -149,8 +166,8 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       if (vx || vz) {
         const step = Math.min(dt * 3.8 * needsWalkMultiplier(gameRef.current.player), routeRef.current.length ? Math.hypot(routeRef.current[0].x - p.x, routeRef.current[0].y - p.y) : 0.25);
         const obstacles = layout.map(footprint);
-        if (!blocked(Math.round(p.x + vx * step), Math.round(p.y), true, obstacles)) p.x += vx * step;
-        if (!blocked(Math.round(p.x), Math.round(p.y + vz * step), true, obstacles)) p.y += vz * step;
+        if (!home3DBlocked(Math.round(p.x + vx * step), Math.round(p.y), rooms, obstacles)) p.x += vx * step;
+        if (!home3DBlocked(Math.round(p.x), Math.round(p.y + vz * step), rooms, obstacles)) p.y += vz * step;
         avatar.rotation.y = Math.atan2(vx, vz);
       }
       if (!routeRef.current.length && pendingRef.current) { const target = pendingRef.current; pendingRef.current = null; actionRef.current(target); }
@@ -159,13 +176,15 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       renderer.render(scene, camera);
     }; tick();
     return () => { cancelAnimationFrame(frame); candidateMesh.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) m.dispose(); } }); renderer.dispose(); renderer.domElement.remove(); };
-  }, [layout]);
+  }, [layout, rooms, theme.floorColors, theme.grout, theme.skirting, theme.wall]);
   useEffect(() => () => { if (actionTimer.current) clearTimeout(actionTimer.current); }, []);
   return <div className="absolute inset-0 z-20 bg-[#c8bb9e] text-white">
     <div ref={root} className="h-full w-full cursor-grab active:cursor-grabbing">{error}</div>
     <div className="pointer-events-none absolute left-4 top-4 rounded-xl border border-white/15 bg-[#16201c]/85 px-4 py-3 shadow-xl backdrop-blur-md">
       <p className="text-[10px] uppercase tracking-[.2em] text-[#e7bd8d]">Your saved home in 3D</p>
-      <h2 className="text-lg font-semibold">{game.player.home}</h2>
+      <h2 className="text-lg font-semibold">{mansion?.name ?? game.player.home}</h2>
+      <p className="text-xs text-white/65">{rooms.length} espaces · {theme.floor}{floors > 1 ? ` · Étage ${floor + 1}/${floors}` : ""}</p>
+      {floors > 1 && <div className="pointer-events-auto mt-2 flex gap-1">{Array.from({ length: floors }, (_, i) => <button key={i} onClick={() => setFloor(i)} className={`rounded px-2 py-1 text-xs ${floor === i ? "bg-[#e6b979] text-[#18231d]" : "bg-white/15"}`}>{i === 0 ? "RDC" : `Étage ${i + 1}`}</button>)}</div>}
       <p className="text-xs text-white/65">Faim {game.player.hunger} · Énergie {game.player.energy} · Hygiène {game.player.hygiene}</p>
     </div>
     <button onClick={() => { onQuestEvent({ type: "went-outside" }); onLeave(); }} disabled={!!busy || editorOpen} className="absolute right-4 top-4 rounded-xl bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl disabled:opacity-50">Return to street ↗</button>
@@ -176,6 +195,6 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       </div>
       <p className="mt-2 text-xs text-white/70">{busy ? `${busy} · 5 s` : status || "Choose an object to walk to it. WASD also moves inside."}</p>
     </div>
-    {draft && <HomeEditor inventory={game.player.inventory} layout={draft} candidate={candidate} error={placementIssue} instructions="Choisis un meuble, déplace-le avec les flèches et vérifie son emplacement vert dans la pièce 3D." onSelect={(id) => setCandidate(draft.find((item) => item.id === id) ?? { id, x: 7, y: 4, rotation: 0 })} onRotate={() => setCandidate((item) => item ? { ...item, rotation: (item.rotation + 1) % 4 } : item)} onNudge={(x, y) => setCandidate((item) => item ? { ...item, x: item.x + x, y: item.y + y } : item)} onPlace={() => { if (candidate && !placementError(draft, candidate, { x: Math.round(posRef.current.x), y: Math.round(posRef.current.y) })) { setDraft([...draft.filter((item) => item.id !== candidate.id), { ...candidate }]); setCandidate(null); } }} onStore={() => { setDraft(draft.filter((item) => item.id !== candidate?.id)); setCandidate(null); }} onSave={() => { gameRef.current.update({ homeLayout: draft }); onQuestEvent({ type: "placed-furniture", count: draft.length }); gameRef.current.notify("Ta maison est enregistrée. Nanga def !"); setDraft(null); setCandidate(null); }} onCancel={() => { setDraft(null); setCandidate(null); }} />}
+    {draft && <HomeEditor inventory={game.player.inventory} layout={draft} candidate={candidate} error={placementIssue} instructions="Choisis un meuble, déplace-le avec les flèches et vérifie son emplacement vert dans la pièce 3D." onSelect={(id) => setCandidate(draft.find((item) => item.id === id) ?? { id, x: 7, y: 4, rotation: 0 })} onRotate={() => setCandidate((item) => item ? { ...item, rotation: (item.rotation + 1) % 4 } : item)} onNudge={(x, y) => setCandidate((item) => item ? { ...item, x: item.x + x, y: item.y + y } : item)} onPlace={() => { if (candidate && !placementError(draft, candidate, editorPosition)) { setDraft([...draft.filter((item) => item.id !== candidate.id), { ...candidate }]); setCandidate(null); } }} onStore={() => { setDraft(draft.filter((item) => item.id !== candidate?.id)); setCandidate(null); }} onSave={() => { gameRef.current.update({ homeLayout: draft }); onQuestEvent({ type: "placed-furniture", count: draft.length }); gameRef.current.notify("Ta maison est enregistrée. Nanga def !"); setDraft(null); setCandidate(null); }} onCancel={() => { setDraft(null); setCandidate(null); }} />}
   </div>;
 }
