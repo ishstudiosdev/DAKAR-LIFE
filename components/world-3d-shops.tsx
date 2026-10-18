@@ -17,7 +17,7 @@ import type { QuestEvent } from "@/lib/first-day";
 
 export const THREE_D_SHOPS = new Set(["fashion", "furniture", "cafe", "salon", "car"]);
 
-export function World3DShops({ placeId, onLeave, onQuestEvent, onWork }: { placeId: string; onLeave: () => void; onQuestEvent: (event: QuestEvent) => void; onWork: () => void }) {
+export function World3DShops({ placeId, onLeave, onGoHome, onQuestEvent, onWork }: { placeId: string; onLeave: () => void; onGoHome: () => void; onQuestEvent: (event: QuestEvent) => void; onWork: () => void }) {
   const game = useGame(); const { player, update, notify, spend } = game;
   const appearance = player as AvatarAppearance;
   const [selection, setSelection] = useState<string | null>(null);
@@ -63,7 +63,7 @@ export function World3DShops({ placeId, onLeave, onQuestEvent, onWork }: { place
     pendingId={player.pendingClothing?.id} serials={player.clothingSerials}
   /> : placeId === "furniture" ? <FurnitureShopPanel
     selection={selection} inventory={player.inventory} balance={player.balance}
-    onBrowse={setSelection} onBuy={buyFurniture} onCatalogue={() => setSelection(null)} onHome={onLeave}
+    onBrowse={setSelection} onBuy={buyFurniture} onCatalogue={() => setSelection(null)} onHome={onGoHome}
   /> : placeId === "cafe" ? <><div className="mb-3 flex gap-2 text-xs"><button aria-pressed={cafeTable === "table-1"} onClick={() => setCafeTable("table-1")} className="rounded-lg bg-white/10 px-3 py-2 aria-pressed:bg-[#b89355]">Table fenêtre</button><button aria-pressed={cafeTable === "table-2"} onClick={() => setCafeTable("table-2")} className="rounded-lg bg-white/10 px-3 py-2 aria-pressed:bg-[#b89355]">Table du salon</button></div><CafeTerangaPanel
     balance={player.balance} table={cafeTable} busy={busy} onOrder={orderCafe}
     onWork={onWork} onLeave={onLeave}

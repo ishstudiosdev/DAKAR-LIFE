@@ -50,7 +50,7 @@ function renderFixture(scene: THREE.Scene, f: InteriorFixture, width: number, de
   if (f.kind === "car") { for (const dx of [-f.w * 0.28, f.w * 0.28]) for (const dz of [-f.d * 0.42, f.d * 0.42]) { const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.09, 10), new THREE.MeshStandardMaterial({ color: 0x272a2a })); wheel.rotation.z = Math.PI / 2; wheel.position.set(x + dx, 0.16, z + dz); scene.add(wheel); } }
 }
 
-export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: string; onLeave: () => void; onQuestEvent: (event: QuestEvent) => void }) {
+export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { placeId: string; onLeave: () => void; onGoHome: () => void; onQuestEvent: (event: QuestEvent) => void }) {
   const kind = venueForPlace(placeId);
   const config = kind ? venue(kind) : null;
   const room = useMemo(() => businessInterior(placeId as BusinessId), [placeId]);
@@ -239,7 +239,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
       {!nearHost && mission && <button onClick={goToHost} className="rounded-lg bg-white/12 px-4 py-3">Walk to host</button>}
       <span className="text-white/55">WASD move · drag orbit · scroll zoom</span>
     </div>
-    {shopOpen && <World3DShops placeId={placeId} onLeave={() => setShopOpen(false)} onQuestEvent={onQuestEvent} onWork={startShift} />}
+    {shopOpen && <World3DShops placeId={placeId} onLeave={() => setShopOpen(false)} onGoHome={onGoHome} onQuestEvent={onQuestEvent} onWork={startShift} />}
     {businessOpen && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={`Parler avec ${config.sellerName}`} className="relative max-h-[88dvh] w-[min(94vw,540px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#243b35] p-5 shadow-2xl"><button onClick={() => setBusinessOpen(false)} aria-label="Fermer la conversation" className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-1 text-xl">×</button><NpcBusinessPanel placeId={placeId} onChallenge={(id) => { setBusinessOpen(false); setChallengeId(id); }} onLuxury={() => { setBusinessOpen(false); setLuxuryOpen(true); }} /></section></div>}
     {luxuryOpen && <LuxuryHub onClose={() => setLuxuryOpen(false)} onChallenge={(id) => { setLuxuryOpen(false); setChallengeId(id); }} />}
     {challengeId && <ChallengeGame challengeId={challengeId} onClose={() => setChallengeId(null)} />}
