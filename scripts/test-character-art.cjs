@@ -110,7 +110,7 @@ for(const pose of actionPoses)for(let angle=0;angle<4;angle++) {
   for(const t of [.1,.4,.8,1.2]) {
     rig.update({x:3,y:4},angle,{hairStyle:'short'},'',t,pose);
     rig.drawSilhouette(ghost);
-    assert.equal(ghost.alpha,.43,'hidden actors use a translucent silhouette');
+    assert.equal(ghost.alpha,1,'hidden actors use a solid dim silhouette');
     assert.ok(ghost.scale.x>0&&ghost.scale.x<.4,'silhouette matches street scale');
     frames.push(JSON.stringify([rig.ink.operations,rig.headInk.operations,rig.actionInk.operations,rig.body.position,rig.body.rotation]));
     assert.equal(rig.actionInk.zIndex,characterDirection({x:0,y:1},angle).back?-1:3,'held props sort in front of the face or behind the back');

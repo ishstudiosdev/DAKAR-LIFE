@@ -398,12 +398,13 @@ export class CharacterRig extends Container {
     g.clear();g.position.set(this.x,this.y+this.body.y*this.worldScale);
     g.scale.set(this.worldScale*this.body.scale.x);g.rotation=this.body.rotation;
     const stride=Math.sin(this.gaitPhase)*4*this.walkingBlend;
-    g.ellipse(0,-75,15,18).fill('#d9f7ec').stroke({color:'#265d6d',width:1/this.worldScale});
-    g.roundRect(-12,-55,24,31,7).fill('#d9f7ec').stroke({color:'#265d6d',width:1/this.worldScale});
+    const dim='#3d4541',edge='#a7aca4';
+    g.ellipse(0,-75,15,18).fill(dim).stroke({color:edge,width:.7/this.worldScale});
+    g.roundRect(-12,-55,24,31,7).fill(dim).stroke({color:edge,width:.7/this.worldScale});
     for(const side of [-1,1]) {
-      g.moveTo(side*10,-49).lineTo(side*19,-26-stride*side).stroke({color:'#d9f7ec',width:8,cap:'round'});
-      g.moveTo(side*6,-26).lineTo(side*7+stride*side,0).stroke({color:'#d9f7ec',width:9,cap:'round'});
+      g.moveTo(side*10,-49).lineTo(side*19,-26-stride*side).stroke({color:dim,width:8,cap:'round'});
+      g.moveTo(side*6,-26).lineTo(side*7+stride*side,0).stroke({color:dim,width:9,cap:'round'});
     }
-    g.alpha=.43;
+    g.alpha=1;
   }
 }
