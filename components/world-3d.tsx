@@ -18,6 +18,7 @@ import { heartbeat, type OnlinePlayer } from "@/lib/multiplayer";
 import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
+import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { isMuted, onMuteChange, setAmbience, setMuted, unlockAudio } from "@/lib/sound";
 import type { Needs } from "@/lib/needs-decay";
 import { FIRST_DAY_STEPS, questActive } from "@/lib/first-day";
@@ -127,7 +128,7 @@ export default function World3D() {
   const greetingTimes = useRef(new Map<string, number>());
   const [needsOpen, setNeedsOpen] = useState(false);
   const touchRef = useRef<MovementInput>({ x: 0, y: 0 });
-  const recoveryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recoveryRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || travelOpen || needsOpen || !!selectedPeer || !!recoveryRef.current || transitRef.current?.phase === "riding";
   if (shopOpenRef.current) touchRef.current = { x: 0, y: 0 };
   const activityRef = useRef<{ quote: CityActivityQuote; timeout: ReturnType<typeof setTimeout> } | null>(null);
@@ -189,11 +190,25 @@ export default function World3D() {
       if (recoveryRef.current || activityRef.current) return;
       routeRef.current = [];
       setActive(need === "fun" ? "Une pause pour souffler" : "Un appel à un proche");
-      recoveryRef.current = setTimeout(() => {
-        gameRef.current.update((player) => ({ [need]: Math.min(100, player[need] + 25) }));
-        gameRef.current.notify(need === "fun" ? "+25 humeur" : "+25 social");
-        recoveryRef.current = null; setActive("");
-      }, 5000);
+      const started = Date.now();
+      const luxury = gameRef.current.player.luxury;
+      const total = need === "fun" ? homeRecoveryAmount(25, luxury) : 25;
+      let credited = 0;
+      const tick = () => {
+        const progress = Math.min(1, (Date.now() - started) / 5000);
+        const next = need === "fun" ? homeRecoveryAmount(25, luxury, progress) : progress < 1 ? 0 : 25;
+        const gain = next - credited;
+        if (gain > 0) {
+          credited = next;
+          gameRef.current.update((player) => ({ [need]: Math.min(100, player[need] + gain) }));
+        }
+        if (progress < 1) return;
+        if (recoveryRef.current) clearInterval(recoveryRef.current);
+        recoveryRef.current = null;
+        gameRef.current.notify(need === "fun" ? `+${total} humeur` : `+${total} social`);
+        setActive("");
+      };
+      recoveryRef.current = setInterval(tick, 200);
       return;
     }
     if (nearRef.current === "home") interactRef.current();
@@ -376,7 +391,7 @@ export default function World3D() {
       renderer.dispose(); renderer.domElement.remove();
     };
   }, [homeHood, map, places, residents]);
-  useEffect(() => () => { if (activityRef.current) clearTimeout(activityRef.current.timeout); if (recoveryRef.current) clearTimeout(recoveryRef.current); if (transitRef.current?.timer) clearTimeout(transitRef.current.timer); }, []);
+  useEffect(() => () => { if (activityRef.current) clearTimeout(activityRef.current.timeout); if (recoveryRef.current) clearInterval(recoveryRef.current); if (transitRef.current?.timer) clearTimeout(transitRef.current.timer); }, []);
   const nearPlace = places.find((p) => p.id === nearId);
   const nearPeer = game.onlinePlayers.find((peer) => peer.id === nearPeerId && peer.space_name === "dakar-city-v1");
   const day = game.player.firstDay;
