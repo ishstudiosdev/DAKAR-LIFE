@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { CHALLENGES, challengeDuration, challengePrompts, type Difficulty, type GameInput } from '@/lib/cultural-challenges';
+import { CHALLENGES, REWARD_BANDS, challengeRewards, challengeDuration, challengePrompts, type Difficulty, type GameInput } from '@/lib/cultural-challenges';
 import { useProgression } from '../progression-provider';
 import { useGame, money } from '../game-provider';
 import { coin } from '@/lib/sound';
@@ -61,11 +61,13 @@ export function ChallengeGame({ challengeId, onClose }: {
     const leave = async () => { if (runRef.current && !ended)
         await progression.act({ action: 'cancel', runId: runRef.current.id }); onClose(); };
     const result = progression.account?.lastResult;
+    const rewards = challengeRewards(challenge,difficulty,1000);
     return <div ref={dialog} className="absolute inset-0 z-[80] flex items-center justify-center bg-[#122c2b]/95 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={challenge.title}>
     <section className="relative max-h-full w-full max-w-3xl overflow-y-auto rounded-[28px] border border-[#d8c28c]/30 bg-[#193c3b] p-5 text-[#fff4dc] sm:p-8">
       <button autoFocus aria-label="Quitter le défi" onClick={leave} className="absolute right-4 top-4 grid size-11 place-items-center rounded-full bg-white/10">×</button>
       <p className="pr-12 text-xs font-bold uppercase tracking-[.2em] text-[#7edbc4]">Dakar • {challenge.kind === 'rhythm' ? 'Le rythme du quartier' : challenge.kind === 'timing' ? 'Le geste juste' : challenge.kind === 'sequence' ? 'Mémoire et savoir-faire' : 'Le coup de feu'}</p>
       <h2 className="mt-3 pr-8 text-2xl font-bold sm:text-4xl">{challenge.title}</h2>
+      {!playing&&!ended&&<p data-testid="activity-reward-preview" className="mt-3 rounded-xl border border-[#7edbc4]/25 bg-[#102b2b] p-3 text-xs leading-relaxed text-[#a8e9d7]"><b>{REWARD_BANDS[challenge.rewardBand].label}</b><span className="mt-1 block">Score parfait : {money(rewards.money)} · {rewards.xp} XP · {rewards.status} statut · {rewards.credits} éclats · {rewards.mastery} maîtrise</span><span className="mt-1 block text-white/50">Avant les effets de tes besoins et de ton équipement. La difficulté augmente les gains.</span></p>}
       {!playing && !ended && <><p className="mt-4 max-w-xl text-sm leading-relaxed text-white/75">{challenge.brief}</p><p className="mt-2 text-xs text-[#e5c879]">Score sur 1 000 · argent, XP, statut et éclats · les difficultés élevées rapportent davantage.</p><div className="mt-6 grid grid-cols-3 gap-2">{([1, 2, 3] as Difficulty[]).map(d => <button key={d} aria-pressed={difficulty === d} onClick={() => setDifficulty(d)} className={`min-h-16 rounded-2xl border px-2 py-3 text-sm ${difficulty === d ? 'border-[#e7c66a] bg-[#e7c66a] text-[#173632]' : 'border-white/20'}`}><b className="block">{['Découverte', 'Confirmé', 'Expert'][d - 1]}</b><span className="text-xs">{challengeDuration(d) / 1000} s · récompenses ×{d}</span></button>)}</div><button disabled={progression.busy} onClick={begin} className="mt-5 min-h-12 w-full rounded-xl bg-[#7edbc4] px-4 font-bold text-[#153b34] disabled:opacity-50">Jouer le défi</button></>}
       {playing && <><div className="mt-5 flex items-center justify-between text-sm"><span>Manche {difficulty} · {hits.current.length} frappes</span><b className="tabular-nums">{Math.ceil((duration - elapsed) / 1000)} s</b></div><div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#7edbc4]" style={{ width: `${100 * elapsed / duration}%` }}/></div>
         <div className="relative mt-5 h-48 overflow-hidden rounded-2xl bg-[#102b2b] sm:h-64" aria-label="Aire de jeu">

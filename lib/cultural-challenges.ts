@@ -1,6 +1,13 @@
 import { CITY_ACTIVITIES } from './city-activities';
 export type GameKind = 'rhythm' | 'sequence' | 'sort' | 'timing';
 export type Difficulty = 1 | 2 | 3;
+export type RewardBand = 'everyday' | 'skilled' | 'creative' | 'headline';
+export const REWARD_BANDS: Record<RewardBand, {label: string; credits: number; mastery: number}> = {
+ everyday: {label: 'Vie de quartier', credits: 3, mastery: 4},
+ skilled: {label: 'Savoir-faire', credits: 5, mastery: 5},
+ creative: {label: 'Création & événement', credits: 8, mastery: 7},
+ headline: {label: 'Grande scène & contrats', credits: 12, mastery: 10},
+};
 export type Challenge = {
     id: string;
     placeId: string;
@@ -9,6 +16,8 @@ export type Challenge = {
     brief: string;
     lanes: string[];
     accent: string;
+    rewardBand: RewardBand;
+    rewards: {money: number; xp: number; status: number};
 };
 const themes: Record<GameKind, {
     brief: string;
@@ -42,8 +51,20 @@ export const CHALLENGES: Challenge[] = CITY_ACTIVITIES.map(a => {
  const kind: GameKind = rhythm.includes(a.placeId) ? 'rhythm' : timing.includes(a.placeId) ? 'timing' : sequence.includes(a.placeId) ? 'sequence' : 'sort';
  const lanes = localLanes[a.placeId] ?? themes[kind].lanes;
  const instruction = kind === 'sequence' ? 'Mémorise le symbole et son étape, puis retrouve le bon pad lorsque le compte à rebours arrive à zéro.' : kind === 'sort' ? 'Trie chaque commande vers le pad du même symbole au moment où le compte à rebours arrive à zéro.' : themes[kind].brief;
- return { id: a.placeId, placeId: a.placeId, title: names[a.placeId] ?? a.title, kind, brief: `${a.description} ${instruction}`, lanes, accent: kind === 'rhythm' ? '#ee9f66' : kind === 'timing' ? '#72d5c2' : kind === 'sequence' ? '#c9a0e9' : '#e7c66a' };
+ const rewardBand: RewardBand = a.requiredStatus>=300?'headline':a.requiredStatus>=100||a.money>=1300?'creative':a.money>=1000||a.xp>=32?'skilled':'everyday';
+ return { id: a.placeId, placeId: a.placeId, title: names[a.placeId] ?? a.title, kind, brief: `${a.description} ${instruction}`, lanes, rewardBand, rewards: {money:a.money,xp:a.xp,status:a.status}, accent: kind === 'rhythm' ? '#ee9f66' : kind === 'timing' ? '#72d5c2' : kind === 'sequence' ? '#c9a0e9' : '#e7c66a' };
 });
+/** Base rewards before locked needs/perks; shared by the preview and server settlement. */
+export function challengeRewards(challenge: Challenge, difficulty: Difficulty, score: number) {
+ const quality=Math.max(0,Math.min(1000,score))/1000,band=REWARD_BANDS[challenge.rewardBand];
+ return {
+  money:Math.round(challenge.rewards.money*(.25+.75*quality)*difficulty),
+  xp:Math.round(challenge.rewards.xp*(.25+.75*quality)*difficulty),
+  status:Math.round(challenge.rewards.status*(.25+.75*quality)*difficulty),
+  credits:score<200?0:Math.floor(band.credits*(.25+.75*quality)*difficulty),
+  mastery:score<500?0:Math.round(band.mastery*quality*difficulty),
+ };
+}
 export type ChallengePrompt = {
     at: number;
     lane: number;
