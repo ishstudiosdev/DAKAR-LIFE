@@ -20,11 +20,20 @@ function load(name) {
 }
 
 const { VENUES, venue, venueForPlace, venueSelection, venuePath } = load("venues");
+const { CITY_ACTIVITIES } = load("city-activities");
+const { cityPlaces } = load("isometric-world");
 const configs = Object.values(VENUES);
 
 assert.equal(configs.length, 37);
 assert.equal(new Set(configs.map((config) => config.placeId)).size, configs.length);
 assert.equal(new Set(configs.map((config) => config.space)).size, configs.length);
+const places = cityPlaces("sandaga");
+assert.equal(places.length, 41, "3D city includes all forty activities plus home");
+for (const activity of CITY_ACTIVITIES) {
+  const place = places.find((entry) => entry.id === activity.placeId);
+  assert.ok(place, `${activity.placeId} exists on the shared city map`);
+  assert.ok(place.outdoor || venueForPlace(activity.placeId), `${activity.placeId} can run outdoors or in a 3D venue`);
+}
 
 for (const config of configs) {
   assert.equal(venue(config.kind), config);
