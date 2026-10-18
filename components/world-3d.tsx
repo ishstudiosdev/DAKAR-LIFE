@@ -12,6 +12,7 @@ import { THREE_D_SHOPS } from "@/components/world-3d-shops";
 import { World3DHome } from "@/components/world-3d-home";
 import { World3DVenue } from "@/components/world-3d-venue";
 import { World3DPhone } from "@/components/world-3d-phone";
+import { World3DControls, type MovementInput } from "@/components/world-3d-controls";
 import { PlayerSocialPanel } from "@/components/isometric/player-social-panel";
 import { heartbeat, type OnlinePlayer } from "@/lib/multiplayer";
 import { venueForPlace } from "@/lib/venues";
@@ -125,8 +126,10 @@ export default function World3D() {
   const transitRef = useRef<{ plan: RidePlan; phase: "pickup" | "riding" | "finish"; timer: ReturnType<typeof setTimeout> | null } | null>(null);
   const greetingTimes = useRef(new Map<string, number>());
   const [needsOpen, setNeedsOpen] = useState(false);
+  const touchRef = useRef<MovementInput>({ x: 0, y: 0 });
   const recoveryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || travelOpen || needsOpen || !!selectedPeer || !!recoveryRef.current || transitRef.current?.phase === "riding";
+  if (shopOpenRef.current) touchRef.current = { x: 0, y: 0 };
   const activityRef = useRef<{ quote: CityActivityQuote; timeout: ReturnType<typeof setTimeout> } | null>(null);
   const routeRef = useRef<Point[]>([]);
   const positionRef = useRef<Point>(entrance(homePlace(homeHood)));
@@ -308,8 +311,8 @@ export default function World3D() {
       frame = requestAnimationFrame(tick);
       const dt = Math.min(clock.getDelta(), 0.06);
       const pos = positionRef.current;
-      const ix = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
-      const iz = Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup"));
+      const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
+      const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
       let mx = 0, mz = 0;
       if (shopOpenRef.current) keys.clear();
       if (!shopOpenRef.current && (ix || iz)) {
@@ -396,6 +399,7 @@ export default function World3D() {
     : undefined;
   return <>
     <div ref={rootRef} className="h-full w-full cursor-grab active:cursor-grabbing">{error && <div className="grid h-full place-items-center text-black">{error}</div>}</div>
+    <World3DControls input={touchRef} disabled={shopOpenRef.current} />
     <div className="absolute right-4 top-32 flex gap-2 sm:right-6"><button aria-label={soundOff ? "Activer le son" : "Couper le son"} aria-pressed={soundOff} onClick={() => setMuted(!soundOff)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">{soundOff ? "🔇" : "🔊"}</button><button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl">▣ Mango phone</button></div>
     <aside className="absolute left-4 top-32 max-h-[40vh] w-[min(88vw,320px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/85 p-3 text-xs shadow-xl backdrop-blur-md sm:left-6">
       <div className="mb-2 font-semibold text-[#efc291]">{districtName || "Dakar"} · {places.length} places</div>

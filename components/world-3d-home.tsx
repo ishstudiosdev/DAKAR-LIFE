@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useGame } from "@/components/game-provider";
 import { HomeEditor } from "@/components/isometric/home-editor";
+import { World3DControls, type MovementInput } from "@/components/world-3d-controls";
 import { HOME_OBJECTS } from "@/lib/home-objects";
 import { DECOR, footprint, placementError, savedLayout, type FurniturePlacement } from "@/lib/home-layout";
 import { district, resolveNeighborhood, type Point } from "@/lib/isometric-world";
@@ -44,6 +45,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     }),
   ], [layout]);
   const posRef = useRef<Point>({ x: 5, y: 8 });
+  const touchRef = useRef<MovementInput>({ x: 0, y: 0 });
   useEffect(() => {
     if (game.isDemo || !game.supabaseId) return;
     const id = game.supabaseId;
@@ -166,8 +168,8 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     const clock = new THREE.Clock(); let frame = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick); const dt = Math.min(clock.getDelta(), 0.06); const p = posRef.current;
-      const ix = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
-      const iz = Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup"));
+      const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
+      const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
       let vx = 0, vz = 0;
       if (editorRef.current) keys.clear();
       if (!editorRef.current && (ix || iz)) { routeRef.current = []; pendingRef.current = null; vx = Math.cos(yaw) * ix + Math.sin(yaw) * iz; vz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz; const len = Math.hypot(vx, vz); vx /= len; vz /= len; }
@@ -189,6 +191,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
   useEffect(() => () => { if (actionTimer.current) clearTimeout(actionTimer.current); }, []);
   return <div className="absolute inset-0 z-20 bg-[#c8bb9e] text-white">
     <div ref={root} className="h-full w-full cursor-grab active:cursor-grabbing">{error}</div>
+    <World3DControls input={touchRef} disabled={editorOpen || !!busy} />
     <div className="pointer-events-none absolute left-4 top-4 rounded-xl border border-white/15 bg-[#16201c]/85 px-4 py-3 shadow-xl backdrop-blur-md">
       <p className="text-[10px] uppercase tracking-[.2em] text-[#e7bd8d]">Your saved home in 3D</p>
       <h2 className="text-lg font-semibold">{mansion?.name ?? game.player.home}</h2>

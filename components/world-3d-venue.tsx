@@ -11,6 +11,7 @@ import { businessInterior, type BusinessId, type InteriorFixture } from "@/lib/b
 import { venue, venueForPlace, venuePath } from "@/lib/venues";
 import { DISTRICTS, type Point } from "@/lib/isometric-world";
 import { THREE_D_SHOPS, World3DShops } from "@/components/world-3d-shops";
+import { World3DControls, type MovementInput } from "@/components/world-3d-controls";
 import { NpcBusinessPanel } from "@/components/isometric/npc-business-panel";
 import { ChallengeGame } from "@/components/isometric/challenge-game";
 import { LuxuryHub } from "@/components/isometric/luxury-hub";
@@ -67,6 +68,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
   const [error, setError] = useState("");
   const routeRef = useRef<Point[]>([]);
   const positionRef = useRef<Point>(config?.spawn ?? { x: 5, y: 8 });
+  const touchRef = useRef<MovementInput>({ x: 0, y: 0 });
   useEffect(() => {
     if (game.isDemo || !game.supabaseId || !config) return;
     const id = game.supabaseId;
@@ -182,8 +184,8 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
     const clock = new THREE.Clock(); let frame = 0, hudAt = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick); const dt = Math.min(clock.getDelta(), 0.06); const p = positionRef.current;
-      const ix = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
-      const iz = Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup"));
+      const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
+      const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
       let vx = 0, vz = 0;
       if (shopOpenRef.current) keys.clear();
       if (!shopOpenRef.current && (ix || iz)) { routeRef.current = []; vx = Math.cos(yaw) * ix + Math.sin(yaw) * iz; vz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz; const len = Math.hypot(vx, vz); vx /= len; vz /= len; }
@@ -203,6 +205,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
   const shift = quoteShift(game.player, getJobSalary(game.player.job), luxuryBonuses(game.player.luxury));
   return <div className="absolute inset-0 z-20 bg-[#cbb799] text-white">
     <div ref={mount} className="h-full w-full cursor-grab active:cursor-grabbing">{error}</div>
+    <World3DControls input={touchRef} disabled={shopOpenRef.current || !!busy} />
     <div className="pointer-events-none absolute left-4 top-4 rounded-xl border border-white/15 bg-[#17221f]/90 px-4 py-3 shadow-xl backdrop-blur-md">
       <p className="text-[10px] uppercase tracking-[.2em] text-[#efc590]">{room.title}</p>
       <h2 className="text-lg font-semibold">{config.area}</h2>
