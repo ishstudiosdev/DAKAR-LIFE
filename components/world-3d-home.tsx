@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useGame } from "@/components/game-provider";
+import { HomeEditor } from "@/components/isometric/home-editor";
 import { HOME_OBJECTS } from "@/lib/home-objects";
-import { DECOR, footprint, savedLayout } from "@/lib/home-layout";
+import { DECOR, footprint, placementError, savedLayout, type FurniturePlacement } from "@/lib/home-layout";
 import { blocked, findPath, type Point } from "@/lib/isometric-world";
 
 type HomeTarget = { id: string; name: string; stand: Point; cost: number; gain: number; effect: "sleep" | "eat" | "wash" | "relax" | "light" };
@@ -17,7 +18,10 @@ const bx = (parent: THREE.Object3D, w: number, h: number, d: number, x: number, 
 export function World3DHome({ onLeave }: { onLeave: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
-  const layout = useMemo(() => savedLayout(game.player.homeLayout, game.player.inventory), [game.player.homeLayout, game.player.inventory]);
+  const saved = useMemo(() => savedLayout(game.player.homeLayout, game.player.inventory), [game.player.homeLayout, game.player.inventory]);
+  const [draft, setDraft] = useState<FurniturePlacement[] | null>(null);
+  const [candidate, setCandidate] = useState<FurniturePlacement | null>(null);
+  const layout = draft ?? saved;
   const targets = useMemo<HomeTarget[]>(() => [
     ...FIXED,
     ...layout.flatMap((item) => {
@@ -34,6 +38,21 @@ export function World3DHome({ onLeave }: { onLeave: () => void }) {
   const [busy, setBusy] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const editorOpen = draft !== null;
+  const editorRef = useRef(editorOpen); editorRef.current = editorOpen;
+  const candidateMesh = useRef<THREE.Mesh | null>(null);
+  const placementIssue = candidate && draft ? placementError(draft, candidate, { x: Math.round(posRef.current.x), y: Math.round(posRef.current.y) }) : null;
+  useEffect(() => {
+    const mesh = candidateMesh.current;
+    if (!mesh) return;
+    mesh.visible = !!candidate;
+    if (candidate) {
+      const rect = footprint(candidate);
+      mesh.position.set(rect.x + rect.w / 2 - 5, 0.16, rect.y + rect.d / 2 - 5);
+      mesh.scale.set(rect.w, 1, rect.d);
+      (mesh.material as THREE.MeshBasicMaterial).color.set(placementIssue ? 0xdd5e52 : 0x55bd82);
+    }
+  }, [candidate, placementIssue, layout]);
   const actionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startAction = (target: HomeTarget) => {
     if (busy) return;
@@ -97,13 +116,15 @@ export function World3DHome({ onLeave }: { onLeave: () => void }) {
       if (item.id === "iso-plant") { bx(scene, 0.5, 0.5, 0.5, x, 0.27, z, 0x9b694b); const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), new THREE.MeshStandardMaterial({ color: 0x66824e })); leaf.position.set(x, 0.92, z); scene.add(leaf); }
       if (item.id === "iso-lamp") { bx(scene, 0.08, 1.25, 0.08, x, 0.65, z, 0x9c7851); bx(scene, 0.6, 0.45, 0.6, x, 1.4, z, 0xe5c27e); }
     }
+    const preview = new THREE.Mesh(new THREE.BoxGeometry(1, 0.3, 1), new THREE.MeshBasicMaterial({ color: 0x55bd82, transparent: true, opacity: 0.5, depthWrite: false }));
+    preview.visible = false; preview.renderOrder = 3; scene.add(preview); candidateMesh.current = preview;
     const avatar = new THREE.Group(); scene.add(avatar);
     bx(avatar, 0.42, 0.7, 0.28, 0, 1.1, 0, gameRef.current.player.outfitColor);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshStandardMaterial({ color: gameRef.current.player.skinTone })); head.position.y = 1.62; avatar.add(head);
     for (const dx of [-0.14, 0.14]) bx(avatar, 0.11, 0.62, 0.11, dx, 0.4, 0, 0x39413e);
     let yaw = 0.7, distance = 16, dragging = false, px = 0, py = 0;
     const keys = new Set<string>();
-    const down = (e: KeyboardEvent) => { const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); };
+    const down = (e: KeyboardEvent) => { if (editorRef.current) return; const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); };
     const up = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
     const pdown = (e: PointerEvent) => { dragging = true; px = e.clientX; py = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); };
     const pmove = (e: PointerEvent) => { if (!dragging) return; yaw -= (e.clientX - px) * 0.005; px = e.clientX; py = e.clientY; };
@@ -118,8 +139,9 @@ export function World3DHome({ onLeave }: { onLeave: () => void }) {
       const ix = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
       const iz = Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup"));
       let vx = 0, vz = 0;
-      if (ix || iz) { routeRef.current = []; pendingRef.current = null; vx = Math.cos(yaw) * ix + Math.sin(yaw) * iz; vz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz; const len = Math.hypot(vx, vz); vx /= len; vz /= len; }
-      else if (routeRef.current.length) { const next = routeRef.current[0]; vx = next.x - p.x; vz = next.y - p.y; const len = Math.hypot(vx, vz); if (len < 0.1) { p.x = next.x; p.y = next.y; routeRef.current.shift(); } else { vx /= len; vz /= len; } }
+      if (editorRef.current) keys.clear();
+      if (!editorRef.current && (ix || iz)) { routeRef.current = []; pendingRef.current = null; vx = Math.cos(yaw) * ix + Math.sin(yaw) * iz; vz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz; const len = Math.hypot(vx, vz); vx /= len; vz /= len; }
+      else if (!editorRef.current && routeRef.current.length) { const next = routeRef.current[0]; vx = next.x - p.x; vz = next.y - p.y; const len = Math.hypot(vx, vz); if (len < 0.1) { p.x = next.x; p.y = next.y; routeRef.current.shift(); } else { vx /= len; vz /= len; } }
       if (vx || vz) {
         const step = Math.min(dt * 3.8, routeRef.current.length ? Math.hypot(routeRef.current[0].x - p.x, routeRef.current[0].y - p.y) : 0.25);
         const obstacles = layout.map(footprint);
@@ -132,7 +154,7 @@ export function World3DHome({ onLeave }: { onLeave: () => void }) {
       const focus = avatar.position.clone(); camera.position.set(focus.x + Math.sin(yaw) * distance * 0.7, 11, focus.z + Math.cos(yaw) * distance * 0.7); camera.lookAt(focus.x, 0, focus.z);
       renderer.render(scene, camera);
     }; tick();
-    return () => { cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) m.dispose(); } }); renderer.dispose(); renderer.domElement.remove(); };
+    return () => { cancelAnimationFrame(frame); candidateMesh.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) m.dispose(); } }); renderer.dispose(); renderer.domElement.remove(); };
   }, [layout]);
   useEffect(() => () => { if (actionTimer.current) clearTimeout(actionTimer.current); }, []);
   return <div className="absolute inset-0 z-20 bg-[#c8bb9e] text-white">
@@ -142,12 +164,14 @@ export function World3DHome({ onLeave }: { onLeave: () => void }) {
       <h2 className="text-lg font-semibold">{game.player.home}</h2>
       <p className="text-xs text-white/65">Faim {game.player.hunger} · Énergie {game.player.energy} · Hygiène {game.player.hygiene}</p>
     </div>
-    <button onClick={onLeave} disabled={!!busy} className="absolute right-4 top-4 rounded-xl bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl disabled:opacity-50">Return to street ↗</button>
+    <button onClick={onLeave} disabled={!!busy || editorOpen} className="absolute right-4 top-4 rounded-xl bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl disabled:opacity-50">Return to street ↗</button>
     <div className="absolute bottom-4 left-1/2 w-[min(94vw,720px)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#16201c]/90 p-3 shadow-xl backdrop-blur-md">
+      <div className="mb-2 flex items-center justify-between gap-3"><span className="text-xs text-white/65">{layout.length} meubles placés</span><button disabled={!!busy || editorOpen} onClick={() => { routeRef.current = []; pendingRef.current = null; setDraft(saved.map((item) => ({ ...item }))); setCandidate(null); }} className="rounded-lg bg-[#e6b979] px-3 py-2 text-xs font-semibold text-[#18231d] disabled:opacity-50">Aménager ma maison</button></div>
       <div className="flex gap-2 overflow-x-auto pb-1">
         {targets.map((target) => <button key={target.id} disabled={!!busy} onClick={() => choose(target)} className="min-w-32 rounded-lg bg-white/10 px-3 py-2 text-left text-xs hover:bg-white/20 disabled:opacity-50"><strong className="block text-[#f0c18b]">{target.name}</strong>{target.gain ? `${target.cost ? `${target.cost} VCFA · ` : ""}+${target.gain}` : "Interact"}</button>)}
       </div>
       <p className="mt-2 text-xs text-white/70">{busy ? `${busy} · 5 s` : status || "Choose an object to walk to it. WASD also moves inside."}</p>
     </div>
+    {draft && <HomeEditor inventory={game.player.inventory} layout={draft} candidate={candidate} error={placementIssue} instructions="Choisis un meuble, déplace-le avec les flèches et vérifie son emplacement vert dans la pièce 3D." onSelect={(id) => setCandidate(draft.find((item) => item.id === id) ?? { id, x: 7, y: 4, rotation: 0 })} onRotate={() => setCandidate((item) => item ? { ...item, rotation: (item.rotation + 1) % 4 } : item)} onNudge={(x, y) => setCandidate((item) => item ? { ...item, x: item.x + x, y: item.y + y } : item)} onPlace={() => { if (candidate && !placementError(draft, candidate, { x: Math.round(posRef.current.x), y: Math.round(posRef.current.y) })) { setDraft([...draft.filter((item) => item.id !== candidate.id), { ...candidate }]); setCandidate(null); } }} onStore={() => { setDraft(draft.filter((item) => item.id !== candidate?.id)); setCandidate(null); }} onSave={() => { gameRef.current.update({ homeLayout: draft }); gameRef.current.notify("Ta maison est enregistrée. Nanga def !"); setDraft(null); setCandidate(null); }} onCancel={() => { setDraft(null); setCandidate(null); }} />}
   </div>;
 }

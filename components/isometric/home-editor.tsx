@@ -12,6 +12,7 @@ type Props = {
   onStore: () => void;
   onSave: () => void;
   onCancel: () => void;
+  instructions?: string;
 };
 export function HomeEditor(p: Props) {
   const owned = DECOR.filter((d) => p.inventory.includes(d.id));
@@ -29,7 +30,7 @@ export function HomeEditor(p: Props) {
         </span>
       </div>
       <p className="my-2 text-xs text-white/65">
-        Choisis un meuble, puis touche une case du sol.
+        {p.instructions ?? "Choisis un meuble, puis touche une case du sol."}
       </p>
       <div className="flex gap-2 overflow-x-auto pb-2">
         {owned.map((d) => (
