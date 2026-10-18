@@ -8,6 +8,7 @@ import { rentFor } from "@/lib/rent";
 const apps = [
   { href: "/jobs", icon: "▣", name: "Carrières", color: "#65947d" },
   { href: "/shop", icon: "◇", name: "Boutique", color: "#bc825f" },
+  { href: "/home", icon: "⌂", name: "Logements", color: "#ad8860" },
   { href: "/chat", icon: "◉", name: "Messages", color: "#6698ad" },
   { href: "/election", icon: "✦", name: "Élections", color: "#b5986c" },
   { href: "/profile", icon: "◎", name: "Profil", color: "#967ba4" },

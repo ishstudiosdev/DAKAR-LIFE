@@ -11,6 +11,9 @@ import { businessInterior, type BusinessId, type InteriorFixture } from "@/lib/b
 import { venue, venueForPlace, venuePath } from "@/lib/venues";
 import { DISTRICTS, type Point } from "@/lib/isometric-world";
 import { THREE_D_SHOPS, World3DShops } from "@/components/world-3d-shops";
+import { NpcBusinessPanel } from "@/components/isometric/npc-business-panel";
+import { ChallengeGame } from "@/components/isometric/challenge-game";
+import { LuxuryHub } from "@/components/isometric/luxury-hub";
 import type { QuestEvent } from "@/lib/first-day";
 
 const fixtureColor: Record<string, number> = {
@@ -48,7 +51,10 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
   const mount = useRef<HTMLDivElement>(null);
   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
   const [shopOpen, setShopOpen] = useState(false);
-  const shopOpenRef = useRef(false); shopOpenRef.current = shopOpen;
+  const [businessOpen, setBusinessOpen] = useState(false);
+  const [luxuryOpen, setLuxuryOpen] = useState(false);
+  const [challengeId, setChallengeId] = useState<string | null>(null);
+  const shopOpenRef = useRef(false); shopOpenRef.current = shopOpen || businessOpen || luxuryOpen || !!challengeId;
   const [nearHost, setNearHost] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -173,11 +179,15 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
     <div className="absolute bottom-4 left-1/2 flex w-[min(94vw,620px)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#17221f]/90 p-3 text-xs shadow-xl backdrop-blur-md">
       {THREE_D_SHOPS.has(placeId) && <button disabled={!!busy} onClick={() => setShopOpen(true)} className="rounded-lg bg-[#e6b979] px-4 py-3 font-semibold text-[#18231d] disabled:opacity-45">Browse {config.area}</button>}
       {mission && <button disabled={!nearHost || !!busy} onClick={startMission} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{busy || mission.title}</button>}
+      {mission && <button disabled={!nearHost || !!busy} onClick={() => setBusinessOpen(true)} className="rounded-lg bg-[#537a6a] px-4 py-3 font-semibold disabled:opacity-45">Parler à {config.sellerName}</button>}
       {(placeId === "fashion" || placeId === "cafe") && <button disabled={!nearHost || !!busy || !shift.allowed} onClick={startShift} title={shift.reason ?? undefined} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{shift.allowed ? `Shift · +${money(shift.salary)} · +${shift.xp} XP` : shift.reason}</button>}
       {place?.kind === "food" && placeId !== "cafe" && <button disabled={!nearHost || !!busy || game.player.balance < 1500} onClick={orderFood} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{place.offer ?? "Manger"} · 1 500 VCFA · +30 faim</button>}
       {!nearHost && mission && <button onClick={goToHost} className="rounded-lg bg-white/12 px-4 py-3">Walk to host</button>}
       <span className="text-white/55">WASD move · drag orbit · scroll zoom</span>
     </div>
     {shopOpen && <World3DShops placeId={placeId} onLeave={() => setShopOpen(false)} onQuestEvent={onQuestEvent} onWork={startShift} />}
+    {businessOpen && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={`Parler avec ${config.sellerName}`} className="relative max-h-[88dvh] w-[min(94vw,540px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#243b35] p-5 shadow-2xl"><button onClick={() => setBusinessOpen(false)} aria-label="Fermer la conversation" className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-1 text-xl">×</button><NpcBusinessPanel placeId={placeId} onChallenge={(id) => { setBusinessOpen(false); setChallengeId(id); }} onLuxury={() => { setBusinessOpen(false); setLuxuryOpen(true); }} /></section></div>}
+    {luxuryOpen && <LuxuryHub onClose={() => setLuxuryOpen(false)} onChallenge={(id) => { setLuxuryOpen(false); setChallengeId(id); }} />}
+    {challengeId && <ChallengeGame challengeId={challengeId} onClose={() => setChallengeId(null)} />}
   </div>;
 }
