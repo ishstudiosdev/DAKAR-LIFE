@@ -3,6 +3,7 @@ const load=require('./load-ts.cjs');
 const {newProgression,applyProgression,leaderboardRows}=load('lib/progression.ts');
 const {CHALLENGES,challengePrompts,challengeDuration,scoreChallenge}=load('lib/cultural-challenges.ts');
 const {LUXURY,luxuryBonuses}=load('lib/luxury.ts');
+const {homeRecoveryAmount}=load('lib/home-recovery.ts');
 const {npcBusiness,npcReaction}=load('lib/npc-business.ts');
 const {DISTRICTS}=load('lib/isometric-world.ts');
 const {verifyWaveSignature,completedWavePack}=load('lib/wave-payments.ts');
@@ -40,6 +41,10 @@ applyProgression(milestones,{action:'finish',runId:milestones.run.id,inputs},370
 for(const item of ['aura-sabar','companion-teranga','mansion-corniche'])assert.ok(milestones.inventory.includes(item),'milestone grants '+item);
 const perks=luxuryBonuses({mansion:'mansion-almadies',aura:'aura-atlantique',companion:'companion-baobab',boubou:'boubou-ndar-white',car:'car-edition-corniche-black'});
 assert.ok(perks.pay>1&&perks.pay<=1.75&&perks.xp>1&&perks.status>1&&perks.fatigue<1);
+assert.equal(homeRecoveryAmount(35),35,'ordinary home recovery is unchanged');
+assert.equal(homeRecoveryAmount(35,{mansion:'mansion-corniche'}),42,'Corniche home perk applies in both renderers');
+assert.equal(homeRecoveryAmount(35,{mansion:'mansion-almadies'}),47,'Almadies home perk applies in both renderers');
+assert.equal(homeRecoveryAmount(35,{mansion:'mansion-almadies'},.5),23,'partial recovery uses the same rounding');
 assert.equal(leaderboardRows([{...score,owner:'one',name:'A'},{...score,owner:'one',name:'A',score:300},{...score,owner:'two',name:'B',score:800}]).length,2);
 const now=1700000000000,secret='test-only-secret',event={type:'checkout.session.completed',data:{id:'cos-test',client_reference:'00000000-0000-0000-0000-000000000001:discover:00000000-0000-0000-0000-000000000002',amount:'1000',currency:'XOF',payment_status:'succeeded'}},raw=JSON.stringify(event),time=Math.floor(now/1000);
 const signature=`t=${time},v1=${crypto.createHmac('sha256',secret).update(String(time)+raw).digest('hex')}`;

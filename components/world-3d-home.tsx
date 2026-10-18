@@ -12,6 +12,7 @@ import { heartbeat } from "@/lib/multiplayer";
 import { home3DBlocked, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
 import { homeTheme, mansionTheme } from "@/lib/home-theme";
 import { luxuryItem } from "@/lib/luxury";
+import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { eligibleForMealAid, needsWalkMultiplier } from "@/lib/needs-effects";
 import type { QuestEvent } from "@/lib/first-day";
 
@@ -75,9 +76,9 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       (mesh.material as THREE.MeshBasicMaterial).color.set(placementIssue ? 0xdd5e52 : 0x55bd82);
     }
   }, [candidate, placementIssue, layout]);
-  const actionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const actionTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const startAction = (target: HomeTarget) => {
-    if (busy) return;
+    if (busy || actionTimer.current) return;
     if (target.effect === "light") {
       if (target.id === "iso-lamp") {
         gameRef.current.update((player) => ({ homeLights: { ...player.homeLights, [target.id]: !player.homeLights?.[target.id] } }));
@@ -90,15 +91,29 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     if (cost && current.player.balance < cost) { current.notify("Pas assez de VCFA pour cet encas."); return; }
     if (cost && !current.spend(cost)) return;
     setBusy(target.name);
-    actionTimer.current = setTimeout(() => {
-      current.update((player) => target.effect === "sleep" ? { energy: Math.min(100, player.energy + target.gain) }
-        : target.effect === "eat" ? { hunger: Math.min(100, player.hunger + target.gain) }
-        : target.effect === "wash" ? { hygiene: Math.min(100, player.hygiene + target.gain) }
-        : { fun: Math.min(100, player.fun + target.gain) });
-      current.notify(`${target.name} · +${target.gain} ${target.effect === "sleep" ? "énergie" : target.effect === "eat" ? "faim" : target.effect === "wash" ? "hygiène" : "humeur"}`);
+    const started = Date.now();
+    const luxury = current.player.luxury;
+    const total = homeRecoveryAmount(target.gain, luxury);
+    let credited = 0;
+    const tick = () => {
+      const progress = Math.min(1, (Date.now() - started) / 5000);
+      const next = homeRecoveryAmount(target.gain, luxury, progress);
+      const gain = next - credited;
+      if (gain > 0) {
+        credited = next;
+        gameRef.current.update((player) => target.effect === "sleep" ? { energy: Math.min(100, player.energy + gain) }
+          : target.effect === "eat" ? { hunger: Math.min(100, player.hunger + gain) }
+          : target.effect === "wash" ? { hygiene: Math.min(100, player.hygiene + gain) }
+          : { fun: Math.min(100, player.fun + gain) });
+      }
+      if (progress < 1) return;
+      if (actionTimer.current) clearInterval(actionTimer.current);
+      actionTimer.current = null;
+      gameRef.current.notify(`${target.name} · +${total} ${target.effect === "sleep" ? "énergie" : target.effect === "eat" ? "faim" : target.effect === "wash" ? "hygiène" : "humeur"}`);
       if (target.effect === "eat") onQuestEvent({ type: "ate", atHome: true });
-      setBusy(""); setStatus(`${target.name} terminé.`); actionTimer.current = null;
-    }, 5000);
+      setBusy(""); setStatus(`${target.name} terminé.`);
+    };
+    actionTimer.current = setInterval(tick, 200);
   };
   const choose = (target: HomeTarget) => {
     if (busy) return;
@@ -188,7 +203,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     }; tick();
     return () => { cancelAnimationFrame(frame); candidateMesh.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) m.dispose(); } }); renderer.dispose(); renderer.domElement.remove(); };
   }, [layout, rooms, theme.floorColors, theme.grout, theme.skirting, theme.wall]);
-  useEffect(() => () => { if (actionTimer.current) clearTimeout(actionTimer.current); }, []);
+  useEffect(() => () => { if (actionTimer.current) clearInterval(actionTimer.current); }, []);
   return <div className="absolute inset-0 z-20 bg-[#c8bb9e] text-white">
     <div ref={root} className="h-full w-full cursor-grab active:cursor-grabbing">{error}</div>
     <World3DControls input={touchRef} disabled={editorOpen || !!busy} />
@@ -203,7 +218,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     <div className="absolute bottom-4 left-1/2 w-[min(94vw,720px)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#16201c]/90 p-3 shadow-xl backdrop-blur-md">
       <div className="mb-2 flex items-center justify-between gap-3"><span className="text-xs text-white/65">{layout.length} meubles placés</span><button disabled={!!busy || editorOpen} onClick={() => { routeRef.current = []; pendingRef.current = null; setDraft(saved.map((item) => ({ ...item }))); setCandidate(null); }} className="rounded-lg bg-[#e6b979] px-3 py-2 text-xs font-semibold text-[#18231d] disabled:opacity-50">Aménager ma maison</button></div>
       <div className="flex gap-2 overflow-x-auto pb-1">
-        {targets.map((target) => <button key={target.id} disabled={!!busy || editorOpen} onClick={() => choose(target)} className="min-w-32 rounded-lg bg-white/10 px-3 py-2 text-left text-xs hover:bg-white/20 disabled:opacity-50"><strong className="block text-[#f0c18b]">{target.name}</strong>{target.gain ? `${target.effect === "eat" && eligibleForMealAid(game.player, game.player.balance) ? "Repas solidaire · " : target.cost ? `${target.cost} VCFA · ` : ""}+${target.gain}` : "Interact"}</button>)}
+        {targets.map((target) => <button key={target.id} disabled={!!busy || editorOpen} onClick={() => choose(target)} className="min-w-32 rounded-lg bg-white/10 px-3 py-2 text-left text-xs hover:bg-white/20 disabled:opacity-50"><strong className="block text-[#f0c18b]">{target.name}</strong>{target.gain ? `${target.effect === "eat" && eligibleForMealAid(game.player, game.player.balance) ? "Repas solidaire · " : target.cost ? `${target.cost} VCFA · ` : ""}+${homeRecoveryAmount(target.gain, game.player.luxury)}` : "Interact"}</button>)}
       </div>
       <p className="mt-2 text-xs text-white/70">{busy ? `${busy} · 5 s` : status || "Choose an object to walk to it. WASD also moves inside."}</p>
     </div>

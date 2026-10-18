@@ -87,6 +87,7 @@ import {
 import { validRoadRide } from "@/lib/vehicle-motion";
 import {NpcBusinessPanel} from './npc-business-panel';
 import {luxuryBonuses,luxuryItem} from '@/lib/luxury';
+import { homeRecoveryAmount } from '@/lib/home-recovery';
 import {CHALLENGES} from '@/lib/cultural-challenges';
 const ChallengeGame=dynamic(()=>import('./challenge-game').then(m=>m.ChallengeGame),{ssr:false});
 const LuxuryHub=dynamic(()=>import('./luxury-hub').then(m=>m.LuxuryHub),{ssr:false});
@@ -275,13 +276,7 @@ export function LifeWorld() {
             : effect === "relax"
               ? 25
               : 40;
-      const target = Math.floor(
-        gain * luxuryBonuses(latest.current.player.luxury).recovery *
-          Math.max(
-            0,
-            Math.min(1, 1 - (activity.end - now) / activity.duration),
-          ),
-      );
+      const target = homeRecoveryAmount(gain, latest.current.player.luxury, 1 - (activity.end - now) / activity.duration);
       if (target > restored.current) {
         const g = latest.current;
         const gain = target - restored.current;
