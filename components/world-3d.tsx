@@ -19,6 +19,7 @@ import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
 import { sidewalkTiles } from "@/lib/world-3d-streets";
+import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { isMuted, onMuteChange, setAmbience, setMuted, unlockAudio } from "@/lib/sound";
@@ -160,19 +161,6 @@ function addCityProp(scene: THREE.Scene, prop: Prop) {
     sail.position.set(0.38, 1.23, 0); sail.rotation.y = Math.PI / 2; group.add(sail);
   }
 }
-function addPerson(scene: THREE.Scene, player: { skinTone: string; outfitColor: string }) {
-  const g = new THREE.Group(); scene.add(g);
-  const skin = C(player.skinTone, 0x8d5b40), shirt = C(player.outfitColor, 0x2f7770);
-  block(g, 0.45, 0.73, 0.28, 0, 1.1, 0, shirt);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshStandardMaterial({ color: skin })); head.position.y = 1.62; head.castShadow = true; g.add(head);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.185, 10, 8), new THREE.MeshStandardMaterial({ color: 0x24211e })); hair.scale.y = 0.42; hair.position.y = 1.75; g.add(hair);
-  for (const side of [-1, 1]) {
-    block(g, 0.12, 0.65, 0.12, side * 0.14, 0.39, 0, 0x3e4140);
-    block(g, 0.1, 0.63, 0.1, side * 0.3, 1.08, 0, skin);
-  }
-  return g;
-}
-
 export default function World3D() {
   const rootRef = useRef<HTMLDivElement>(null);
   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
@@ -380,7 +368,7 @@ export default function World3D() {
     }
     addBuilding(scene, homePlace(homeHood));
     for (const resident of residents) {
-      const person = addPerson(scene, resident.look);
+      const person = createWorld3DAvatar(resident.look); scene.add(person);
       person.position.set(X(resident.position.x + 0.5), 0, Z(resident.position.y + 0.5));
       person.rotation.y = (resident.position.x + resident.position.y) % 4 * Math.PI / 2;
     }
@@ -392,7 +380,7 @@ export default function World3D() {
         visible.add(peer.id);
         let actor = peerActors.get(peer.id);
         if (!actor) {
-          actor = addPerson(scene, { skinTone: peer.skin_tone, outfitColor: peer.outfit_color });
+          actor = createWorld3DAvatar({ skinTone: peer.skin_tone, outfitColor: peer.outfit_color }); scene.add(actor);
           peerActors.set(peer.id, actor);
         }
         actor.position.set(X(peer.position_x + 0.5), 0, Z(peer.position_z + 0.5));
@@ -401,7 +389,7 @@ export default function World3D() {
     };
     for (let x = 0; x < CITY_W; x++) for (let y = 0; y < CITY_H; y++) if (isWater(x, y) && (x === 0 || y === 0 || x === CITY_W - 1 || y === CITY_H - 1))
       block(scene, 1, 0.03, 1, X(x + 0.5), -0.02, Z(y + 0.5), 0x5d9faf, false);
-    const character = addPerson(scene, gameRef.current.player);
+    const character = createWorld3DAvatar(gameRef.current.player); scene.add(character);
     let yaw = 0.6, pitch = 0.65, distance = 13, dragging = false, px = 0, py = 0;
     const keys = new Set<string>();
     let lastSaved = gameRef.current.player.world3DPosition;
@@ -425,6 +413,7 @@ export default function World3D() {
     const tick = () => {
       frame = requestAnimationFrame(tick);
       const dt = world3DFrameSeconds(clock.getDelta());
+      syncWorld3DAvatar(character, gameRef.current.player);
       const pos = positionRef.current;
       const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
       const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);

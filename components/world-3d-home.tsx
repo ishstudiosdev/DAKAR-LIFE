@@ -13,6 +13,7 @@ import { home3DBlocked, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
 import { homeTheme, mansionTheme } from "@/lib/home-theme";
 import { luxuryItem } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
+import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { eligibleForMealAid, needsWalkMultiplier } from "@/lib/needs-effects";
 import type { QuestEvent } from "@/lib/first-day";
@@ -166,10 +167,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     }
     const preview = new THREE.Mesh(new THREE.BoxGeometry(1, 0.3, 1), new THREE.MeshBasicMaterial({ color: 0x55bd82, transparent: true, opacity: 0.5, depthWrite: false }));
     preview.visible = false; preview.renderOrder = 3; scene.add(preview); candidateMesh.current = preview;
-    const avatar = new THREE.Group(); scene.add(avatar);
-    bx(avatar, 0.42, 0.7, 0.28, 0, 1.1, 0, gameRef.current.player.outfitColor);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshStandardMaterial({ color: gameRef.current.player.skinTone })); head.position.y = 1.62; avatar.add(head);
-    for (const dx of [-0.14, 0.14]) bx(avatar, 0.11, 0.62, 0.11, dx, 0.4, 0, 0x39413e);
+    const avatar = createWorld3DAvatar(gameRef.current.player); scene.add(avatar);
     let yaw = 0.7, distance = 16, dragging = false, px = 0, py = 0;
     const keys = new Set<string>();
     const down = (e: KeyboardEvent) => { if (editorRef.current) return; const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); };
@@ -184,6 +182,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     const clock = new THREE.Clock(); let frame = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick); const dt = world3DFrameSeconds(clock.getDelta()); const p = posRef.current;
+      syncWorld3DAvatar(avatar, gameRef.current.player);
       const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
       const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
       let vx = 0, vz = 0;

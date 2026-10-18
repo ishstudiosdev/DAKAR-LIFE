@@ -8,6 +8,7 @@ import { finishShift, needsWalkMultiplier, quoteShift } from "@/lib/needs-effect
 import { getJobSalary } from "@/lib/job-salary";
 import { luxuryBonuses } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
+import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { businessInterior, type BusinessId, type InteriorFixture } from "@/lib/business-interiors";
 import { venue, venueForPlace, venuePath } from "@/lib/venues";
@@ -162,10 +163,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
     const host = new THREE.Group(); scene.add(host);
     cube(scene, 0.5, 0.85, 0.3, -0.8, 1, -room.depth / 2 + 3, room.accent);
     const hostHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a5b40 })); hostHead.position.set(-0.8, 1.62, -room.depth / 2 + 3); scene.add(hostHead);
-    const avatar = new THREE.Group(); scene.add(avatar);
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.7, 0.27), new THREE.MeshStandardMaterial({ color: gameRef.current.player.outfitColor })); torso.position.y = 1.05; avatar.add(torso);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshStandardMaterial({ color: gameRef.current.player.skinTone })); head.position.y = 1.55; avatar.add(head);
-    for (const dx of [-0.14, 0.14]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.63, 0.1), new THREE.MeshStandardMaterial({ color: 0x3d4340 })); leg.position.set(dx, 0.37, 0); avatar.add(leg); }
+    const avatar = createWorld3DAvatar(gameRef.current.player); scene.add(avatar);
     const peerActors = new Map<string, THREE.Group>();
     const syncPeers = () => {
       const visible = new Set<string>();
@@ -174,10 +172,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
         visible.add(peer.id);
         let actor = peerActors.get(peer.id);
         if (!actor) {
-          actor = new THREE.Group(); scene.add(actor); peerActors.set(peer.id, actor);
-          const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.7, 0.27), new THREE.MeshStandardMaterial({ color: peer.outfit_color })); body.position.y = 1.05; actor.add(body);
-          const face = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshStandardMaterial({ color: peer.skin_tone })); face.position.y = 1.55; actor.add(face);
-          for (const dx of [-0.14, 0.14]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.63, 0.1), new THREE.MeshStandardMaterial({ color: 0x3d4340 })); leg.position.set(dx, 0.37, 0); actor.add(leg); }
+          actor = createWorld3DAvatar({ skinTone: peer.skin_tone, outfitColor: peer.outfit_color }); scene.add(actor); peerActors.set(peer.id, actor);
         }
         actor.position.set(peer.position_x - room.width / 2, 0, peer.position_z - room.depth / 2);
       }
@@ -199,6 +194,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
     const clock = new THREE.Clock(); let frame = 0, hudAt = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick); const dt = world3DFrameSeconds(clock.getDelta()); const p = positionRef.current;
+      syncWorld3DAvatar(avatar, gameRef.current.player);
       const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
       const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
       let vx = 0, vz = 0;
