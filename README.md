@@ -11,6 +11,8 @@ npm run dev
 
 Copy `.env.example` to `.env.local` to enable Supabase. Apply `supabase/schema.sql` in the Supabase SQL editor. Without those variables, player actions persist in `localStorage` for an instant playable demo.
 
+For an optimized local game with durable earned luxury progression, run `npm run build` followed by `npm run start:local`. Open `/game` and choose **La belle vie** for 40 challenges, the collection and leaderboards. See [the economy and deployment guide](docs/progression-economy.md) for the additional Supabase migration, Wave setup, reward rules and browser checks. Real payments are disabled in local mode.
+
 ## Production notes
 
 - Never expose the Wave secret in the browser. Create checkout sessions in a server route and credit VCFA only after a signed webhook is verified.
