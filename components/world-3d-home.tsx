@@ -170,7 +170,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     const avatar = createWorld3DAvatar(gameRef.current.player); scene.add(avatar);
     let yaw = 0.7, distance = 16, dragging = false, px = 0, py = 0;
     const keys = new Set<string>();
-    const down = (e: KeyboardEvent) => { if (editorRef.current) return; const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); };
+    const down = (e: KeyboardEvent) => { if (editorRef.current || actionTimer.current) return; const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); };
     const up = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
     const pdown = (e: PointerEvent) => { dragging = true; px = e.clientX; py = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); };
     const pmove = (e: PointerEvent) => { if (!dragging) return; yaw -= (e.clientX - px) * 0.005; px = e.clientX; py = e.clientY; };
@@ -186,10 +186,10 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
       const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
       let vx = 0, vz = 0;
-      if (editorRef.current) keys.clear();
-      if (!editorRef.current && (ix || iz)) { routeRef.current = []; pendingRef.current = null; vx = Math.cos(yaw) * ix + Math.sin(yaw) * iz; vz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz; const len = Math.hypot(vx, vz); vx /= len; vz /= len; }
-      else if (!editorRef.current && routeRef.current.length) { const heading = advanceWorld3DRoute(p, routeRef.current, dt, 3.8 * needsWalkMultiplier(gameRef.current.player)); if (heading.x || heading.y) avatar.rotation.y = Math.atan2(heading.x, heading.y); }
-      if (!editorRef.current && (ix || iz)) {
+      if (editorRef.current || actionTimer.current) { keys.clear(); touchRef.current = { x: 0, y: 0 }; }
+      if (!editorRef.current && !actionTimer.current && (ix || iz)) { routeRef.current = []; pendingRef.current = null; vx = Math.cos(yaw) * ix + Math.sin(yaw) * iz; vz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz; const len = Math.hypot(vx, vz); vx /= len; vz /= len; }
+      else if (!editorRef.current && !actionTimer.current && routeRef.current.length) { const heading = advanceWorld3DRoute(p, routeRef.current, dt, 3.8 * needsWalkMultiplier(gameRef.current.player)); if (heading.x || heading.y) avatar.rotation.y = Math.atan2(heading.x, heading.y); }
+      if (!editorRef.current && !actionTimer.current && (ix || iz)) {
         const step = world3DWalkStep(dt, 3.8 * needsWalkMultiplier(gameRef.current.player));
         const obstacles = layout.map(footprint);
         if (!home3DBlocked(Math.round(p.x + vx * step), Math.round(p.y), rooms, obstacles)) p.x += vx * step;

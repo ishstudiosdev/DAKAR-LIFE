@@ -205,7 +205,7 @@ export default function World3D() {
   const [needsOpen, setNeedsOpen] = useState(false);
   const touchRef = useRef<MovementInput>({ x: 0, y: 0 });
   const recoveryRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || travelOpen || needsOpen || !!selectedPeer || !!recoveryRef.current || transitRef.current?.phase === "riding";
+  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || travelOpen || needsOpen || !!selectedPeer || !!active || !!recoveryRef.current || transitRef.current?.phase === "riding";
   if (shopOpenRef.current) touchRef.current = { x: 0, y: 0 };
   const activityRef = useRef<{ quote: CityActivityQuote; timeout: ReturnType<typeof setTimeout> } | null>(null);
   const routeRef = useRef<Point[]>([]);
@@ -313,6 +313,7 @@ export default function World3D() {
     if (!mission) { current.notify("This venue's full 3D interaction is still being migrated."); return; }
     const quote = quoteCityActivity(current.player, mission, Date.now());
     if (!quote.allowed) { current.notify(quote.reason ?? "Mission unavailable"); return; }
+    routeRef.current = [];
     setActive(mission.title);
     const timeout = setTimeout(() => {
       gameRef.current.update((p) => finishCityActivity(p, quote, Date.now()));

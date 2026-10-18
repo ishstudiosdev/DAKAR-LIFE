@@ -65,13 +65,14 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [nearPeerId, setNearPeerId] = useState<string | null>(null);
   const [selectedPeer, setSelectedPeer] = useState<OnlinePlayer | null>(null);
-  const shopOpenRef = useRef(false); shopOpenRef.current = shopOpen || businessOpen || luxuryOpen || !!challengeId || !!selectedPeer;
-  const [nearHost, setNearHost] = useState(false);
   const [busy, setBusy] = useState("");
+  const shopOpenRef = useRef(false); shopOpenRef.current = shopOpen || businessOpen || luxuryOpen || !!challengeId || !!selectedPeer || !!busy;
+  const [nearHost, setNearHost] = useState(false);
   const [error, setError] = useState("");
   const routeRef = useRef<Point[]>([]);
   const positionRef = useRef<Point>(config?.spawn ?? { x: 5, y: 8 });
   const touchRef = useRef<MovementInput>({ x: 0, y: 0 });
+  if (shopOpenRef.current) touchRef.current = { x: 0, y: 0 };
   useEffect(() => {
     if (game.isDemo || !game.supabaseId || !config) return;
     const id = game.supabaseId;
@@ -94,6 +95,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
     const mission = activitiesAt(placeId)[0]; if (!mission) return;
     const current = gameRef.current; const quote = quoteCityActivity(current.player, mission, Date.now());
     if (!quote.allowed) { current.notify(quote.reason ?? "Activity unavailable"); return; }
+    routeRef.current = [];
     setBusy(mission.title);
     const timer = setTimeout(() => {
       gameRef.current.update((p) => finishCityActivity(p, quote, Date.now()));
@@ -108,6 +110,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
     const current = gameRef.current;
     const quote = quoteShift(current.player, getJobSalary(current.player.job), luxuryBonuses(current.player.luxury));
     if (!quote.allowed) { current.notify(quote.reason ?? "Travail indisponible"); return; }
+    routeRef.current = [];
     setShopOpen(false);
     setBusy(`Donner un coup de main à ${config?.sellerName ?? "l’équipe"}`);
     const timer = setTimeout(() => {
@@ -120,6 +123,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
   };
   const orderFood = () => {
     if (actionRef.current || !place || place.kind !== "food" || !gameRef.current.spend(1500)) return;
+    routeRef.current = [];
     setBusy(`${place.seller} prépare ta commande`);
     const started = Date.now();
     const luxury = gameRef.current.player.luxury;
