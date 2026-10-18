@@ -784,7 +784,7 @@ export default function IsometricScene(props: Props) {
               .roundRect(p.x - 43, p.y - 115, 86, 23, 10)
               .fill({ color: "#fff3d9", alpha: 0.95 });
             view.addChild(tag);
-            label(view, object.name, p.x, p.y - 104, 10);
+            label(view, mansion&&object.id==='bed'&&floor!==1?(floor===2?'Banquette':'Salon privé'):object.name, p.x, p.y - 104, 10);
             furnitureLabels.push({view, x: p.x, y: p.y - 104});
             furniture.push({ object, view });
           }
@@ -940,7 +940,7 @@ export default function IsometricScene(props: Props) {
           .sort((a, b) => a.y - b.y)[0];
         label(
           ground,
-          `CHEZ TOI · ${current.current.player.home.toUpperCase()}`,
+          `CHEZ TOI · ${current.current.player.luxury?.mansion?(current.current.player.luxury.mansion==='mansion-almadies'?'PALAIS DES ALMADIES':'VILLA CORNICHE'):current.current.player.home.toUpperCase()}`,
           roomTop.x,
           roomTop.y - 115,
           16,
