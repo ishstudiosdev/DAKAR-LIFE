@@ -5,9 +5,10 @@ import { useGame } from "./game-provider";
 import { X } from "./icons";
 import { activeEvents, senelecLines, wrestlers } from "@/lib/events";
 
-export function CulturalEventsHud() {
+export function CulturalEventsHud({ onOpenChange }: { onOpenChange?: (open: boolean) => void } = {}) {
   const { player, update, spend, earn, notify } = useGame();
   const [open, setOpen] = useState(false);
+  useEffect(() => { onOpenChange?.(open); }, [open, onOpenChange]);
   const [bet, setBet] = useState<{ id: number; amount: number } | null>(null);
   const [resolving, setResolving] = useState(false);
   const events = activeEvents();

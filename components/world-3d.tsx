@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import * as THREE from "three";
 import { useGame } from "@/components/game-provider";
 import { DailyBonus } from "@/components/daily-bonus";
+import { CulturalEventsHud } from "@/components/cultural-events";
 import { NeedsStatus } from "@/components/isometric/needs-status";
 import { QuestIntro, QuestSummary, QuestTracker } from "@/components/isometric/quest-tracker";
 import { TravelMenu, type Trip } from "@/components/isometric/travel-menu";
@@ -33,6 +35,8 @@ import { BOULEVARDS, buildCity, cityPath, cityPlaces, CITY_H, CITY_W, DISTRICTS,
 
 const X = (x: number) => x - CITY_W / 2;
 const Z = (y: number) => y - CITY_H / 2;
+const LuxuryHub = dynamic(() => import("@/components/isometric/luxury-hub").then((module) => module.LuxuryHub), { ssr: false });
+const ChallengeGame = dynamic(() => import("@/components/isometric/challenge-game").then((module) => module.ChallengeGame), { ssr: false });
 const C = (hex: string, fallback = 0xc6ae87) => { try { return new THREE.Color(hex); } catch { return new THREE.Color(fallback); } };
 function block(parent: THREE.Object3D, w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.ColorRepresentation, cast = true) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.87 }));
@@ -198,6 +202,9 @@ export default function World3D() {
   const [venueId, setVenueId] = useState<string | null>(null);
   const [homeOpen, setHomeOpen] = useState(() => questActive(game.player.firstDay) && game.player.firstDay.step === 0);
   const [phoneOpen, setPhoneOpen] = useState(false);
+  const [luxuryOpen, setLuxuryOpen] = useState(false);
+  const [challengeId, setChallengeId] = useState<string | null>(null);
+  const [eventsOpen, setEventsOpen] = useState(false);
   const [travelOpen, setTravelOpen] = useState(false);
   const [travelLabel, setTravelLabel] = useState("");
   const transitRef = useRef<{ plan: RidePlan; phase: "pickup" | "riding" | "finish"; timer: ReturnType<typeof setTimeout> | null } | null>(null);
@@ -205,7 +212,7 @@ export default function World3D() {
   const [needsOpen, setNeedsOpen] = useState(false);
   const touchRef = useRef<MovementInput>({ x: 0, y: 0 });
   const recoveryRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || travelOpen || needsOpen || !!selectedPeer || !!active || !!recoveryRef.current || transitRef.current?.phase === "riding";
+  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || luxuryOpen || !!challengeId || eventsOpen || travelOpen || needsOpen || !!selectedPeer || !!active || !!recoveryRef.current || transitRef.current?.phase === "riding";
   if (shopOpenRef.current) touchRef.current = { x: 0, y: 0 };
   const activityRef = useRef<{ quote: CityActivityQuote; timeout: ReturnType<typeof setTimeout> } | null>(null);
   const routeRef = useRef<Point[]>([]);
@@ -526,7 +533,7 @@ export default function World3D() {
   return <>
     <div ref={rootRef} className="h-full w-full cursor-grab active:cursor-grabbing">{error && <div className="grid h-full place-items-center text-black">{error}</div>}</div>
     <World3DControls input={touchRef} disabled={shopOpenRef.current} />
-    <div className="absolute right-4 top-[264px] flex gap-2 sm:right-6 sm:top-32"><button aria-label={soundOff ? "Activer le son" : "Couper le son"} aria-pressed={soundOff} onClick={() => setMuted(!soundOff)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">{soundOff ? "🔇" : "🔊"}</button><button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl">▣ Mango phone</button></div>
+    <div className="absolute right-4 top-[264px] flex max-w-[calc(100vw-2rem)] flex-wrap justify-end gap-2 sm:right-6 sm:top-32"><button aria-label={soundOff ? "Activer le son" : "Couper le son"} aria-pressed={soundOff} onClick={() => setMuted(!soundOff)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">{soundOff ? "🔇" : "🔊"}</button><button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl">▣ Mango phone</button><button onClick={() => setLuxuryOpen(true)} className="rounded-xl border border-[#dfc577]/40 bg-[#1b403a]/95 px-3 py-3 text-xs font-semibold text-[#efd184] shadow-xl">✦ La belle vie</button><CulturalEventsHud onOpenChange={setEventsOpen} /></div>
     <aside className="absolute left-4 top-32 max-h-[40vh] w-[min(88vw,320px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/85 p-3 text-xs shadow-xl backdrop-blur-md sm:left-6">
       <div className="mb-2 font-semibold text-[#efc291]">{districtName || "Dakar"} · {places.length} places</div>
       <div className="flex gap-2">
@@ -554,6 +561,8 @@ export default function World3D() {
     {venueId && <World3DVenue placeId={venueId} onLeave={() => setVenueId(null)} onQuestEvent={emit} />}
     {homeOpen && <World3DHome onLeave={() => setHomeOpen(false)} onQuestEvent={emit} />}
     {phoneOpen && <World3DPhone onClose={() => setPhoneOpen(false)} />}
+    {luxuryOpen && <LuxuryHub onClose={() => setLuxuryOpen(false)} onChallenge={(id) => { setLuxuryOpen(false); setChallengeId(id); }} />}
+    {challengeId && <ChallengeGame challengeId={challengeId} onClose={() => setChallengeId(null)} />}
     {selectedPeer && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={`Rencontre avec ${selectedPeer.username}`} className="relative max-h-[90dvh] w-[min(94vw,540px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#243b35] p-5 shadow-2xl"><button aria-label="Fermer la rencontre" onClick={() => setSelectedPeer(null)} className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-1 text-xl">×</button><PlayerSocialPanel peer={game.onlinePlayers.find((peer) => peer.id === selectedPeer.id) ?? selectedPeer} me={{ username: game.player.username, skinTone: game.player.skinTone }} myId={game.supabaseId} location={districtAt(positionRef.current).name} isDemo={game.isDemo} onGreet={() => { game.update((player) => ({ social: Math.min(100, player.social + 8) })); emit({ type: "greeted", name: selectedPeer.username }); game.notify(`Tu as salué ${selectedPeer.username}.`); }} /></section></div>}
     {questOn && !day.introSeen && <QuestIntro name={game.player.username} onStart={() => game.update((player) => player.firstDay ? { firstDay: { ...player.firstDay, introSeen: true } } : {})} />}
     {questOn && <QuestSummary day={day} xpGained={game.player.xp - day.startXp} onContinue={() => game.update((player) => player.firstDay ? { firstDay: { ...player.firstDay, finished: true } } : {})} />}
