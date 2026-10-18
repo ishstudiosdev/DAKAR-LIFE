@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import * as THREE from "three";
 import { useGame } from "@/components/game-provider";
+import { currentHour } from "@/lib/daytime";
+import { world3DClockLabel, world3DLighting } from "@/lib/world-3d-lighting";
 import { DailyBonus } from "@/components/daily-bonus";
 import { CulturalEventsHud } from "@/components/cultural-events";
 import { CityActivityList } from "@/components/isometric/city-activity-list";
@@ -225,6 +227,7 @@ export default function World3D() {
   const routeRef = useRef<Point[]>([]);
   const positionRef = useRef<Point>(entrance(homePlace(homeHood)));
   const [districtName, setDistrictName] = useState("");
+  const [clockLabel, setClockLabel] = useState(() => world3DClockLabel(currentHour()));
   const [ambientHood, setAmbientHood] = useState(() => districtAt(positionRef.current).id);
   const [soundOff, setSoundOff] = useState(isMuted);
   const [routeDebug, setRouteDebug] = useState("");
@@ -373,10 +376,11 @@ export default function World3D() {
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.7;
     root.appendChild(renderer.domElement);
-    const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbecdc7); scene.fog = new THREE.Fog(0xbecdc7, 25, 72);
+    const initialLight = world3DLighting(currentHour());
+    const scene = new THREE.Scene(); scene.background = initialLight.background.clone(); scene.fog = new THREE.Fog(initialLight.background.clone(), 25, 72);
     const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 180);
-    scene.add(new THREE.HemisphereLight(0xffefd5, 0x728075, 2.35));
-    const sun = new THREE.DirectionalLight(0xffe2b9, 3.1); sun.position.set(-12, 22, 16); sun.castShadow = true;
+    const ambient = new THREE.HemisphereLight(initialLight.hemisphereColor, 0x728075, initialLight.hemisphereIntensity); scene.add(ambient);
+    const sun = new THREE.DirectionalLight(initialLight.sunColor, initialLight.sunIntensity); sun.position.set(-12, 22, 16); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -20; sun.shadow.camera.right = 20;
     sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20; scene.add(sun);
     for (const d of DISTRICTS) {
@@ -452,11 +456,21 @@ export default function World3D() {
     window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("resize", resize); window.addEventListener("pagehide", savePosition);
     renderer.domElement.addEventListener("pointerdown", pdown); renderer.domElement.addEventListener("pointermove", pmove);
     renderer.domElement.addEventListener("pointerup", pup); renderer.domElement.addEventListener("pointercancel", pup); renderer.domElement.addEventListener("wheel", wheel, { passive: false }); resize();
-    const clock = new THREE.Clock(); let frame = 0; let lastHud = 0, lastSave = 0;
+    const clock = new THREE.Clock(); let frame = 0; let lastHud = 0, lastSave = 0, lastLight = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick);
       const dt = world3DFrameSeconds(clock.getDelta());
       if (cityHiddenRef.current || document.hidden) { keys.clear(); return; }
+      if (clock.elapsedTime - lastLight > 10) {
+        lastLight = clock.elapsedTime;
+        const hour = currentHour();
+        const palette = world3DLighting(hour);
+        (scene.background as THREE.Color).copy(palette.background);
+        (scene.fog as THREE.Fog).color.copy(palette.background);
+        ambient.color.copy(palette.hemisphereColor); ambient.intensity = palette.hemisphereIntensity;
+        sun.color.copy(palette.sunColor); sun.intensity = palette.sunIntensity;
+        setClockLabel((prior) => { const next = world3DClockLabel(hour); return prior === next ? prior : next; });
+      }
       syncWorld3DAvatar(character, gameRef.current.player);
       const pos = positionRef.current;
       const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
@@ -551,7 +565,7 @@ export default function World3D() {
     <div className="absolute right-4 top-[264px] flex max-w-[calc(100vw-2rem)] flex-wrap justify-end gap-2 sm:right-6 sm:top-32"><button aria-label={soundOff ? "Activer le son" : "Couper le son"} aria-pressed={soundOff} onClick={() => setMuted(!soundOff)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">{soundOff ? "🔇" : "🔊"}</button><button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl">▣ Mango phone</button><button aria-expanded={voiceOpen} onClick={() => setVoiceOpen((open) => !open)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">🎙 Vocal</button><button onClick={() => setLuxuryOpen(true)} className="rounded-xl border border-[#dfc577]/40 bg-[#1b403a]/95 px-3 py-3 text-xs font-semibold text-[#efd184] shadow-xl">✦ La belle vie</button><CulturalEventsHud onOpenChange={setEventsOpen} /></div>
     {voiceOpen && !venueId && !homeOpen && <div className="absolute right-4 top-[330px] z-10 w-[min(92vw,340px)] rounded-xl border border-white/15 bg-[#16201c]/95 p-3 text-white shadow-xl sm:right-6 sm:top-48"><div className="mb-2 flex items-center justify-between text-xs font-semibold"><span>Vocal de proximité · {districtName || "Dakar"}</span><button onClick={() => setVoiceOpen(false)} aria-label="Fermer le vocal" className="rounded-lg bg-white/10 px-2 py-1">×</button></div><VoiceRoom key={districtName} location={districtName || districtAt(positionRef.current).name} peopleHere={game.onlinePlayers.filter((peer) => peer.id !== game.supabaseId && peer.space_name === "dakar-city-v1").length + 1} /></div>}
     <aside className="absolute left-4 top-32 max-h-[40vh] w-[min(88vw,320px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/85 p-3 text-xs shadow-xl backdrop-blur-md sm:left-6">
-      <div className="mb-2 font-semibold text-[#efc291]">{districtName || "Dakar"} · {places.length} places</div>
+      <div className="mb-2 font-semibold text-[#efc291]">{districtName || "Dakar"} · {places.length} places · {clockLabel}</div>
       <div className="flex gap-2">
         <select aria-label="Destination" className="min-w-0 flex-1 rounded-lg bg-white/10 p-2 text-white" value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
           {DISTRICTS.map((d) => <optgroup key={d.id} label={d.name}>{places.filter((p) => p.id === "home" ? d.id === homeHood : d.places.some((local) => local.id === p.id)).map((p) => <option className="text-black" key={p.id} value={p.id}>{p.name}</option>)}</optgroup>)}
