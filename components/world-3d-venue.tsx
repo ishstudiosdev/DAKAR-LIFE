@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useGame } from "@/components/game-provider";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
+import { needsWalkMultiplier } from "@/lib/needs-effects";
 import { businessInterior, type BusinessId, type InteriorFixture } from "@/lib/business-interiors";
 import { venue, venueForPlace, venuePath } from "@/lib/venues";
 import type { Point } from "@/lib/isometric-world";
@@ -119,7 +120,7 @@ export function World3DVenue({ placeId, onLeave }: { placeId: string; onLeave: (
       if (shopOpenRef.current) keys.clear();
       if (!shopOpenRef.current && (ix || iz)) { routeRef.current = []; vx = Math.cos(yaw) * ix + Math.sin(yaw) * iz; vz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz; const len = Math.hypot(vx, vz); vx /= len; vz /= len; }
       else if (!shopOpenRef.current && routeRef.current.length) { const next = routeRef.current[0]; vx = next.x - p.x; vz = next.y - p.y; const len = Math.hypot(vx, vz); if (len < 0.12) { p.x = next.x; p.y = next.y; routeRef.current.shift(); } else { vx /= len; vz /= len; } }
-      if (vx || vz) { const step = Math.min(dt * 3.6, routeRef.current.length ? Math.hypot(routeRef.current[0].x - p.x, routeRef.current[0].y - p.y) : 0.25); if (!obstacle(Math.round(p.x + vx * step), Math.round(p.y))) p.x += vx * step; if (!obstacle(Math.round(p.x), Math.round(p.y + vz * step))) p.y += vz * step; avatar.rotation.y = Math.atan2(vx, vz); }
+      if (vx || vz) { const step = Math.min(dt * 3.6 * needsWalkMultiplier(gameRef.current.player), routeRef.current.length ? Math.hypot(routeRef.current[0].x - p.x, routeRef.current[0].y - p.y) : 0.25); if (!obstacle(Math.round(p.x + vx * step), Math.round(p.y))) p.x += vx * step; if (!obstacle(Math.round(p.x), Math.round(p.y + vz * step))) p.y += vz * step; avatar.rotation.y = Math.atan2(vx, vz); }
       avatar.position.set(p.x - room.width / 2, 0, p.y - room.depth / 2);
       const focus = avatar.position.clone(); camera.position.set(focus.x + Math.sin(yaw) * distance * 0.68, distance * 0.65, focus.z + Math.cos(yaw) * distance * 0.68); camera.lookAt(focus.x, 0, focus.z);
       renderer.render(scene, camera);

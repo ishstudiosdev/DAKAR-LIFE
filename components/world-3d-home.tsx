@@ -7,6 +7,7 @@ import { HomeEditor } from "@/components/isometric/home-editor";
 import { HOME_OBJECTS } from "@/lib/home-objects";
 import { DECOR, footprint, placementError, savedLayout, type FurniturePlacement } from "@/lib/home-layout";
 import { blocked, findPath, type Point } from "@/lib/isometric-world";
+import { eligibleForMealAid, needsWalkMultiplier } from "@/lib/needs-effects";
 
 type HomeTarget = { id: string; name: string; stand: Point; cost: number; gain: number; effect: "sleep" | "eat" | "wash" | "relax" | "light" };
 const FIXED: HomeTarget[] = HOME_OBJECTS.map((item) => ({ id: item.id, name: item.name, stand: item.stand, cost: item.cost, gain: item.gain, effect: item.effect }));
@@ -64,8 +65,9 @@ export function World3DHome({ onLeave }: { onLeave: () => void }) {
       return;
     }
     const current = gameRef.current;
-    if (target.cost && current.player.balance < target.cost) { current.notify("Pas assez de VCFA pour cet encas."); return; }
-    if (target.cost && !current.spend(target.cost)) return;
+    const cost = target.effect === "eat" && eligibleForMealAid(current.player, current.player.balance) ? 0 : target.cost;
+    if (cost && current.player.balance < cost) { current.notify("Pas assez de VCFA pour cet encas."); return; }
+    if (cost && !current.spend(cost)) return;
     setBusy(target.name);
     actionTimer.current = setTimeout(() => {
       current.update((player) => target.effect === "sleep" ? { energy: Math.min(100, player.energy + target.gain) }
@@ -143,7 +145,7 @@ export function World3DHome({ onLeave }: { onLeave: () => void }) {
       if (!editorRef.current && (ix || iz)) { routeRef.current = []; pendingRef.current = null; vx = Math.cos(yaw) * ix + Math.sin(yaw) * iz; vz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz; const len = Math.hypot(vx, vz); vx /= len; vz /= len; }
       else if (!editorRef.current && routeRef.current.length) { const next = routeRef.current[0]; vx = next.x - p.x; vz = next.y - p.y; const len = Math.hypot(vx, vz); if (len < 0.1) { p.x = next.x; p.y = next.y; routeRef.current.shift(); } else { vx /= len; vz /= len; } }
       if (vx || vz) {
-        const step = Math.min(dt * 3.8, routeRef.current.length ? Math.hypot(routeRef.current[0].x - p.x, routeRef.current[0].y - p.y) : 0.25);
+        const step = Math.min(dt * 3.8 * needsWalkMultiplier(gameRef.current.player), routeRef.current.length ? Math.hypot(routeRef.current[0].x - p.x, routeRef.current[0].y - p.y) : 0.25);
         const obstacles = layout.map(footprint);
         if (!blocked(Math.round(p.x + vx * step), Math.round(p.y), true, obstacles)) p.x += vx * step;
         if (!blocked(Math.round(p.x), Math.round(p.y + vz * step), true, obstacles)) p.y += vz * step;
@@ -168,7 +170,7 @@ export function World3DHome({ onLeave }: { onLeave: () => void }) {
     <div className="absolute bottom-4 left-1/2 w-[min(94vw,720px)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#16201c]/90 p-3 shadow-xl backdrop-blur-md">
       <div className="mb-2 flex items-center justify-between gap-3"><span className="text-xs text-white/65">{layout.length} meubles placés</span><button disabled={!!busy || editorOpen} onClick={() => { routeRef.current = []; pendingRef.current = null; setDraft(saved.map((item) => ({ ...item }))); setCandidate(null); }} className="rounded-lg bg-[#e6b979] px-3 py-2 text-xs font-semibold text-[#18231d] disabled:opacity-50">Aménager ma maison</button></div>
       <div className="flex gap-2 overflow-x-auto pb-1">
-        {targets.map((target) => <button key={target.id} disabled={!!busy} onClick={() => choose(target)} className="min-w-32 rounded-lg bg-white/10 px-3 py-2 text-left text-xs hover:bg-white/20 disabled:opacity-50"><strong className="block text-[#f0c18b]">{target.name}</strong>{target.gain ? `${target.cost ? `${target.cost} VCFA · ` : ""}+${target.gain}` : "Interact"}</button>)}
+        {targets.map((target) => <button key={target.id} disabled={!!busy || editorOpen} onClick={() => choose(target)} className="min-w-32 rounded-lg bg-white/10 px-3 py-2 text-left text-xs hover:bg-white/20 disabled:opacity-50"><strong className="block text-[#f0c18b]">{target.name}</strong>{target.gain ? `${target.effect === "eat" && eligibleForMealAid(game.player, game.player.balance) ? "Repas solidaire · " : target.cost ? `${target.cost} VCFA · ` : ""}+${target.gain}` : "Interact"}</button>)}
       </div>
       <p className="mt-2 text-xs text-white/70">{busy ? `${busy} · 5 s` : status || "Choose an object to walk to it. WASD also moves inside."}</p>
     </div>

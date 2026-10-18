@@ -3,12 +3,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useGame } from "@/components/game-provider";
+import { DailyBonus } from "@/components/daily-bonus";
+import { NeedsStatus } from "@/components/isometric/needs-status";
 import { THREE_D_SHOPS } from "@/components/world-3d-shops";
 import { World3DHome } from "@/components/world-3d-home";
 import { World3DVenue } from "@/components/world-3d-venue";
 import { World3DPhone } from "@/components/world-3d-phone";
 import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
+import { needsWalkMultiplier } from "@/lib/needs-effects";
+import type { Needs } from "@/lib/needs-decay";
 import { BOULEVARDS, buildCity, cityPath, cityPlaces, CITY_H, CITY_W, DISTRICTS, districtAt, entrance, homePlace, isWater, pedestrianWalkable, resolveNeighborhood, type Place, type Point } from "@/lib/isometric-world";
 
 const X = (x: number) => x - CITY_W / 2;
@@ -89,7 +93,9 @@ export default function World3D() {
   const [venueId, setVenueId] = useState<string | null>(null);
   const [homeOpen, setHomeOpen] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
-  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen;
+  const [needsOpen, setNeedsOpen] = useState(false);
+  const recoveryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || needsOpen || !!recoveryRef.current;
   const activityRef = useRef<{ quote: CityActivityQuote; timeout: ReturnType<typeof setTimeout> } | null>(null);
   const routeRef = useRef<Point[]>([]);
   const positionRef = useRef<Point>(entrance(homePlace(homeHood)));
@@ -106,8 +112,24 @@ export default function World3D() {
     routeRef.current = route;
     setSelectedId(id);
   };
+  const recoverNeed = (need: keyof Needs) => {
+    setNeedsOpen(false);
+    if (need === "fun" || need === "social") {
+      if (recoveryRef.current || activityRef.current) return;
+      routeRef.current = [];
+      setActive(need === "fun" ? "Une pause pour souffler" : "Un appel à un proche");
+      recoveryRef.current = setTimeout(() => {
+        gameRef.current.update((player) => ({ [need]: Math.min(100, player[need] + 25) }));
+        gameRef.current.notify(need === "fun" ? "+25 humeur" : "+25 social");
+        recoveryRef.current = null; setActive("");
+      }, 5000);
+      return;
+    }
+    if (nearRef.current === "home") interactRef.current();
+    else { visit("home"); gameRef.current.notify("Rentre chez toi pour te remettre d’aplomb."); }
+  };
   const startMission = (id: string) => {
-    if (activityRef.current) return;
+    if (activityRef.current || recoveryRef.current) return;
     const current = gameRef.current;
     const mission = activitiesAt(id)[0];
     if (!mission) { current.notify("This venue's full 3D interaction is still being migrated."); return; }
@@ -123,7 +145,7 @@ export default function World3D() {
   };
   const interact = () => {
     const id = nearRef.current;
-    if (!id || activityRef.current) return;
+    if (!id || activityRef.current || recoveryRef.current) return;
     const current = gameRef.current;
     if (id === "home") {
       routeRef.current = [];
@@ -213,7 +235,7 @@ export default function World3D() {
         else { mx /= length; mz /= length; }
       }
       if (mx || mz) {
-        const step = Math.min(dt * 4.8, routeRef.current.length ? Math.hypot(routeRef.current[0].x - pos.x, routeRef.current[0].y - pos.y) : 0.3);
+        const step = Math.min(dt * 4.8 * needsWalkMultiplier(gameRef.current.player), routeRef.current.length ? Math.hypot(routeRef.current[0].x - pos.x, routeRef.current[0].y - pos.y) : 0.3);
         const nx = pos.x + mx * step, nz = pos.y + mz * step;
         if (pedestrianWalkable(map, Math.round(nx), Math.round(pos.y))) pos.x = nx;
         if (pedestrianWalkable(map, Math.round(pos.x), Math.round(nz))) pos.y = nz;
@@ -241,12 +263,12 @@ export default function World3D() {
       renderer.dispose(); renderer.domElement.remove();
     };
   }, [homeHood, map, places]);
-  useEffect(() => () => { if (activityRef.current) clearTimeout(activityRef.current.timeout); }, []);
+  useEffect(() => () => { if (activityRef.current) clearTimeout(activityRef.current.timeout); if (recoveryRef.current) clearTimeout(recoveryRef.current); }, []);
   const nearPlace = places.find((p) => p.id === nearId);
   return <>
     <div ref={rootRef} className="h-full w-full cursor-grab active:cursor-grabbing">{error && <div className="grid h-full place-items-center text-black">{error}</div>}</div>
     <button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="absolute right-4 top-32 rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl sm:right-6">▣ Mango phone</button>
-    <aside className="absolute bottom-20 left-4 max-h-[45vh] w-[min(88vw,320px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/85 p-3 text-xs shadow-xl backdrop-blur-md sm:left-6">
+    <aside className="absolute left-4 top-32 max-h-[40vh] w-[min(88vw,320px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/85 p-3 text-xs shadow-xl backdrop-blur-md sm:left-6">
       <div className="mb-2 font-semibold text-[#efc291]">{districtName || "Dakar"} · {places.length} places</div>
       <div className="flex gap-2">
         <select aria-label="Destination" className="min-w-0 flex-1 rounded-lg bg-white/10 p-2 text-white" value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
@@ -256,12 +278,14 @@ export default function World3D() {
       </div>
       <p className="mt-2 text-white/55">{routeDebug} · WASD / arrows move · drag orbit · scroll zoom</p>
     </aside>
-    {(nearPlace || active) && <div className="absolute bottom-20 left-1/2 w-[min(85vw,360px)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#16201c]/90 p-3 text-center text-xs shadow-xl backdrop-blur-md">
+    {(nearPlace || active) && <div className="absolute bottom-36 left-1/2 w-[min(85vw,360px)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#16201c]/90 p-3 text-center text-xs shadow-xl backdrop-blur-md">
       {active ? <span>{active} · in progress</span> : <>
         <button className="w-full font-semibold text-[#f2c38e]" onClick={interact}>Press E · {nearPlace?.id === "home" ? "Enter your home" : `${nearPlace && venueForPlace(nearPlace.id) ? "Enter" : "Activity at"} ${nearPlace?.name}`}</button>
         {nearPlace && THREE_D_SHOPS.has(nearPlace.id) && activitiesAt(nearPlace.id).length > 0 && <button className="mt-2 w-full rounded-lg bg-white/10 px-3 py-2 text-white/80 hover:bg-white/20" onClick={() => startMission(nearPlace.id)}>Do activity · {activitiesAt(nearPlace.id)[0].title}</button>}
       </>}
     </div>}
+    {!venueId && !homeOpen && <NeedsStatus needs={game.player} balance={game.player.balance} inside={false} busy={!!active || phoneOpen} open={needsOpen} onToggle={() => setNeedsOpen((open) => !open)} onRecover={recoverNeed} />}
+    <DailyBonus />
     {venueId && <World3DVenue placeId={venueId} onLeave={() => setVenueId(null)} />}
     {homeOpen && <World3DHome onLeave={() => setHomeOpen(false)} />}
     {phoneOpen && <World3DPhone onClose={() => setPhoneOpen(false)} />}
