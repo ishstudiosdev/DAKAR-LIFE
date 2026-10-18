@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useGame } from "@/components/game-provider";
+import { THREE_D_SHOPS, World3DShops } from "@/components/world-3d-shops";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { BOULEVARDS, buildCity, cityPath, cityPlaces, CITY_H, CITY_W, DISTRICTS, districtAt, entrance, homePlace, isWater, pedestrianWalkable, resolveNeighborhood, type Place, type Point } from "@/lib/isometric-world";
 
@@ -80,6 +81,8 @@ export default function World3D() {
   const nearRef = useRef<string | null>(null);
   const [selectedId, setSelectedId] = useState("sandaga-market");
   const [active, setActive] = useState("");
+  const [shopId, setShopId] = useState<string | null>(null);
+  const shopOpenRef = useRef(false); shopOpenRef.current = !!shopId;
   const activityRef = useRef<{ quote: CityActivityQuote; timeout: ReturnType<typeof setTimeout> } | null>(null);
   const routeRef = useRef<Point[]>([]);
   const positionRef = useRef<Point>(entrance(homePlace(homeHood)));
@@ -96,14 +99,9 @@ export default function World3D() {
     routeRef.current = route;
     setSelectedId(id);
   };
-  const interact = () => {
-    const id = nearRef.current;
-    if (!id || activityRef.current) return;
+  const startMission = (id: string) => {
+    if (activityRef.current) return;
     const current = gameRef.current;
-    if (id === "home") {
-      current.update((p) => ({ energy: Math.min(100, p.energy + 20), hunger: Math.min(100, p.hunger + 25), homeVisited: true, location: districtAt(positionRef.current).name }));
-      current.notify("Repas et repos chez toi · +25 faim · +20 énergie"); return;
-    }
     const mission = activitiesAt(id)[0];
     if (!mission) { current.notify("This venue's full 3D interaction is still being migrated."); return; }
     const quote = quoteCityActivity(current.player, mission, Date.now());
@@ -115,6 +113,17 @@ export default function World3D() {
       activityRef.current = null; setActive("");
     }, quote.duration);
     activityRef.current = { quote, timeout };
+  };
+  const interact = () => {
+    const id = nearRef.current;
+    if (!id || activityRef.current) return;
+    const current = gameRef.current;
+    if (id === "home") {
+      current.update((p) => ({ energy: Math.min(100, p.energy + 20), hunger: Math.min(100, p.hunger + 25), homeVisited: true, location: districtAt(positionRef.current).name }));
+      current.notify("Repas et repos chez toi · +25 faim · +20 énergie"); return;
+    }
+    if (THREE_D_SHOPS.has(id)) { routeRef.current = []; setShopId(id); return; }
+    startMission(id);
   };
   const interactRef = useRef(interact); interactRef.current = interact;
 
@@ -157,7 +166,7 @@ export default function World3D() {
     const character = addPerson(scene, gameRef.current.player);
     let yaw = 0.6, pitch = 0.65, distance = 13, dragging = false, px = 0, py = 0;
     const keys = new Set<string>();
-    const down = (e: KeyboardEvent) => { const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); if (k === "e" && !e.repeat) interactRef.current(); };
+    const down = (e: KeyboardEvent) => { const k = e.key.toLowerCase(); if (shopOpenRef.current) return; if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); if (k === "e" && !e.repeat) interactRef.current(); };
     const up = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
     const pdown = (e: PointerEvent) => { dragging = true; px = e.clientX; py = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); };
     const pmove = (e: PointerEvent) => { if (!dragging) return; yaw -= (e.clientX - px) * 0.006; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - py) * 0.004, 0.3, 1.2); px = e.clientX; py = e.clientY; };
@@ -175,12 +184,13 @@ export default function World3D() {
       const ix = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
       const iz = Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup"));
       let mx = 0, mz = 0;
-      if (ix || iz) {
+      if (shopOpenRef.current) keys.clear();
+      if (!shopOpenRef.current && (ix || iz)) {
         routeRef.current = [];
         mx = Math.cos(yaw) * ix + Math.sin(yaw) * iz;
         mz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz;
         const length = Math.hypot(mx, mz); mx /= length; mz /= length;
-      } else if (routeRef.current.length) {
+      } else if (!shopOpenRef.current && routeRef.current.length) {
         const next = routeRef.current[0]; mx = next.x - pos.x; mz = next.y - pos.y;
         const length = Math.hypot(mx, mz);
         if (length < 0.12) { pos.x = next.x; pos.y = next.y; routeRef.current.shift(); }
@@ -229,7 +239,11 @@ export default function World3D() {
       <p className="mt-2 text-white/55">{routeDebug} · WASD / arrows move · drag orbit · scroll zoom</p>
     </aside>
     {(nearPlace || active) && <div className="absolute bottom-20 left-1/2 w-[min(85vw,360px)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#16201c]/90 p-3 text-center text-xs shadow-xl backdrop-blur-md">
-      {active ? <span>{active} · in progress</span> : <button className="w-full font-semibold text-[#f2c38e]" onClick={interact}>Press E · {nearPlace?.id === "home" ? "Eat and rest at home" : `Activity at ${nearPlace?.name}`}</button>}
+      {active ? <span>{active} · in progress</span> : <>
+        <button className="w-full font-semibold text-[#f2c38e]" onClick={interact}>Press E · {nearPlace?.id === "home" ? "Eat and rest at home" : `${THREE_D_SHOPS.has(nearPlace?.id ?? "") ? "Enter" : "Activity at"} ${nearPlace?.name}`}</button>
+        {nearPlace && THREE_D_SHOPS.has(nearPlace.id) && activitiesAt(nearPlace.id).length > 0 && <button className="mt-2 w-full rounded-lg bg-white/10 px-3 py-2 text-white/80 hover:bg-white/20" onClick={() => startMission(nearPlace.id)}>Do activity · {activitiesAt(nearPlace.id)[0].title}</button>}
+      </>}
     </div>}
+    {shopId && <World3DShops placeId={shopId} onLeave={() => setShopId(null)} />}
   </>;
 }
