@@ -1,0 +1,20 @@
+const assert = require('node:assert/strict');
+const load = require('./load-ts.cjs');
+const {advanceWorld3DRoute,world3DFrameSeconds,world3DWalkStep} = load('lib/world-3d-motion.ts');
+
+assert.equal(world3DFrameSeconds(0.2),0.2,'slow frames retain their elapsed game time');
+assert.equal(world3DFrameSeconds(1),1,'a slow rendered frame retains a second of walking time');
+assert.equal(world3DFrameSeconds(10),2,'background tab resumes without a huge jump');
+assert.equal(world3DFrameSeconds(-1),0);
+assert.equal(world3DFrameSeconds(Number.NaN),0);
+assert.equal(world3DWalkStep(0.25,2.64),0.65,'manual step stays below a tile');
+assert.equal(world3DWalkStep(0.25,2.64,0.4),0.4,'a route stops at the next waypoint');
+assert.equal(world3DWalkStep(1/60,3.6),0.06,'normal frame movement remains smooth');
+const position={x:0,y:0},route=[{x:1,y:0},{x:2,y:0},{x:2,y:1},{x:2,y:2}];
+assert.deepEqual(advanceWorld3DRoute(position,route,1,3),{x:0,y:1},'slow frame crosses multiple valid waypoints');
+assert.deepEqual(position,{x:2,y:1});
+assert.deepEqual(route,[{x:2,y:2}]);
+advanceWorld3DRoute(position,route,.5,2);
+assert.deepEqual(position,{x:2,y:2});
+assert.equal(route.length,0);
+console.log('3D movement uses elapsed time while respecting tile and waypoint limits.');

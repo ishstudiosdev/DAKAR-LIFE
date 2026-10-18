@@ -13,6 +13,7 @@ import { home3DBlocked, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
 import { homeTheme, mansionTheme } from "@/lib/home-theme";
 import { luxuryItem } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
+import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { eligibleForMealAid, needsWalkMultiplier } from "@/lib/needs-effects";
 import type { QuestEvent } from "@/lib/first-day";
 
@@ -182,15 +183,15 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     renderer.domElement.addEventListener("pointerdown", pdown); renderer.domElement.addEventListener("pointermove", pmove); renderer.domElement.addEventListener("pointerup", pup); renderer.domElement.addEventListener("pointercancel", pup); renderer.domElement.addEventListener("wheel", wheel, { passive: false }); resize();
     const clock = new THREE.Clock(); let frame = 0;
     const tick = () => {
-      frame = requestAnimationFrame(tick); const dt = Math.min(clock.getDelta(), 0.06); const p = posRef.current;
+      frame = requestAnimationFrame(tick); const dt = world3DFrameSeconds(clock.getDelta()); const p = posRef.current;
       const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
       const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
       let vx = 0, vz = 0;
       if (editorRef.current) keys.clear();
       if (!editorRef.current && (ix || iz)) { routeRef.current = []; pendingRef.current = null; vx = Math.cos(yaw) * ix + Math.sin(yaw) * iz; vz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz; const len = Math.hypot(vx, vz); vx /= len; vz /= len; }
-      else if (!editorRef.current && routeRef.current.length) { const next = routeRef.current[0]; vx = next.x - p.x; vz = next.y - p.y; const len = Math.hypot(vx, vz); if (len < 0.1) { p.x = next.x; p.y = next.y; routeRef.current.shift(); } else { vx /= len; vz /= len; } }
-      if (vx || vz) {
-        const step = Math.min(dt * 3.8 * needsWalkMultiplier(gameRef.current.player), routeRef.current.length ? Math.hypot(routeRef.current[0].x - p.x, routeRef.current[0].y - p.y) : 0.25);
+      else if (!editorRef.current && routeRef.current.length) { const heading = advanceWorld3DRoute(p, routeRef.current, dt, 3.8 * needsWalkMultiplier(gameRef.current.player)); if (heading.x || heading.y) avatar.rotation.y = Math.atan2(heading.x, heading.y); }
+      if (!editorRef.current && (ix || iz)) {
+        const step = world3DWalkStep(dt, 3.8 * needsWalkMultiplier(gameRef.current.player));
         const obstacles = layout.map(footprint);
         if (!home3DBlocked(Math.round(p.x + vx * step), Math.round(p.y), rooms, obstacles)) p.x += vx * step;
         if (!home3DBlocked(Math.round(p.x), Math.round(p.y + vz * step), rooms, obstacles)) p.y += vz * step;

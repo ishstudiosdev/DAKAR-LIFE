@@ -19,6 +19,7 @@ import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
 import { sidewalkTiles } from "@/lib/world-3d-streets";
+import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { isMuted, onMuteChange, setAmbience, setMuted, unlockAudio } from "@/lib/sound";
 import type { Needs } from "@/lib/needs-decay";
@@ -423,7 +424,7 @@ export default function World3D() {
     const clock = new THREE.Clock(); let frame = 0; let lastHud = 0, lastSave = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick);
-      const dt = Math.min(clock.getDelta(), 0.06);
+      const dt = world3DFrameSeconds(clock.getDelta());
       const pos = positionRef.current;
       const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
       const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
@@ -435,13 +436,11 @@ export default function World3D() {
         mz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz;
         const length = Math.hypot(mx, mz); mx /= length; mz /= length;
       } else if (!shopOpenRef.current && routeRef.current.length) {
-        const next = routeRef.current[0]; mx = next.x - pos.x; mz = next.y - pos.y;
-        const length = Math.hypot(mx, mz);
-        if (length < 0.12) { pos.x = next.x; pos.y = next.y; routeRef.current.shift(); }
-        else { mx /= length; mz /= length; }
+        const heading = advanceWorld3DRoute(pos, routeRef.current, dt, 4.8 * needsWalkMultiplier(gameRef.current.player));
+        if (heading.x || heading.y) character.rotation.y = Math.atan2(heading.x, heading.y);
       }
-      if (mx || mz) {
-        const step = Math.min(dt * 4.8 * needsWalkMultiplier(gameRef.current.player), routeRef.current.length ? Math.hypot(routeRef.current[0].x - pos.x, routeRef.current[0].y - pos.y) : 0.3);
+      if (!shopOpenRef.current && (ix || iz)) {
+        const step = world3DWalkStep(dt, 4.8 * needsWalkMultiplier(gameRef.current.player));
         const nx = pos.x + mx * step, nz = pos.y + mz * step;
         if (pedestrianWalkable(map, Math.round(nx), Math.round(pos.y))) pos.x = nx;
         if (pedestrianWalkable(map, Math.round(pos.x), Math.round(nz))) pos.y = nz;
