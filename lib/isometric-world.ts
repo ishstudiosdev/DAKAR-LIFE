@@ -106,7 +106,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
       shop("tech-campus","Dakar Innovation","Aissatou","Prototypes, commandes numériques et projets tech",25,4,6,5,"#4ecdc4","landmark","glass",132),
       shop("design-studio","Studio Atlantique","Yacine","Contrats de design et campagnes de marque",14,25,6,5,"#8580e8","landmark","terrace",116),
       shop("business-cafe","Café des affaires","Mame","Déjeuners et service aux bureaux",4,14,5,5,"#fc8865","food","terrace",84),
-      shop("city-hall","Maison citoyenne","Aminata","Missions publiques et entraide du quartier",25,14,6,5,"#47b693","landmark","civic",104),
+      shop("city-hall","Palais de la République","Aminata","Missions publiques et entraide du quartier",25,14,7,6,"#e9d9b7","landmark","civic",106),
     ],home:{x:4,y:25,w:5,d:5},
     props:[{kind:"tower",x:14,y:4,w:6,d:5,h:142,color:"#72aeda"},{kind:"statue",x:17,y:17,w:2,d:2,h:48}],
     trees:[...[ [13,13],[21,13],[13,21],[21,21],[3,11],[32,22] ].map(([x,y])=>[x,y,false] as [number,number,boolean])],
@@ -148,7 +148,7 @@ export const NEIGHBORHOODS: Neighborhood[] = [
     color:"#b86fdd",ground:["#ead8e6","#f1e2ed"],road:"#655f83",roads:streets([9,28],[21,32]),
     zones:[patch(11,12,17,9,"#f6cfab","#ffe1bc"),patch(12,13,9,7,"#f8cf78"),patch(3,24,24,7,"#e6c7e8")],
     places:[
-      shop("grand-theatre","Grand Théâtre","Coumba","Concerts, scène ouverte et soirées mbalax",12,4,12,7,"#a16ed6","landmark","civic",112),
+      shop("grand-theatre","Grand Théâtre","Coumba","Concerts, scène ouverte et soirées mbalax",12,4,12,7,"#a16ed6","landmark","civic",124),
       shop("dibiterie","Dibiterie Chez Tapha","Tapha","Dibi et service après les spectacles",3,24,5,5,"#f97d56","food","market",58),
       shop("recording-studio","Studio Mbalax","Wally","Sessions d’enregistrement et jingles",3,13,5,5,"#648be0","landmark","terrace",88),
       shop("dance-school","Maison du sabar","Ndeye Fall","Cours de danse et répétitions de troupe",12,24,7,5,"#e767a3","landmark","pavilion",76),

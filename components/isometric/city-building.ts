@@ -2,6 +2,7 @@ import { Container, Graphics, Text } from 'pixi.js';
 import { project, type Footprint, type Place, type Point } from '@/lib/isometric-world';
 import { businessIdentity } from '@/lib/business-identity';
 import { businessFrontage, businessLandmark } from './business-landmarks';
+import { marketFootprints, palaisFootprints, theatreFootprints } from '@/lib/measured-landmarks';
 
 type Tools = {
   box:(parent:Container,x:number,y:number,w:number,d:number,h:number,colors:string[],base?:number)=>unknown;
@@ -11,10 +12,88 @@ type Tools = {
 const tint=(hex:string,f:number)=>'#'+[16,8,0].map(s=>Math.min(255,Math.round((parseInt(hex.slice(1),16)>>s&255)*f)).toString(16).padStart(2,'0')).join('');
 const pastel=(hex:string)=>'#'+[16,8,0].map(s=>Math.round((parseInt(hex.slice(1),16)>>s&255)*.28+255*.72).toString(16).padStart(2,'0')).join('');
 
+function measuredLandmark(c:Container,place:Place,angle:number,tools:Tools):number|undefined {
+  const {box,poly}=tools;
+  const q=(x:number,y:number,z=0)=>{const p=project({x,y},angle);return{x:p.x,y:p.y-z};};
+  if(place.id==='grand-theatre') {
+    const r=place,f=theatreFootprints(r),h=124;
+    box(c,f.podium.x,f.podium.y,f.podium.w,f.podium.d,8,['#fff0d2','#bb9c9c','#ddbaa2']);
+    box(c,f.hall.x,f.hall.y,f.hall.w,f.hall.d,98,['#f9dcbd','#b985a4','#d9a4ba'],8);
+    box(c,f.auditorium.x,f.auditorium.y,f.auditorium.w,f.auditorium.d,h,['#b474b5','#794f95','#a265a5'],98);
+    const roof=new Graphics();c.addChild(roof);
+    const center=q(r.x+r.w*.53,r.y+r.d*.37,h+9);
+    roof.ellipse(center.x,center.y,Math.min(r.w,r.d)*15,23).fill('#d292a5').stroke({color:'#ffe1aa',width:4});
+    for(let i=1;i<6;i++){
+      const x=f.auditorium.x+f.auditorium.w*i/6;
+      const a=q(x,f.auditorium.y+.18,h+2),b=q(x,f.auditorium.y+f.auditorium.d-.18,h+2);
+      roof.moveTo(a.x,a.y).lineTo(b.x,b.y).stroke({color:'#f5c878',width:2});
+    }
+    box(c,f.canopy.x,f.canopy.y,f.canopy.w,f.canopy.d,75,['#ffdfa8','#98729d','#cb91ac'],67);
+    for(const column of f.columns)box(c,column.x,column.y,column.w,column.d,72,['#fff0ce','#b9949a','#d9b5ae'],8);
+    const front=new Graphics();c.addChild(front);
+    for(let i=0;i<6;i++){
+      const xa=r.x+1.9+i*(r.w-3.8)/6;
+      const a=q(xa,r.y+r.d-1.48),b=q(xa+.64,r.y+r.d-1.48);
+      poly(front,[{x:a.x,y:a.y-11},{x:b.x,y:b.y-11},{x:b.x,y:b.y-59},{x:a.x,y:a.y-59}],'#356b80');
+      front.moveTo(a.x,a.y-11).lineTo(a.x,a.y-59).lineTo(b.x,b.y-59).lineTo(b.x,b.y-11)
+        .stroke({color:'#f8d698',width:3});
+      const lamp=q(xa+.32,r.y+r.d-1.48,51);
+      front.circle(lamp.x,lamp.y,2.5).fill('#ffe6ac');
+    }
+    box(c,f.steps.x,f.steps.y,f.steps.w,f.steps.d,3,['#fff0d7','#baa998','#ddc6b0']);
+    businessLandmark(c,place,h,angle,tools);
+    return h;
+  }
+  if(place.id==='sandaga-market') {
+    const r=place,f=marketFootprints(r),h=88;
+    box(c,f.plinth.x,f.plinth.y,f.plinth.w,f.plinth.d,7,['#fff0cc','#b98762','#e2b881']);
+    box(c,f.hall.x,f.hall.y,f.hall.w,f.hall.d,h,['#ffdba1','#bd684d','#e27a50'],7);
+    box(c,f.roof.x,f.roof.y,f.roof.w,f.roof.d,h+6,['#fff1cb','#ca8c59','#eeb76e'],h);
+    for(let i=0;i<8;i++){
+      const x=f.roof.x+i*f.roof.w/8;
+      box(c,x,f.roof.y,f.roof.w/8,f.roof.d,h+8,[i%2?'#ffe29a':'#eea05a','#ac7154','#d9824d'],h+6);
+    }
+    box(c,f.arcade.x,f.arcade.y,f.arcade.w,f.arcade.d,46,['#ffc558','#9c544a','#d8784b'],39);
+    const frontage=new Graphics();c.addChild(frontage);
+    for(let i=0;i<6;i++){
+      const x=r.x+.8+i*(r.w-1.6)/6,a=q(x,r.y+r.d-1.22),b=q(x+.65,r.y+r.d-1.22);
+      poly(frontage,[{x:a.x,y:a.y-8},{x:b.x,y:b.y-8},{x:b.x,y:b.y-38},{x:a.x,y:a.y-38}],i%2?'#267d83':'#265d6a');
+      frontage.moveTo(a.x,a.y-39).lineTo(b.x,b.y-39).stroke({color:'#ffe5aa',width:2});
+    }
+    for(const [i,stall] of f.stalls.entries()){
+      const col=['#ff795b','#ffbc45','#20bda4','#a16ed6'][i];
+      box(c,stall.x,stall.y,stall.w,stall.d,12,['#f9dfb3','#a5724e','#d49a61']);
+      box(c,stall.x,stall.y,stall.w,stall.d,16,[col,tint(col,.68),tint(col,.83)],12);
+    }
+    businessLandmark(c,place,h,angle,tools);
+    return h;
+  }
+  if(place.id==='city-hall') {
+    const r=place,f=palaisFootprints(r),h=106;
+    box(c,f.plinth.x,f.plinth.y,f.plinth.w,f.plinth.d,7,['#fff2d6','#b7a487','#e0caa7']);
+    box(c,f.body.x,f.body.y,f.body.w,f.body.d,99,['#f9ebd2','#c7b69a','#e6d1ae'],7);
+    box(c,f.roof.x,f.roof.y,f.roof.w,f.roof.d,h,['#d9c69b','#ad997c','#cbb389'],99);
+    box(c,f.portico.x,f.portico.y,f.portico.w,f.portico.d,67,['#ffefd0','#bea982','#dfc49d'],57);
+    for(const column of f.columns)box(c,column.x,column.y,column.w,column.d,65,['#fff6de','#baa888','#e1caa6'],7);
+    const facade=new Graphics();c.addChild(facade);
+    for(let row=0;row<2;row++)for(let i=0;i<5;i++){
+      const xa=r.x+.8+i*(r.w-1.6)/5,a=q(xa,r.y+r.d-1.12),b=q(xa+.38,r.y+r.d-1.12);
+      const z=24+row*34;
+      poly(facade,[{x:a.x,y:a.y-z},{x:b.x,y:b.y-z},{x:b.x,y:b.y-z-22},{x:a.x,y:a.y-z-22}],'#377f91');
+      facade.moveTo(a.x,a.y-z).lineTo(a.x,a.y-z-22).lineTo(b.x,b.y-z-22).lineTo(b.x,b.y-z)
+        .stroke({color:'#fff0cd',width:2});
+    }
+    box(c,f.steps.x,f.steps.y,f.steps.w,f.steps.d,3,['#fff4de','#b8aa93','#e0ceb3']);
+    businessLandmark(c,place,h,angle,tools);
+    return h;
+  }
+}
+
 /** Retained vector geometry: generated once per camera rotation, never per frame. */
 export function cityBuilding(c:Container,r:Footprint,h:number,color:string,angle:number,tools:Tools,style:Place['architecture']='terrace') {
   const {box,poly}=tools;
   const place='id' in r?r as Place:undefined;
+  if(place && measuredLandmark(c,place,angle,tools)!==undefined)return;
   const identity=place?businessIdentity(place.id):undefined;
   if(identity==='car'||identity==='garden')style='terrace';
   const roof=style==='market'?'#ffdf8b':pastel(color);
