@@ -5,6 +5,9 @@ import * as THREE from "three";
 import { useGame } from "@/components/game-provider";
 import { DailyBonus } from "@/components/daily-bonus";
 import { NeedsStatus } from "@/components/isometric/needs-status";
+import { QuestIntro, QuestSummary, QuestTracker } from "@/components/isometric/quest-tracker";
+import { TravelMenu, type Trip } from "@/components/isometric/travel-menu";
+import { useWorld3DQuest } from "@/components/world-3d-quest";
 import { THREE_D_SHOPS } from "@/components/world-3d-shops";
 import { World3DHome } from "@/components/world-3d-home";
 import { World3DVenue } from "@/components/world-3d-venue";
@@ -13,7 +16,9 @@ import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
 import type { Needs } from "@/lib/needs-decay";
-import { BOULEVARDS, buildCity, cityPath, cityPlaces, CITY_H, CITY_W, DISTRICTS, districtAt, entrance, homePlace, isWater, pedestrianWalkable, resolveNeighborhood, type Place, type Point } from "@/lib/isometric-world";
+import { FIRST_DAY_STEPS, questActive } from "@/lib/first-day";
+import { rng, spawnResidents } from "@/lib/residents";
+import { BOULEVARDS, buildCity, cityPath, cityPlaces, CITY_H, CITY_W, DISTRICTS, districtAt, entrance, homePlace, isRoad, isWater, pedestrianWalkable, resolveNeighborhood, type Place, type Point, type RidePlan } from "@/lib/isometric-world";
 
 const X = (x: number) => x - CITY_W / 2;
 const Z = (y: number) => y - CITY_H / 2;
@@ -86,16 +91,35 @@ export default function World3D() {
   const homeHood = game.player.neighborhood ? resolveNeighborhood(game.player.neighborhood) : initialHomeHood.current;
   const map = useMemo(() => buildCity(homeHood), [homeHood]);
   const places = useMemo(() => cityPlaces(homeHood), [homeHood]);
+  const residents = useMemo(() => {
+    const taken: string[] = [];
+    return DISTRICTS.flatMap((district, index) => {
+      const walkable: Point[] = [];
+      for (let x = district.bounds.x; x < district.bounds.x + district.bounds.w; x += 2)
+        for (let y = district.bounds.y; y < district.bounds.y + district.bounds.d; y += 2)
+          if (pedestrianWalkable(map, x, y) && !isRoad(map, x, y)) walkable.push({ x, y });
+      const locals = spawnResidents(walkable, rng(4067 + index * 37), taken);
+      taken.push(...locals.map((resident) => resident.name));
+      return locals;
+    });
+  }, [map]);
+  const { emit } = useWorld3DQuest();
+  const emitRef = useRef(emit); emitRef.current = emit;
   const [nearId, setNearId] = useState<string | null>(null);
+  const [nearResident, setNearResident] = useState<string | null>(null);
   const nearRef = useRef<string | null>(null);
   const [selectedId, setSelectedId] = useState("sandaga-market");
   const [active, setActive] = useState("");
   const [venueId, setVenueId] = useState<string | null>(null);
-  const [homeOpen, setHomeOpen] = useState(false);
+  const [homeOpen, setHomeOpen] = useState(() => questActive(game.player.firstDay) && game.player.firstDay.step === 0);
   const [phoneOpen, setPhoneOpen] = useState(false);
+  const [travelOpen, setTravelOpen] = useState(false);
+  const [travelLabel, setTravelLabel] = useState("");
+  const transitRef = useRef<{ plan: RidePlan; phase: "pickup" | "riding" | "finish"; timer: ReturnType<typeof setTimeout> | null } | null>(null);
+  const greetingTimes = useRef(new Map<string, number>());
   const [needsOpen, setNeedsOpen] = useState(false);
   const recoveryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || needsOpen || !!recoveryRef.current;
+  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || travelOpen || needsOpen || !!recoveryRef.current || transitRef.current?.phase === "riding";
   const activityRef = useRef<{ quote: CityActivityQuote; timeout: ReturnType<typeof setTimeout> } | null>(null);
   const routeRef = useRef<Point[]>([]);
   const positionRef = useRef<Point>(entrance(homePlace(homeHood)));
@@ -103,6 +127,7 @@ export default function World3D() {
   const [routeDebug, setRouteDebug] = useState("");
   const [error, setError] = useState("");
   const visit = (id: string) => {
+    if (transitRef.current) return;
     const place = places.find((p) => p.id === id);
     if (!place) return;
     const route = cityPath(map, { x: Math.round(positionRef.current.x), y: Math.round(positionRef.current.y) }, entrance(place));
@@ -111,6 +136,25 @@ export default function World3D() {
     }
     routeRef.current = route;
     setSelectedId(id);
+  };
+  const startRide = (plan: RidePlan, trip: Trip) => {
+    if (transitRef.current || activityRef.current || recoveryRef.current) return;
+    if (plan.fare && !gameRef.current.spend(plan.fare)) return;
+    routeRef.current = [...plan.walk];
+    transitRef.current = { plan, phase: "pickup", timer: null };
+    setSelectedId(trip.place?.id ?? selectedId);
+    setTravelOpen(false);
+    setTravelLabel(`Vers l’arrêt · ${trip.label}`);
+  };
+  const greetResident = () => {
+    const resident = residents.find((person) => person.name === nearResident);
+    if (!resident || Math.hypot(resident.position.x - positionRef.current.x, resident.position.y - positionRef.current.y) > 2.3) return;
+    const last = greetingTimes.current.get(resident.name) ?? 0;
+    if (Date.now() - last < 30000) { gameRef.current.notify(`${resident.name} t’a déjà salué. À bientôt !`); return; }
+    greetingTimes.current.set(resident.name, Date.now());
+    gameRef.current.update((player) => ({ social: Math.min(100, player.social + 8) }));
+    emitRef.current({ type: "greeted", name: resident.name });
+    gameRef.current.notify(`Nanga def, ${resident.name} ! · +8 social`);
   };
   const recoverNeed = (need: keyof Needs) => {
     setNeedsOpen(false);
@@ -138,6 +182,7 @@ export default function World3D() {
     setActive(mission.title);
     const timeout = setTimeout(() => {
       gameRef.current.update((p) => finishCityActivity(p, quote, Date.now()));
+      emitRef.current({ type: "worked", placeId: id });
       gameRef.current.notify(`${mission.title} · +${quote.money} FCFA · +${quote.xp} XP`);
       activityRef.current = null; setActive("");
     }, quote.duration);
@@ -192,6 +237,11 @@ export default function World3D() {
     }
     for (const road of BOULEVARDS) block(scene, road.w, 0.028, road.d, X(road.x + road.w / 2), -0.02, Z(road.y + road.d / 2), 0x5b6669, false);
     addBuilding(scene, homePlace(homeHood));
+    for (const resident of residents) {
+      const person = addPerson(scene, resident.look);
+      person.position.set(X(resident.position.x + 0.5), 0, Z(resident.position.y + 0.5));
+      person.rotation.y = (resident.position.x + resident.position.y) % 4 * Math.PI / 2;
+    }
     for (let x = 0; x < CITY_W; x++) for (let y = 0; y < CITY_H; y++) if (isWater(x, y) && (x === 0 || y === 0 || x === CITY_W - 1 || y === CITY_H - 1))
       block(scene, 1, 0.03, 1, X(x + 0.5), -0.02, Z(y + 0.5), 0x5d9faf, false);
     const character = addPerson(scene, gameRef.current.player);
@@ -241,6 +291,20 @@ export default function World3D() {
         if (pedestrianWalkable(map, Math.round(pos.x), Math.round(nz))) pos.y = nz;
         character.rotation.y = Math.atan2(mx, mz);
       }
+      const transit = transitRef.current;
+      if (transit?.phase === "pickup" && routeRef.current.length === 0) {
+        transit.phase = "riding";
+        setTravelLabel(`${transit.plan.kind === "car-rapide" ? "Car rapide" : "Taxi"} en route…`);
+        transit.timer = setTimeout(() => {
+          positionRef.current = { ...transit.plan.dropoff };
+          routeRef.current = [...transit.plan.finish];
+          transit.phase = "finish";
+          setTravelLabel("Arrivé · marche vers la destination");
+        }, Math.max(2200, Math.min(9000, transit.plan.route.length * 100)));
+      } else if (transit?.phase === "finish" && routeRef.current.length === 0) {
+        emitRef.current({ type: "ride-ended", hood: districtAt(transit.plan.dropoff).id });
+        transitRef.current = null; setTravelLabel("");
+      }
       character.position.set(X(pos.x + 0.5), 0, Z(pos.y + 0.5));
       const target = character.position.clone().add(new THREE.Vector3(0, 1.2, 0));
       camera.position.set(target.x + Math.sin(yaw) * Math.cos(pitch) * distance, target.y + Math.sin(pitch) * distance, target.z + Math.cos(yaw) * Math.cos(pitch) * distance);
@@ -249,6 +313,8 @@ export default function World3D() {
         lastHud = clock.elapsedTime;
         const nearby = places.find((p) => { const e = entrance(p); return Math.hypot(e.x - pos.x, e.y - pos.y) < 2.1; });
         if (nearby?.id !== nearRef.current) { nearRef.current = nearby?.id ?? null; setNearId(nearby?.id ?? null); }
+        const nearbyResident = residents.find((resident) => Math.hypot(resident.position.x - pos.x, resident.position.y - pos.y) < 2.3);
+        setNearResident((prior) => prior === (nearbyResident?.name ?? null) ? prior : nearbyResident?.name ?? null);
         const name = districtAt(pos).name; setDistrictName((prior) => prior === name ? prior : name);
         const debug = `${Math.round(pos.x)}, ${Math.round(pos.y)} · ${routeRef.current.length} steps`;
         setRouteDebug((prior) => prior === debug ? prior : debug);
@@ -262,9 +328,27 @@ export default function World3D() {
       scene.traverse((object) => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; for (const material of materials) { if (material instanceof THREE.MeshBasicMaterial) material.map?.dispose(); material.dispose(); } } });
       renderer.dispose(); renderer.domElement.remove();
     };
-  }, [homeHood, map, places]);
-  useEffect(() => () => { if (activityRef.current) clearTimeout(activityRef.current.timeout); if (recoveryRef.current) clearTimeout(recoveryRef.current); }, []);
+  }, [homeHood, map, places, residents]);
+  useEffect(() => () => { if (activityRef.current) clearTimeout(activityRef.current.timeout); if (recoveryRef.current) clearTimeout(recoveryRef.current); if (transitRef.current?.timer) clearTimeout(transitRef.current.timer); }, []);
   const nearPlace = places.find((p) => p.id === nearId);
+  const day = game.player.firstDay;
+  const questOn = questActive(day);
+  const step = questOn ? FIRST_DAY_STEPS[day.step]?.id : undefined;
+  const questHint: Partial<Record<NonNullable<typeof step>, string>> = {
+    reveil: "Entre chez toi et prépare un encas au réfrigérateur.",
+    sortie: "Utilise la porte pour retourner dans la rue.",
+    travail: "Va aux Halles de Sandaga et termine la mission de Fatou.",
+    achat: "Va à l’Atelier Ndeye et achète une tenue.",
+    explore: "Prends le taxi ou le car rapide jusqu’aux Almadies.",
+    rencontre: "Approche trois habitants différents et salue-les.",
+    decore: "Achète un meuble chez Maison & Teranga, puis place-le chez toi.",
+  };
+  const questAction = step === "travail" ? { label: "Marché Sandaga", onClick: () => visit("sandaga-market") }
+    : step === "achat" ? { label: "Atelier Ndeye", onClick: () => visit("fashion") }
+    : step === "explore" ? { label: "Se déplacer", onClick: () => setTravelOpen(true) }
+    : step === "decore" ? { label: "Maison & Teranga", onClick: () => visit("furniture") }
+    : step === "reveil" && !homeOpen ? { label: "Rentrer chez moi", onClick: () => visit("home") }
+    : undefined;
   return <>
     <div ref={rootRef} className="h-full w-full cursor-grab active:cursor-grabbing">{error && <div className="grid h-full place-items-center text-black">{error}</div>}</div>
     <button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="absolute right-4 top-32 rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl sm:right-6">▣ Mango phone</button>
@@ -275,19 +359,26 @@ export default function World3D() {
           {DISTRICTS.map((d) => <optgroup key={d.id} label={d.name}>{places.filter((p) => p.id === "home" ? d.id === homeHood : d.places.some((local) => local.id === p.id)).map((p) => <option className="text-black" key={p.id} value={p.id}>{p.name}</option>)}</optgroup>)}
         </select>
         <button className="rounded-lg bg-[#dfaa73] px-3 font-semibold text-[#17211b] hover:bg-[#f3c99c]" onClick={() => visit(selectedId)}>Walk</button>
+        <button className="rounded-lg bg-white/10 px-3 font-semibold hover:bg-white/20" onClick={() => setTravelOpen(true)}>Transit</button>
       </div>
       <p className="mt-2 text-white/55">{routeDebug} · WASD / arrows move · drag orbit · scroll zoom</p>
     </aside>
-    {(nearPlace || active) && <div className="absolute bottom-36 left-1/2 w-[min(85vw,360px)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#16201c]/90 p-3 text-center text-xs shadow-xl backdrop-blur-md">
+    {questOn && day.introSeen && step !== "fin" && <div className="absolute left-4 top-72 z-10 sm:left-6"><QuestTracker day={day} hint={questHint[step!]} action={questAction} onToggle={() => game.update((player) => player.firstDay ? { firstDay: { ...player.firstDay, minimized: !player.firstDay.minimized } } : {})} /></div>}
+    {travelLabel && <div role="status" className="absolute left-1/2 top-5 -translate-x-1/2 rounded-xl bg-[#16201c]/90 px-4 py-3 text-sm font-semibold shadow-xl">{travelLabel}</div>}
+    {(nearPlace || nearResident || active) && <div className="absolute bottom-36 left-1/2 w-[min(85vw,360px)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#16201c]/90 p-3 text-center text-xs shadow-xl backdrop-blur-md">
       {active ? <span>{active} · in progress</span> : <>
-        <button className="w-full font-semibold text-[#f2c38e]" onClick={interact}>Press E · {nearPlace?.id === "home" ? "Enter your home" : `${nearPlace && venueForPlace(nearPlace.id) ? "Enter" : "Activity at"} ${nearPlace?.name}`}</button>
+        {nearPlace && <button className="w-full font-semibold text-[#f2c38e]" onClick={interact}>Press E · {nearPlace.id === "home" ? "Enter your home" : `${venueForPlace(nearPlace.id) ? "Enter" : "Activity at"} ${nearPlace.name}`}</button>}
+        {nearResident && <button className="mt-2 w-full rounded-lg bg-white/10 px-3 py-2 font-semibold text-white/80 hover:bg-white/20" onClick={greetResident}>Saluer {nearResident} · +8 social</button>}
         {nearPlace && THREE_D_SHOPS.has(nearPlace.id) && activitiesAt(nearPlace.id).length > 0 && <button className="mt-2 w-full rounded-lg bg-white/10 px-3 py-2 text-white/80 hover:bg-white/20" onClick={() => startMission(nearPlace.id)}>Do activity · {activitiesAt(nearPlace.id)[0].title}</button>}
       </>}
     </div>}
-    {!venueId && !homeOpen && <NeedsStatus needs={game.player} balance={game.player.balance} inside={false} busy={!!active || phoneOpen} open={needsOpen} onToggle={() => setNeedsOpen((open) => !open)} onRecover={recoverNeed} />}
+    {!venueId && !homeOpen && !travelOpen && <NeedsStatus needs={game.player} balance={game.player.balance} inside={false} busy={!!active || phoneOpen || !!travelLabel} open={needsOpen} onToggle={() => setNeedsOpen((open) => !open)} onRecover={recoverNeed} />}
     <DailyBonus />
-    {venueId && <World3DVenue placeId={venueId} onLeave={() => setVenueId(null)} />}
-    {homeOpen && <World3DHome onLeave={() => setHomeOpen(false)} />}
+    {travelOpen && <div className="absolute inset-0 z-20 grid place-items-center bg-[#101a16]/65 p-3 text-white backdrop-blur-sm"><section role="dialog" aria-label="Se déplacer" aria-modal="true" className="relative max-h-[90dvh] w-[min(94vw,520px)] overflow-y-auto rounded-2xl bg-[#303e33] p-5 shadow-2xl"><button onClick={() => setTravelOpen(false)} className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-2" aria-label="Fermer le transport">×</button><TravelMenu city={map} origin={{ x: Math.round(positionRef.current.x), y: Math.round(positionRef.current.y) }} homeHood={homeHood} here={districtAt(positionRef.current).id} ownsCar={false} fuel={0} condition={0} balance={game.player.balance} busy={!!active || !!transitRef.current} walkingMultiplier={needsWalkMultiplier(game.player)} onWalk={(trip) => { const route = cityPath(map, { x: Math.round(positionRef.current.x), y: Math.round(positionRef.current.y) }, trip.target); if (!route.length && Math.hypot(positionRef.current.x - trip.target.x, positionRef.current.y - trip.target.y) > 1) { game.notify("Aucun chemin à pied vers cette destination."); return; } routeRef.current = route; if (trip.place) setSelectedId(trip.place.id); setTravelOpen(false); }} onRide={startRide} /></section></div>}
+    {venueId && <World3DVenue placeId={venueId} onLeave={() => setVenueId(null)} onQuestEvent={emit} />}
+    {homeOpen && <World3DHome onLeave={() => setHomeOpen(false)} onQuestEvent={emit} />}
     {phoneOpen && <World3DPhone onClose={() => setPhoneOpen(false)} />}
+    {questOn && !day.introSeen && <QuestIntro name={game.player.username} onStart={() => game.update((player) => player.firstDay ? { firstDay: { ...player.firstDay, introSeen: true } } : {})} />}
+    {questOn && <QuestSummary day={day} xpGained={game.player.xp - day.startXp} onContinue={() => game.update((player) => player.firstDay ? { firstDay: { ...player.firstDay, finished: true } } : {})} />}
   </>;
 }

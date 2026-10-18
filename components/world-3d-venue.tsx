@@ -9,6 +9,7 @@ import { businessInterior, type BusinessId, type InteriorFixture } from "@/lib/b
 import { venue, venueForPlace, venuePath } from "@/lib/venues";
 import type { Point } from "@/lib/isometric-world";
 import { THREE_D_SHOPS, World3DShops } from "@/components/world-3d-shops";
+import type { QuestEvent } from "@/lib/first-day";
 
 const fixtureColor: Record<string, number> = {
   counter: 0x9b7350, table: 0xa77b55, shelf: 0x846d56, plant: 0x668a5e,
@@ -37,7 +38,7 @@ function renderFixture(scene: THREE.Scene, f: InteriorFixture, width: number, de
   if (f.kind === "car") { for (const dx of [-f.w * 0.28, f.w * 0.28]) for (const dz of [-f.d * 0.42, f.d * 0.42]) { const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.09, 10), new THREE.MeshStandardMaterial({ color: 0x272a2a })); wheel.rotation.z = Math.PI / 2; wheel.position.set(x + dx, 0.16, z + dz); scene.add(wheel); } }
 }
 
-export function World3DVenue({ placeId, onLeave }: { placeId: string; onLeave: () => void }) {
+export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: string; onLeave: () => void; onQuestEvent: (event: QuestEvent) => void }) {
   const kind = venueForPlace(placeId);
   const config = kind ? venue(kind) : null;
   const room = useMemo(() => businessInterior(placeId as BusinessId), [placeId]);
@@ -67,6 +68,7 @@ export function World3DVenue({ placeId, onLeave }: { placeId: string; onLeave: (
     setBusy(mission.title);
     const timer = setTimeout(() => {
       gameRef.current.update((p) => finishCityActivity(p, quote, Date.now()));
+      onQuestEvent({ type: "worked", placeId });
       gameRef.current.notify(`${mission.title} · +${quote.money} FCFA · +${quote.xp} XP`);
       actionRef.current = null; setBusy("");
     }, quote.duration);
@@ -145,6 +147,6 @@ export function World3DVenue({ placeId, onLeave }: { placeId: string; onLeave: (
       {!nearHost && mission && <button onClick={goToHost} className="rounded-lg bg-white/12 px-4 py-3">Walk to host</button>}
       <span className="text-white/55">WASD move · drag orbit · scroll zoom</span>
     </div>
-    {shopOpen && <World3DShops placeId={placeId} onLeave={() => setShopOpen(false)} />}
+    {shopOpen && <World3DShops placeId={placeId} onLeave={() => setShopOpen(false)} onQuestEvent={onQuestEvent} />}
   </div>;
 }

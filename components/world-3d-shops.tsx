@@ -13,23 +13,25 @@ import { furnitureQuote } from "@/lib/furniture-shop";
 import { cafeNeedsAfter, type CafeNeed } from "@/lib/cafe-teranga";
 import { refuelPrice, repairPrice, vehicle } from "@/lib/garage";
 import type { SalonLook } from "@/lib/salon";
+import type { QuestEvent } from "@/lib/first-day";
 
 export const THREE_D_SHOPS = new Set(["fashion", "furniture", "cafe", "salon", "car"]);
 
-export function World3DShops({ placeId, onLeave }: { placeId: string; onLeave: () => void }) {
+export function World3DShops({ placeId, onLeave, onQuestEvent }: { placeId: string; onLeave: () => void; onQuestEvent: (event: QuestEvent) => void }) {
   const game = useGame(); const { player, update, notify, spend } = game;
   const appearance = player as AvatarAppearance;
   const [selection, setSelection] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => setSelection(null), [placeId]);
   const buyClothing = async (id: string) => {
-    if (id.startsWith("boubou-")) { await game.purchaseLimitedClothing(id); return; }
+    if (id.startsWith("boubou-")) { const owned = player.inventory.includes(id); if (await game.purchaseLimitedClothing(id) && !owned) onQuestEvent({ type: "bought-outfit" }); return; }
     const quote = clothingQuote(id, player.inventory, player.balance);
     if (!quote.ok) { notify(quote.reason); return; }
     const look = { outfit: quote.item.outfit, outfitColor: quote.item.outfitColor };
     if (!quote.owned && !spend(quote.cost)) return;
     update((current) => ({ ...look, inventory: quote.owned ? current.inventory : [...current.inventory, id] }));
     notify(quote.owned ? `Tu portes ${quote.item.name}.` : `${quote.item.name} ajouté à ta garde-robe.`);
+    if (!quote.owned) onQuestEvent({ type: "bought-outfit" });
   };
   const buyFurniture = (id: string) => {
     const quote = furnitureQuote(id, player.inventory, player.balance);

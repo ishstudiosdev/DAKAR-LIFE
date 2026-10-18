@@ -8,6 +8,7 @@ import { HOME_OBJECTS } from "@/lib/home-objects";
 import { DECOR, footprint, placementError, savedLayout, type FurniturePlacement } from "@/lib/home-layout";
 import { blocked, findPath, type Point } from "@/lib/isometric-world";
 import { eligibleForMealAid, needsWalkMultiplier } from "@/lib/needs-effects";
+import type { QuestEvent } from "@/lib/first-day";
 
 type HomeTarget = { id: string; name: string; stand: Point; cost: number; gain: number; effect: "sleep" | "eat" | "wash" | "relax" | "light" };
 const FIXED: HomeTarget[] = HOME_OBJECTS.map((item) => ({ id: item.id, name: item.name, stand: item.stand, cost: item.cost, gain: item.gain, effect: item.effect }));
@@ -16,7 +17,7 @@ const bx = (parent: THREE.Object3D, w: number, h: number, d: number, x: number, 
   mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 };
 
-export function World3DHome({ onLeave }: { onLeave: () => void }) {
+export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; onQuestEvent: (event: QuestEvent) => void }) {
   const root = useRef<HTMLDivElement>(null);
   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
   const saved = useMemo(() => savedLayout(game.player.homeLayout, game.player.inventory), [game.player.homeLayout, game.player.inventory]);
@@ -75,6 +76,7 @@ export function World3DHome({ onLeave }: { onLeave: () => void }) {
         : target.effect === "wash" ? { hygiene: Math.min(100, player.hygiene + target.gain) }
         : { fun: Math.min(100, player.fun + target.gain) });
       current.notify(`${target.name} · +${target.gain} ${target.effect === "sleep" ? "énergie" : target.effect === "eat" ? "faim" : target.effect === "wash" ? "hygiène" : "humeur"}`);
+      if (target.effect === "eat") onQuestEvent({ type: "ate", atHome: true });
       setBusy(""); setStatus(`${target.name} terminé.`); actionTimer.current = null;
     }, 5000);
   };
@@ -166,7 +168,7 @@ export function World3DHome({ onLeave }: { onLeave: () => void }) {
       <h2 className="text-lg font-semibold">{game.player.home}</h2>
       <p className="text-xs text-white/65">Faim {game.player.hunger} · Énergie {game.player.energy} · Hygiène {game.player.hygiene}</p>
     </div>
-    <button onClick={onLeave} disabled={!!busy || editorOpen} className="absolute right-4 top-4 rounded-xl bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl disabled:opacity-50">Return to street ↗</button>
+    <button onClick={() => { onQuestEvent({ type: "went-outside" }); onLeave(); }} disabled={!!busy || editorOpen} className="absolute right-4 top-4 rounded-xl bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl disabled:opacity-50">Return to street ↗</button>
     <div className="absolute bottom-4 left-1/2 w-[min(94vw,720px)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#16201c]/90 p-3 shadow-xl backdrop-blur-md">
       <div className="mb-2 flex items-center justify-between gap-3"><span className="text-xs text-white/65">{layout.length} meubles placés</span><button disabled={!!busy || editorOpen} onClick={() => { routeRef.current = []; pendingRef.current = null; setDraft(saved.map((item) => ({ ...item }))); setCandidate(null); }} className="rounded-lg bg-[#e6b979] px-3 py-2 text-xs font-semibold text-[#18231d] disabled:opacity-50">Aménager ma maison</button></div>
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -174,6 +176,6 @@ export function World3DHome({ onLeave }: { onLeave: () => void }) {
       </div>
       <p className="mt-2 text-xs text-white/70">{busy ? `${busy} · 5 s` : status || "Choose an object to walk to it. WASD also moves inside."}</p>
     </div>
-    {draft && <HomeEditor inventory={game.player.inventory} layout={draft} candidate={candidate} error={placementIssue} instructions="Choisis un meuble, déplace-le avec les flèches et vérifie son emplacement vert dans la pièce 3D." onSelect={(id) => setCandidate(draft.find((item) => item.id === id) ?? { id, x: 7, y: 4, rotation: 0 })} onRotate={() => setCandidate((item) => item ? { ...item, rotation: (item.rotation + 1) % 4 } : item)} onNudge={(x, y) => setCandidate((item) => item ? { ...item, x: item.x + x, y: item.y + y } : item)} onPlace={() => { if (candidate && !placementError(draft, candidate, { x: Math.round(posRef.current.x), y: Math.round(posRef.current.y) })) { setDraft([...draft.filter((item) => item.id !== candidate.id), { ...candidate }]); setCandidate(null); } }} onStore={() => { setDraft(draft.filter((item) => item.id !== candidate?.id)); setCandidate(null); }} onSave={() => { gameRef.current.update({ homeLayout: draft }); gameRef.current.notify("Ta maison est enregistrée. Nanga def !"); setDraft(null); setCandidate(null); }} onCancel={() => { setDraft(null); setCandidate(null); }} />}
+    {draft && <HomeEditor inventory={game.player.inventory} layout={draft} candidate={candidate} error={placementIssue} instructions="Choisis un meuble, déplace-le avec les flèches et vérifie son emplacement vert dans la pièce 3D." onSelect={(id) => setCandidate(draft.find((item) => item.id === id) ?? { id, x: 7, y: 4, rotation: 0 })} onRotate={() => setCandidate((item) => item ? { ...item, rotation: (item.rotation + 1) % 4 } : item)} onNudge={(x, y) => setCandidate((item) => item ? { ...item, x: item.x + x, y: item.y + y } : item)} onPlace={() => { if (candidate && !placementError(draft, candidate, { x: Math.round(posRef.current.x), y: Math.round(posRef.current.y) })) { setDraft([...draft.filter((item) => item.id !== candidate.id), { ...candidate }]); setCandidate(null); } }} onStore={() => { setDraft(draft.filter((item) => item.id !== candidate?.id)); setCandidate(null); }} onSave={() => { gameRef.current.update({ homeLayout: draft }); onQuestEvent({ type: "placed-furniture", count: draft.length }); gameRef.current.notify("Ta maison est enregistrée. Nanga def !"); setDraft(null); setCandidate(null); }} onCancel={() => { setDraft(null); setCandidate(null); }} />}
   </div>;
 }
