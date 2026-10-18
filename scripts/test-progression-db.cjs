@@ -1,0 +1,31 @@
+const {PGlite}=require('@electric-sql/pglite'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {newProgression}=require('./load-ts.cjs')('lib/progression.ts');
+(async()=>{
+ const db=new PGlite();await db.exec("create schema auth; create table auth.users(id uuid primary key); create role anon; create role authenticated; create role service_role bypassrls; create table public.players(id uuid primary key);");
+ const sql=fs.readFileSync('supabase/migrations/20261017232740_progression_economy.sql','utf8');await db.exec(sql);
+ const owner='00000000-0000-0000-0000-000000000001',other='00000000-0000-0000-0000-000000000002';
+ await db.query('insert into auth.users values($1),($2)',[owner,other]);await db.query('insert into public.players values($1)',[owner]);
+ await db.exec('grant update(luxury_equipped),select(id) on public.players to authenticated');
+ await db.exec('set role authenticated');await assert.rejects(()=>db.query('select * from public.progression_accounts'));await assert.rejects(()=>db.query('select public.commit_progression($1,-1,$2,null)',[owner,newProgression(Date.now())]));
+ await assert.rejects(()=>db.query("update public.players set luxury_equipped='{}'::jsonb || '{\"aura\":\"aura-sabar\"}'::jsonb where id=$1",[owner]),'client cannot forge public loadout');
+ await db.exec('reset role;set role service_role');
+ const initial=newProgression(Date.now());
+ assert.equal((await db.query('select public.commit_progression($1,-1,$2,null) as ok',[owner,initial])).rows[0].ok,true);
+ assert.equal((await db.query('select public.commit_progression($1,-1,$2,null) as ok',[owner,initial])).rows[0].ok,false,'compare-and-swap rejects stale create');
+ const next={...initial,version:1,equipped:{aura:'aura-sabar'}};
+ assert.equal((await db.query('select public.commit_progression($1,0,$2,null) as ok',[owner,next])).rows[0].ok,true);
+ assert.equal((await db.query('select public.commit_progression($1,0,$2,null) as ok',[owner,next])).rows[0].ok,false,'stale update rejected');
+ await db.exec('reset role');assert.equal((await db.query('select luxury_equipped from public.players where id=$1',[owner])).rows[0].luxury_equipped.aura,'aura-sabar');await db.exec('set role service_role');
+ const credit=()=>db.query("select public.credit_progression($1,'cos-receipt','discover',250,100000,$2) as ok",[owner,initial]);
+ assert.equal((await credit()).rows[0].ok,true);assert.equal((await credit()).rows[0].ok,false);
+ const stored=(await db.query('select state from public.progression_accounts where player_id=$1',[owner])).rows[0].state;
+ assert.equal(stored.credits,250);assert.equal(stored.totals.money,100000);assert.equal(stored.version,2);
+ await assert.rejects(()=>db.query("select public.credit_progression($1,'cos-receipt','discover',250,100000,$2)",[other,initial]));
+ await assert.rejects(()=>db.query("select public.credit_progression($1,'bad','discover',999999,100000,$2)",[owner,initial]));
+ await db.exec(`insert into public.progression_scores(run_id,player_id,challenge_id,difficulty,score,result)
+ select md5(i::text)::uuid,'${owner}','dance-school',3,1000,'{"score":1000}'::jsonb from generate_series(1,1100) i;
+ insert into public.progression_scores values('ffffffff-ffff-ffff-ffff-ffffffffffff','${other}','dance-school',3,900,'{"score":900}',now());`);
+ assert.equal((await db.query("select * from public.progression_leaderboard('dance-school',3)")).rows.length,2,'deduplicate before limiting scores');
+ assert.equal((await db.query("select * from public.progression_leaderboard('dance-school',1)")).rows.length,0,'difficulty isolation');
+ await db.close();console.log('Passed: actual PostgreSQL migration, role denial, atomic version checks, verified public loadout and replay-safe wallet credits.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

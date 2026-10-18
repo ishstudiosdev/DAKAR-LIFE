@@ -26,6 +26,7 @@ export function needsCondition(needs: Needs): NeedsCondition {
   const thriving = [needs.hunger,needs.energy,needs.hygiene,needs.fun,needs.social].every(value => value >= 70);
   const reason = needs.hunger < NEEDS_CRITICAL ? 'Mange pour remonter la faim à 10 avant de travailler.'
     : needs.energy < NEEDS_CRITICAL ? 'Repose-toi pour remonter l’énergie à 10 avant de travailler.'
+    : needs.hygiene < NEEDS_LOW ? 'Prends une douche pour remonter l’hygiène à 20 avant de travailler.'
     : fragile ? 'Tu es mal en point. Lave-toi ou remonte faim et énergie à 20 pour reprendre le travail.' : null;
   const payMultiplier = thriving ? 1.1 : Math.max(.5, (1-hunger)*(1-hygiene*.5));
   const xpMultiplier = thriving ? 1.1 : 1-morale;
@@ -43,15 +44,15 @@ export function needConsequence(key: keyof Needs, value: number): string {
   if(value >= NEEDS_STRAIN) return 'Aucune pénalité. Garde tous les besoins à 70 pour le bonus de forme.';
   if(key==='hunger') return value < NEEDS_CRITICAL ? 'Travail bloqué : mange pour atteindre 10.' : 'Salaire réduit et marche ralentie. Un repas restaure la faim.';
   if(key==='energy') return value < NEEDS_CRITICAL ? 'Travail bloqué : repose-toi pour atteindre 10.' : 'Travail et marche ralentis. Le lit restaure l’énergie gratuitement.';
-  if(key==='hygiene') return 'Salaire réduit et travail ralenti. Sous 10 avec faim ou énergie sous 20 : travail bloqué. La douche est gratuite.';
+  if(key==='hygiene') return value<NEEDS_LOW?'Travail refusé : prends une douche pour atteindre 20. La douche est gratuite.':'Salaire réduit et travail ralenti. La douche est gratuite.';
   return key==='fun' ? 'Moins d’XP et travail ralenti. Prends une pause pour retrouver le moral.' : 'Moins d’XP et travail ralenti. Appelle un proche ou salue un voisin.';
 }
 
 export type ShiftQuote = { allowed: boolean; reason: string | null; salary: number; xp: number; duration: number };
 /** Terms are locked when a shift starts, including if a decay tick occurs during it. */
-export function quoteShift(needs: Needs, baseSalary: number): ShiftQuote {
+export function quoteShift(needs: Needs, baseSalary: number,bonus={pay:1,xp:1}): ShiftQuote {
   const condition=needsCondition(needs);
-  return { allowed:condition.canWork,reason:condition.reason,salary:Math.round(baseSalary*condition.payMultiplier),xp:Math.round(25*condition.xpMultiplier),duration:Math.round(8000*condition.durationMultiplier) };
+  return { allowed:condition.canWork,reason:condition.reason,salary:Math.round(baseSalary*condition.payMultiplier*bonus.pay),xp:Math.round(25*condition.xpMultiplier*bonus.xp),duration:Math.round(8000*condition.durationMultiplier) };
 }
 export function finishShift(current: Needs & {balance:number;xp:number}, quote: ShiftQuote) {
   if(!quote.allowed) throw Error('Un shift bloqué ne peut pas être payé.');

@@ -9,3 +9,4 @@ output/
 tsconfig.tsbuildinfo
 docs/*.png
 .local-data/
+supabase/.temp/

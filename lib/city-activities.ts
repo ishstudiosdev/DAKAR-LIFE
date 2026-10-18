@@ -1,5 +1,6 @@
 import { needsCondition } from './needs-effects';
 import type { Needs } from './needs-decay';
+import {luxuryBonuses,type LuxuryLoadout} from './luxury';
 
 export type CityActivity = {
   id:string; placeId:string; title:string; description:string;
@@ -53,7 +54,7 @@ export const CITY_ACTIVITIES:CityActivity[]=[
   mission('art-gallery','Peindre un portrait','Réalise une commande pour l’exposition de Selly.',1250,40,9,22,0,12),
 ];
 export const activitiesAt=(placeId:string)=>CITY_ACTIVITIES.filter(a=>a.placeId===placeId);
-export type CityProgress=Needs&{balance:number;xp:number;reputation?:number;cityActivityHistory?:Record<string,number>};
+export type CityProgress=Needs&{balance:number;xp:number;reputation?:number;cityActivityHistory?:Record<string,number>;luxury?:LuxuryLoadout};
 export const STATUS_TIERS=[{at:0,title:'Voisin'},{at:100,title:'Visage connu'},{at:300,title:'Talent de Dakar'},{at:750,title:'Figure du quartier'},{at:1500,title:'Icône de Dakar'}];
 export function statusProgress(value=0) {
   const score=Math.max(0,value);
@@ -62,12 +63,12 @@ export function statusProgress(value=0) {
   return {score,title:tier.title,next:next?.at??null,progress:next?(score-tier.at)/(next.at-tier.at):1};
 }
 export function quoteCityActivity(player:CityProgress,activity:CityActivity,now:number) {
-  const condition=needsCondition(player);
+  const condition=needsCondition(player),bonus=luxuryBonuses(player.luxury);
   const remaining=Math.max(0,(player.cityActivityHistory?.[activity.id]??0)+activity.cooldown-now);
   const reason=!condition.canWork?condition.reason:(player.reputation??0)<activity.requiredStatus
     ?`Il faut ${activity.requiredStatus} de statut pour cette mission.`:remaining>0?`Reviens dans ${Math.ceil(remaining/1000)} s.`:null;
-  return {allowed:!reason,reason,money:Math.round(activity.money*condition.payMultiplier),xp:Math.round(activity.xp*condition.xpMultiplier),
-    status:activity.status,duration:Math.round(activity.seconds*1000*condition.durationMultiplier),activity,startedAt:now};
+  return {allowed:!reason,reason,money:Math.round(activity.money*condition.payMultiplier*bonus.pay),xp:Math.round(activity.xp*condition.xpMultiplier*bonus.xp),
+    status:Math.round(activity.status*bonus.status),duration:Math.round(activity.seconds*1000*condition.durationMultiplier),activity,startedAt:now};
 }
 export type CityActivityQuote=ReturnType<typeof quoteCityActivity>;
 /** Atomic settlement and receipt make a repeated completion harmless. */

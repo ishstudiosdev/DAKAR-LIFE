@@ -1,60 +1,29 @@
-import { NextRequest, NextResponse } from "next/server";
-
-// Wave Checkout API — https://docs.wave.com/business/api-checkout
-// Creates a hosted checkout session and returns the launch URL to redirect
-// the player to. Requires a real Wave merchant account; falls back to a
-// clear "not configured" response in demo mode so the client can simulate
-// the top-up locally instead.
-const PACKS: Record<string, number> = {
-  "1000": 100000,
-  "2000": 250000,
-  "5000": 700000,
-};
-
-export async function POST(req: NextRequest) {
-  const apiKey = process.env.WAVE_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json(
-      { error: "Wave n'est pas configuré sur ce serveur.", demo: true },
-      { status: 503 },
-    );
-  }
-  const { amountFcfa, playerId } = (await req.json()) as {
-    amountFcfa?: number;
-    playerId?: string;
-  };
-  const vcfa = amountFcfa ? PACKS[String(amountFcfa)] : undefined;
-  if (!amountFcfa || !vcfa || !playerId) {
-    return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
-  }
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
-  try {
-    const res = await fetch("https://api.wave.com/v1/checkout/sessions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        amount: String(amountFcfa),
-        currency: "XOF",
-        error_url: `${appUrl}/topup?status=error`,
-        success_url: `${appUrl}/topup?status=success`,
-        client_reference: `${playerId}:${vcfa}`,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      return NextResponse.json(
-        { error: data.message || "Le paiement Wave a échoué." },
-        { status: 502 },
-      );
+import { NextRequest, NextResponse } from 'next/server';
+import { randomUUID } from 'node:crypto';
+import { progressionIdentity, requireSameOrigin } from '@/lib/progression-auth';
+import { CREDIT_PACKS } from '@/lib/luxury';
+export async function POST(request: NextRequest) {
+    try {
+        requireSameOrigin(request);
+        const key = process.env.WAVE_API_KEY;
+        if (!key)
+            return NextResponse.json({ error: 'Les recharges réelles ne sont pas encore ouvertes. Tous les objets restent accessibles en jouant.' }, { status: 503 });
+        const identity = await progressionIdentity(request, false);
+        if (!identity.live)
+            throw Error('Connecte-toi à ton compte en ligne pour effectuer un paiement réel.');
+        const body = await request.json(), pack = CREDIT_PACKS.find(p => p.id === body.packId);
+        if (!pack)
+            throw Error('Recharge inconnue.');
+        const origin = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
+        const response = await fetch('https://api.wave.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: String(pack.fcfa), currency: 'XOF', client_reference: `${identity.owner}:${pack.id}:${randomUUID()}`, success_url: origin + '/topup?status=pending', error_url: origin + '/topup?status=cancelled' }), signal: AbortSignal.timeout(15000) }), data = await response.json();
+        if (!response.ok || typeof data.wave_launch_url !== 'string')
+            return NextResponse.json({ error: 'Wave est momentanément indisponible.' }, { status: 502 });
+        const launch = new URL(data.wave_launch_url);
+        if (launch.protocol !== 'https:' || !['wave.com', 'pay.wave.com'].some(host => launch.hostname === host || launch.hostname.endsWith('.' + host)))
+            throw Error('Lien de paiement invalide.');
+        return NextResponse.json({ launchUrl: launch.href });
     }
-    return NextResponse.json({ launchUrl: data.wave_launch_url, sessionId: data.id });
-  } catch {
-    return NextResponse.json(
-      { error: "Impossible de joindre Wave." },
-      { status: 502 },
-    );
-  }
+    catch (e) {
+        return NextResponse.json({ error: e instanceof Error ? e.message : 'Paiement indisponible.' }, { status: 400 });
+    }
 }
