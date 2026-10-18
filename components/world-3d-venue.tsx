@@ -164,9 +164,11 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
     cube(scene, 0.17, 2.7, room.depth, -room.width / 2, 1.35, 0, room.wall);
     cube(scene, room.width, 0.13, 0.2, 0, 0.1, -room.depth / 2 + 0.15, room.trim);
     for (const f of room.fixtures) renderFixture(scene, f, room.width, room.depth);
-    const host = new THREE.Group(); scene.add(host);
-    cube(scene, 0.5, 0.85, 0.3, -0.8, 1, -room.depth / 2 + 3, room.accent);
-    const hostHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a5b40 })); hostHead.position.set(-0.8, 1.62, -room.depth / 2 + 3); scene.add(hostHead);
+    const hostStop = config.stops.activity ?? config.stops[config.sellerTarget];
+    const hostX = hostStop.x - room.width / 2;
+    const hostZ = hostStop.y - room.depth / 2 - 0.7;
+    cube(scene, 0.5, 0.85, 0.3, hostX, 1, hostZ, room.accent);
+    const hostHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a5b40 })); hostHead.position.set(hostX, 1.62, hostZ); scene.add(hostHead);
     const avatar = createWorld3DAvatar(gameRef.current.player); scene.add(avatar);
     const peerActors = new Map<string, THREE.Group>();
     const syncPeers = () => {
