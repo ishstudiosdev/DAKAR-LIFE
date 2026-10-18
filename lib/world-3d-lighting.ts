@@ -13,6 +13,7 @@ export function world3DLighting(hour: number) {
     hemisphereColor,
     sunIntensity: 3.1 - light.lights * 2.85,
     hemisphereIntensity: 2.35 - light.lights * 1.45,
+    lampIntensity: 0.15 + light.lights * 2.6,
   };
 }
 

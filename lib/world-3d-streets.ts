@@ -10,3 +10,18 @@ export function sidewalkTiles(map: CityMap): Point[] {
   }
   return tiles;
 }
+
+/** Sparse curb-side lamp positions, kept apart and off the pedestrian centreline. */
+export function streetLampSites(map: CityMap): Point[] {
+  const sites: Point[] = [];
+  for (const tile of sidewalkTiles(map)) {
+    if ((tile.x + tile.y * 2) % 13 !== 0) continue;
+    if (sites.some((site) => Math.hypot(site.x - tile.x, site.y - tile.y) < 7)) continue;
+    const edge = isRoad(map, tile.x + 1, tile.y) ? { x: 0.38, y: 0 }
+      : isRoad(map, tile.x - 1, tile.y) ? { x: -0.38, y: 0 }
+      : isRoad(map, tile.x, tile.y + 1) ? { x: 0, y: 0.38 }
+      : { x: 0, y: -0.38 };
+    sites.push({ x: tile.x + 0.5 + edge.x, y: tile.y + 0.5 + edge.y });
+  }
+  return sites;
+}

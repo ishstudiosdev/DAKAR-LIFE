@@ -7,6 +7,7 @@ const evening = world3DLighting(20);
 const night = world3DLighting(23);
 assert.ok(noon.sunIntensity > evening.sunIntensity && evening.sunIntensity > night.sunIntensity);
 assert.ok(noon.hemisphereIntensity > night.hemisphereIntensity);
+assert.ok(night.lampIntensity > noon.lampIntensity);
 const brightness = (color) => color.r + color.g + color.b;
 assert.ok(brightness(noon.background) > brightness(night.background));
 assert.equal(world3DClockLabel(14.5), "🌞 Après-midi 14:30");

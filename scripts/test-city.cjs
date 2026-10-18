@@ -4,7 +4,7 @@ function load(file){file=path.resolve(file);if(cache[file])return cache[file];co
   const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
   new Function('module','exports','require',code)(m,m.exports,p=>p.startsWith('.')?load(path.resolve(path.dirname(file),p+'.ts')):require(p));return m.exports;}
 const w=load('lib/isometric-world.ts'),a=load('lib/city-activities.ts');
-const {sidewalkTiles}=load('lib/world-3d-streets.ts');
+const {sidewalkTiles,streetLampSites}=load('lib/world-3d-streets.ts');
 const contains=(r,x,y)=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.d;
 for(const d of w.DISTRICTS){
   const plots=[...d.places,d.home,...d.props.filter(p=>p.kind==='tower')];
@@ -38,6 +38,12 @@ for(const hood of w.DISTRICTS.map(d=>d.id)){
   const city=w.buildCity(hood),from=w.entrance(w.homePlace(hood));
   const paving=sidewalkTiles(city);
   assert.ok(paving.length>100,`${hood} has visible pedestrian paving`);
+  const lamps=streetLampSites(city);
+  assert.ok(lamps.length>=20&&lamps.length<=150,`${hood} has sparse street lighting`);
+  for(const lamp of lamps){
+    const tile={x:Math.floor(lamp.x),y:Math.floor(lamp.y)};
+    assert.ok(paving.some(p=>p.x===tile.x&&p.y===tile.y),`${hood} lamp stands on a sidewalk`);
+  }
   for(const tile of paving){
     assert.ok(w.pedestrianWalkable(city,tile.x,tile.y),`${hood} sidewalk is walkable`);
     assert.ok(!w.isRoad(city,tile.x,tile.y),`${hood} sidewalk is off the road`);

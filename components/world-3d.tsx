@@ -24,7 +24,7 @@ import { heartbeat, type OnlinePlayer } from "@/lib/multiplayer";
 import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
-import { sidewalkTiles } from "@/lib/world-3d-streets";
+import { sidewalkTiles, streetLampSites } from "@/lib/world-3d-streets";
 import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
 import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
@@ -416,6 +416,17 @@ export default function World3D() {
     for (let x = 0; x < CITY_W; x++) for (let y = 0; y < CITY_H; y++) if (isWater(x, y) && (x === 0 || y === 0 || x === CITY_W - 1 || y === CITY_H - 1))
       block(scene, 1, 0.03, 1, X(x + 0.5), -0.02, Z(y + 0.5), 0x5d9faf, false);
     batchStaticCityBoxes(scene);
+    const lampSites = streetLampSites(map);
+    const lampMaterial = new THREE.MeshStandardMaterial({ color: 0xffd693, emissive: 0xffbd69, emissiveIntensity: initialLight.lampIntensity, roughness: 0.45 });
+    const lampPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.065, 2.15, 6), new THREE.MeshStandardMaterial({ color: 0x53635f, roughness: 0.8 }), lampSites.length);
+    const lampBulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 8, 6), lampMaterial, lampSites.length);
+    const lampTransform = new THREE.Object3D();
+    lampSites.forEach((site, index) => {
+      lampTransform.position.set(X(site.x), 1.075, Z(site.y)); lampTransform.updateMatrix(); lampPosts.setMatrixAt(index, lampTransform.matrix);
+      lampTransform.position.y = 2.18; lampTransform.updateMatrix(); lampBulbs.setMatrixAt(index, lampTransform.matrix);
+    });
+    lampPosts.instanceMatrix.needsUpdate = true; lampBulbs.instanceMatrix.needsUpdate = true;
+    scene.add(lampPosts, lampBulbs);
     for (const resident of residents) {
       const person = createWorld3DAvatar(resident.look); scene.add(person);
       person.position.set(X(resident.position.x + 0.5), 0, Z(resident.position.y + 0.5));
@@ -469,6 +480,7 @@ export default function World3D() {
         (scene.fog as THREE.Fog).color.copy(palette.background);
         ambient.color.copy(palette.hemisphereColor); ambient.intensity = palette.hemisphereIntensity;
         sun.color.copy(palette.sunColor); sun.intensity = palette.sunIntensity;
+        lampMaterial.emissiveIntensity = palette.lampIntensity;
         setClockLabel((prior) => { const next = world3DClockLabel(hour); return prior === next ? prior : next; });
       }
       syncWorld3DAvatar(character, gameRef.current.player);
