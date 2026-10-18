@@ -2,12 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { useGame } from "@/components/game-provider";
-import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
-import { needsWalkMultiplier } from "@/lib/needs-effects";
+import { money, useGame } from "@/components/game-provider";
+import { activitiesAt, finishCityActivity, quoteCityActivity } from "@/lib/city-activities";
+import { finishShift, needsWalkMultiplier, quoteShift } from "@/lib/needs-effects";
+import { getJobSalary } from "@/lib/job-salary";
+import { luxuryBonuses } from "@/lib/luxury";
 import { businessInterior, type BusinessId, type InteriorFixture } from "@/lib/business-interiors";
 import { venue, venueForPlace, venuePath } from "@/lib/venues";
-import type { Point } from "@/lib/isometric-world";
+import { DISTRICTS, type Point } from "@/lib/isometric-world";
 import { THREE_D_SHOPS, World3DShops } from "@/components/world-3d-shops";
 import type { QuestEvent } from "@/lib/first-day";
 
@@ -42,6 +44,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
   const kind = venueForPlace(placeId);
   const config = kind ? venue(kind) : null;
   const room = useMemo(() => businessInterior(placeId as BusinessId), [placeId]);
+  const place = useMemo(() => DISTRICTS.flatMap((district) => district.places).find((item) => item.id === placeId), [placeId]);
   const mount = useRef<HTMLDivElement>(null);
   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
   const [shopOpen, setShopOpen] = useState(false);
@@ -51,7 +54,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
   const [error, setError] = useState("");
   const routeRef = useRef<Point[]>([]);
   const positionRef = useRef<Point>(config?.spawn ?? { x: 5, y: 8 });
-  const actionRef = useRef<{ quote: CityActivityQuote; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const actionRef = useRef<{ timer: ReturnType<typeof setTimeout> } | null>(null);
   const goToHost = () => {
     if (!config) return;
     const target = config.stops.activity ?? config.stops[config.sellerTarget];
@@ -72,7 +75,32 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
       gameRef.current.notify(`${mission.title} · +${quote.money} FCFA · +${quote.xp} XP`);
       actionRef.current = null; setBusy("");
     }, quote.duration);
-    actionRef.current = { quote, timer };
+    actionRef.current = { timer };
+  };
+  const startShift = () => {
+    if (actionRef.current) return;
+    const current = gameRef.current;
+    const quote = quoteShift(current.player, getJobSalary(current.player.job), luxuryBonuses(current.player.luxury));
+    if (!quote.allowed) { current.notify(quote.reason ?? "Travail indisponible"); return; }
+    setShopOpen(false);
+    setBusy(`Donner un coup de main à ${config?.sellerName ?? "l’équipe"}`);
+    const timer = setTimeout(() => {
+      gameRef.current.update((player) => finishShift(player, quote));
+      gameRef.current.notify(`Jërejëf ! +${money(quote.salary)} et +${quote.xp} XP pour ton travail.`);
+      onQuestEvent({ type: "worked", placeId });
+      actionRef.current = null; setBusy("");
+    }, quote.duration);
+    actionRef.current = { timer };
+  };
+  const orderFood = () => {
+    if (actionRef.current || !place || place.kind !== "food" || !gameRef.current.spend(1500)) return;
+    setBusy(`${place.seller} prépare ta commande`);
+    const timer = setTimeout(() => {
+      gameRef.current.update((player) => ({ hunger: Math.min(100, player.hunger + 30) }));
+      gameRef.current.notify(`${place.offer ?? "Repas servi"} · +30 faim`);
+      actionRef.current = null; setBusy("");
+    }, 5000);
+    actionRef.current = { timer };
   };
   useEffect(() => {
     const root = mount.current; if (!root || !config) return;
@@ -133,6 +161,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
   useEffect(() => () => { if (actionRef.current) clearTimeout(actionRef.current.timer); }, []);
   if (!config) return null;
   const mission = activitiesAt(placeId)[0];
+  const shift = quoteShift(game.player, getJobSalary(game.player.job), luxuryBonuses(game.player.luxury));
   return <div className="absolute inset-0 z-20 bg-[#cbb799] text-white">
     <div ref={mount} className="h-full w-full cursor-grab active:cursor-grabbing">{error}</div>
     <div className="pointer-events-none absolute left-4 top-4 rounded-xl border border-white/15 bg-[#17221f]/90 px-4 py-3 shadow-xl backdrop-blur-md">
@@ -142,11 +171,13 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
     </div>
     <button disabled={!!busy} onClick={onLeave} className="absolute right-4 top-4 rounded-xl bg-[#17221f]/90 px-4 py-3 text-xs font-semibold shadow-xl disabled:opacity-50">Return to street ↗</button>
     <div className="absolute bottom-4 left-1/2 flex w-[min(94vw,620px)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#17221f]/90 p-3 text-xs shadow-xl backdrop-blur-md">
-      {THREE_D_SHOPS.has(placeId) && <button onClick={() => setShopOpen(true)} className="rounded-lg bg-[#e6b979] px-4 py-3 font-semibold text-[#18231d]">Browse {config.area}</button>}
+      {THREE_D_SHOPS.has(placeId) && <button disabled={!!busy} onClick={() => setShopOpen(true)} className="rounded-lg bg-[#e6b979] px-4 py-3 font-semibold text-[#18231d] disabled:opacity-45">Browse {config.area}</button>}
       {mission && <button disabled={!nearHost || !!busy} onClick={startMission} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{busy || mission.title}</button>}
+      {(placeId === "fashion" || placeId === "cafe") && <button disabled={!nearHost || !!busy || !shift.allowed} onClick={startShift} title={shift.reason ?? undefined} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{shift.allowed ? `Shift · +${money(shift.salary)} · +${shift.xp} XP` : shift.reason}</button>}
+      {place?.kind === "food" && placeId !== "cafe" && <button disabled={!nearHost || !!busy || game.player.balance < 1500} onClick={orderFood} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{place.offer ?? "Manger"} · 1 500 VCFA · +30 faim</button>}
       {!nearHost && mission && <button onClick={goToHost} className="rounded-lg bg-white/12 px-4 py-3">Walk to host</button>}
       <span className="text-white/55">WASD move · drag orbit · scroll zoom</span>
     </div>
-    {shopOpen && <World3DShops placeId={placeId} onLeave={() => setShopOpen(false)} onQuestEvent={onQuestEvent} />}
+    {shopOpen && <World3DShops placeId={placeId} onLeave={() => setShopOpen(false)} onQuestEvent={onQuestEvent} onWork={startShift} />}
   </div>;
 }

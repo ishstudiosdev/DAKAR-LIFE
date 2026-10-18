@@ -17,12 +17,13 @@ import type { QuestEvent } from "@/lib/first-day";
 
 export const THREE_D_SHOPS = new Set(["fashion", "furniture", "cafe", "salon", "car"]);
 
-export function World3DShops({ placeId, onLeave, onQuestEvent }: { placeId: string; onLeave: () => void; onQuestEvent: (event: QuestEvent) => void }) {
+export function World3DShops({ placeId, onLeave, onQuestEvent, onWork }: { placeId: string; onLeave: () => void; onQuestEvent: (event: QuestEvent) => void; onWork: () => void }) {
   const game = useGame(); const { player, update, notify, spend } = game;
   const appearance = player as AvatarAppearance;
   const [selection, setSelection] = useState<string | null>(null);
+  const [cafeTable, setCafeTable] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => setSelection(null), [placeId]);
+  useEffect(() => { setSelection(null); setCafeTable(null); }, [placeId]);
   const buyClothing = async (id: string) => {
     if (id.startsWith("boubou-")) { const owned = player.inventory.includes(id); if (await game.purchaseLimitedClothing(id) && !owned) onQuestEvent({ type: "bought-outfit" }); return; }
     const quote = clothingQuote(id, player.inventory, player.balance);
@@ -62,10 +63,10 @@ export function World3DShops({ placeId, onLeave, onQuestEvent }: { placeId: stri
   /> : placeId === "furniture" ? <FurnitureShopPanel
     selection={selection} inventory={player.inventory} balance={player.balance}
     onBrowse={setSelection} onBuy={buyFurniture} onCatalogue={() => setSelection(null)} onHome={onLeave}
-  /> : placeId === "cafe" ? <CafeTerangaPanel
-    balance={player.balance} table="table-1" busy={busy} onOrder={orderCafe}
-    onWork={() => notify("Use the venue activity outside to work here.")} onLeave={onLeave}
-  /> : placeId === "salon" ? <SalonPanel
+  /> : placeId === "cafe" ? <><div className="mb-3 flex gap-2 text-xs"><button aria-pressed={cafeTable === "table-1"} onClick={() => setCafeTable("table-1")} className="rounded-lg bg-white/10 px-3 py-2 aria-pressed:bg-[#b89355]">Table fenêtre</button><button aria-pressed={cafeTable === "table-2"} onClick={() => setCafeTable("table-2")} className="rounded-lg bg-white/10 px-3 py-2 aria-pressed:bg-[#b89355]">Table du salon</button></div><CafeTerangaPanel
+    balance={player.balance} table={cafeTable} busy={busy} onOrder={orderCafe}
+    onWork={onWork} onLeave={onLeave}
+  /></> : placeId === "salon" ? <SalonPanel
     appearance={appearance} balance={player.balance} busy={busy} initialStation={null}
     onBook={bookSalon} onLeave={onLeave}
   /> : placeId === "car" ? <GaragePanel
