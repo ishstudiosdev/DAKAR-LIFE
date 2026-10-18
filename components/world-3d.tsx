@@ -400,7 +400,7 @@ export default function World3D() {
   return <>
     <div ref={rootRef} className="h-full w-full cursor-grab active:cursor-grabbing">{error && <div className="grid h-full place-items-center text-black">{error}</div>}</div>
     <World3DControls input={touchRef} disabled={shopOpenRef.current} />
-    <div className="absolute right-4 top-32 flex gap-2 sm:right-6"><button aria-label={soundOff ? "Activer le son" : "Couper le son"} aria-pressed={soundOff} onClick={() => setMuted(!soundOff)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">{soundOff ? "🔇" : "🔊"}</button><button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl">▣ Mango phone</button></div>
+    <div className="absolute right-4 top-[264px] flex gap-2 sm:right-6 sm:top-32"><button aria-label={soundOff ? "Activer le son" : "Couper le son"} aria-pressed={soundOff} onClick={() => setMuted(!soundOff)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">{soundOff ? "🔇" : "🔊"}</button><button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl">▣ Mango phone</button></div>
     <aside className="absolute left-4 top-32 max-h-[40vh] w-[min(88vw,320px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/85 p-3 text-xs shadow-xl backdrop-blur-md sm:left-6">
       <div className="mb-2 font-semibold text-[#efc291]">{districtName || "Dakar"} · {places.length} places</div>
       <div className="flex gap-2">
