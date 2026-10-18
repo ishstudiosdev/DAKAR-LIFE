@@ -7,6 +7,7 @@ import { activitiesAt, finishCityActivity, quoteCityActivity } from "@/lib/city-
 import { finishShift, needsWalkMultiplier, quoteShift } from "@/lib/needs-effects";
 import { getJobSalary } from "@/lib/job-salary";
 import { luxuryBonuses } from "@/lib/luxury";
+import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { businessInterior, type BusinessId, type InteriorFixture } from "@/lib/business-interiors";
 import { venue, venueForPlace, venuePath } from "@/lib/venues";
@@ -119,11 +120,24 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
   const orderFood = () => {
     if (actionRef.current || !place || place.kind !== "food" || !gameRef.current.spend(1500)) return;
     setBusy(`${place.seller} prépare ta commande`);
-    const timer = setTimeout(() => {
-      gameRef.current.update((player) => ({ hunger: Math.min(100, player.hunger + 30) }));
-      gameRef.current.notify(`${place.offer ?? "Repas servi"} · +30 faim`);
+    const started = Date.now();
+    const luxury = gameRef.current.player.luxury;
+    const total = homeRecoveryAmount(30, luxury);
+    let credited = 0;
+    const timer = setInterval(() => {
+      const progress = Math.min(1, (Date.now() - started) / 5000);
+      const next = homeRecoveryAmount(30, luxury, progress);
+      const gain = next - credited;
+      if (gain > 0) {
+        credited = next;
+        gameRef.current.update((player) => ({ hunger: Math.min(100, player.hunger + gain) }));
+      }
+      if (progress < 1) return;
+      clearInterval(timer);
+      gameRef.current.notify(`${place.offer ?? "Repas servi"} · +${total} faim`);
+      onQuestEvent({ type: "ate", atHome: false });
       actionRef.current = null; setBusy("");
-    }, 5000);
+    }, 200);
     actionRef.current = { timer };
   };
   useEffect(() => {
@@ -199,7 +213,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
     }; tick();
     return () => { cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) m.dispose(); } }); renderer.dispose(); renderer.domElement.remove(); };
   }, [config, room]);
-  useEffect(() => () => { if (actionRef.current) clearTimeout(actionRef.current.timer); }, []);
+  useEffect(() => () => { if (actionRef.current) clearInterval(actionRef.current.timer); }, []);
   if (!config) return null;
   const mission = activitiesAt(placeId)[0];
   const nearPeer = game.onlinePlayers.find((peer) => peer.id === nearPeerId && peer.space_name === config.space);
@@ -219,7 +233,7 @@ export function World3DVenue({ placeId, onLeave, onQuestEvent }: { placeId: stri
       {mission && <button disabled={!nearHost || !!busy} onClick={() => setBusinessOpen(true)} className="rounded-lg bg-[#537a6a] px-4 py-3 font-semibold disabled:opacity-45">Parler à {config.sellerName}</button>}
       {nearPeer && <button disabled={!!busy} onClick={() => setSelectedPeer(nearPeer)} className="rounded-lg bg-[#537a6a] px-4 py-3 font-semibold disabled:opacity-45">Rencontrer {nearPeer.username}</button>}
       {(placeId === "fashion" || placeId === "cafe") && <button disabled={!nearHost || !!busy || !shift.allowed} onClick={startShift} title={shift.reason ?? undefined} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{shift.allowed ? `Shift · +${money(shift.salary)} · +${shift.xp} XP` : shift.reason}</button>}
-      {place?.kind === "food" && placeId !== "cafe" && <button disabled={!nearHost || !!busy || game.player.balance < 1500} onClick={orderFood} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{place.offer ?? "Manger"} · 1 500 VCFA · +30 faim</button>}
+      {place?.kind === "food" && placeId !== "cafe" && <button disabled={!nearHost || !!busy || game.player.balance < 1500} onClick={orderFood} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{place.offer ?? "Manger"} · 1 500 VCFA · +{homeRecoveryAmount(30, game.player.luxury)} faim</button>}
       {!nearHost && mission && <button onClick={goToHost} className="rounded-lg bg-white/12 px-4 py-3">Walk to host</button>}
       <span className="text-white/55">WASD move · drag orbit · scroll zoom</span>
     </div>

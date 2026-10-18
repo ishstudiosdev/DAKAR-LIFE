@@ -47,6 +47,7 @@ export function World3DShops({ placeId, onLeave, onQuestEvent, onWork }: { place
     setTimeout(() => {
       update((current) => cafeNeedsAfter(current, item.gains));
       notify(`${item.name} servi chez Awa.`);
+      onQuestEvent({ type: "ate", atHome: false });
       setBusy(false);
     }, 5000);
   };
@@ -81,7 +82,7 @@ export function World3DShops({ placeId, onLeave, onQuestEvent, onWork }: { place
   /> : null;
   return <div className="absolute inset-0 z-20 grid place-items-center bg-[#111914]/65 p-3 backdrop-blur-sm">
     <section role="dialog" aria-modal="true" aria-label="Dakar Life shop" className="relative max-h-[88dvh] w-[min(94vw,560px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#303e33] p-5 text-white shadow-2xl">
-      <button onClick={onLeave} className="absolute right-4 top-4 z-10 rounded-lg bg-white/10 px-3 py-1 text-xl hover:bg-white/20" aria-label="Close shop">×</button>
+      <button onClick={onLeave} disabled={busy} className="absolute right-4 top-4 z-10 rounded-lg bg-white/10 px-3 py-1 text-xl hover:bg-white/20 disabled:opacity-45" aria-label="Close shop">×</button>
       {content}
     </section>
   </div>;
