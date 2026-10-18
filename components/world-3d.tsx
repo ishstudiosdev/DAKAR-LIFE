@@ -18,6 +18,7 @@ import { heartbeat, type OnlinePlayer } from "@/lib/multiplayer";
 import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
+import { sidewalkTiles } from "@/lib/world-3d-streets";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { isMuted, onMuteChange, setAmbience, setMuted, unlockAudio } from "@/lib/sound";
 import type { Needs } from "@/lib/needs-decay";
@@ -356,6 +357,26 @@ export default function World3D() {
       for (const prop of d.props) addCityProp(scene, prop);
     }
     for (const road of BOULEVARDS) block(scene, road.w, 0.028, road.d, X(road.x + road.w / 2), -0.02, Z(road.y + road.d / 2), 0x5b6669, false);
+    const paving = sidewalkTiles(map);
+    if (paving.length) {
+      const sidewalk = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.98, 0.075, 0.98),
+        new THREE.MeshStandardMaterial({ color: 0xd4c7ac, roughness: 1 }),
+        paving.length,
+      );
+      const transform = new THREE.Object3D();
+      paving.forEach((tile, index) => {
+        transform.position.set(X(tile.x + 0.5), 0.025, Z(tile.y + 0.5));
+        transform.updateMatrix();
+        sidewalk.setMatrixAt(index, transform.matrix);
+        const district = districtAt(tile);
+        sidewalk.setColorAt(index, C(district.id === "plateau" ? "#c8ccc3" : district.id === "grand-theatre" ? "#d6c8cf" : "#d4c7ac"));
+      });
+      sidewalk.instanceMatrix.needsUpdate = true;
+      if (sidewalk.instanceColor) sidewalk.instanceColor.needsUpdate = true;
+      sidewalk.receiveShadow = true;
+      scene.add(sidewalk);
+    }
     addBuilding(scene, homePlace(homeHood));
     for (const resident of residents) {
       const person = addPerson(scene, resident.look);

@@ -4,6 +4,7 @@ function load(file){file=path.resolve(file);if(cache[file])return cache[file];co
   const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
   new Function('module','exports','require',code)(m,m.exports,p=>p.startsWith('.')?load(path.resolve(path.dirname(file),p+'.ts')):require(p));return m.exports;}
 const w=load('lib/isometric-world.ts'),a=load('lib/city-activities.ts');
+const {sidewalkTiles}=load('lib/world-3d-streets.ts');
 const contains=(r,x,y)=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.d;
 for(const d of w.DISTRICTS){
   const plots=[...d.places,d.home,...d.props.filter(p=>p.kind==='tower')];
@@ -33,9 +34,18 @@ for(const activity of a.CITY_ACTIVITIES){
 }
 assert.equal(a.statusProgress().score,0,'old save has zero status');
 assert.equal(a.statusProgress(100).title,'Visage connu');assert.equal(a.statusProgress(1500).progress,1);
-const city=w.buildCity('centre-ville');
-for(const p of w.cityPlaces('centre-ville')){
-  const route=w.cityPath(city,w.entrance(w.homePlace('centre-ville')),w.entrance(p));
-  for(const t of route)assert.ok(!w.isRoad(city,t.x,t.y)||city.crosswalk[t.y*w.CITY_W+t.x],'pedestrians cross at intersections');
+for(const hood of w.DISTRICTS.map(d=>d.id)){
+  const city=w.buildCity(hood),from=w.entrance(w.homePlace(hood));
+  const paving=sidewalkTiles(city);
+  assert.ok(paving.length>100,`${hood} has visible pedestrian paving`);
+  for(const tile of paving){
+    assert.ok(w.pedestrianWalkable(city,tile.x,tile.y),`${hood} sidewalk is walkable`);
+    assert.ok(!w.isRoad(city,tile.x,tile.y),`${hood} sidewalk is off the road`);
+  }
+  for(const p of w.cityPlaces(hood)){
+    const route=w.cityPath(city,from,w.entrance(p));
+    assert.ok(route.length||p.id==='home',`${hood} can walk to ${p.id}`);
+    for(const t of route)assert.ok(!w.isRoad(city,t.x,t.y)||city.crosswalk[t.y*w.CITY_W+t.x],'pedestrians cross at intersections');
+  }
 }
-console.log(`Passed: ${ids.size} dry, non-overlapping business plots; reward settlement, cooldowns, needs, status unlocks and intersection walking.`);
+console.log(`Passed: ${ids.size} dry, non-overlapping business plots; reward settlement, cooldowns, needs, status unlocks, six-district walking routes and sidewalks.`);
