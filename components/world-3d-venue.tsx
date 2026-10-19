@@ -77,6 +77,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
   useEffect(() => actionSound ? startActionSound(actionSound) : undefined, [actionSound]);
   const shopOpenRef = useRef(false); shopOpenRef.current = shopOpen || businessOpen || luxuryOpen || !!challengeId || !!selectedPeer || !!busy;
   const [nearHost, setNearHost] = useState(false);
+  const [nearSeller, setNearSeller] = useState(false);
   const [error, setError] = useState("");
   const routeRef = useRef<Point[]>([]);
   const positionRef = useRef<Point>(config?.spawn ?? { x: 5, y: 8 });
@@ -97,6 +98,16 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     if (!target) return;
     const route = venuePath(config, positionRef.current, target);
     if (!route.length && Math.hypot(positionRef.current.x - target.x, positionRef.current.y - target.y) > 1.2) { gameRef.current.notify("No clear route to the host."); return; }
+    routeRef.current = route;
+  };
+  const goToSeller = () => {
+    if (!config) return;
+    const target = config.stops[config.sellerTarget];
+    if (!target) return;
+    const route = venuePath(config, positionRef.current, target);
+    if (!route.length && Math.hypot(positionRef.current.x - target.x, positionRef.current.y - target.y) > 1.2) {
+      gameRef.current.notify("No clear route to the seller."); return;
+    }
     routeRef.current = route;
   };
   const startMission = () => {
@@ -178,11 +189,15 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     cube(scene, 0.17, 2.7, room.depth, -room.width / 2, 1.35, 0, room.wall);
     cube(scene, room.width, 0.13, 0.2, 0, 0.1, -room.depth / 2 + 0.15, room.trim);
     for (const f of room.fixtures) renderFixture(scene, f, room.width, room.depth);
-    const hostStop = config.stops.activity ?? config.stops[config.sellerTarget];
-    const hostX = hostStop.x - room.width / 2;
-    const hostZ = hostStop.y - room.depth / 2 - 0.7;
+    const sellerStop = config.stops[config.sellerTarget];
+    const hostX = sellerStop.x - room.width / 2;
+    const hostZ = sellerStop.y - room.depth / 2 - 0.7;
     cube(scene, 0.5, 0.85, 0.3, hostX, 1, hostZ, room.accent);
     const hostHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a5b40 })); hostHead.position.set(hostX, 1.62, hostZ); scene.add(hostHead);
+    const activityStop = config.stops.activity;
+    if (activityStop && Math.hypot(activityStop.x - sellerStop.x, activityStop.y - sellerStop.y) > 1) {
+      cube(scene, 0.62, 0.025, 0.62, activityStop.x - room.width / 2, 0.015, activityStop.y - room.depth / 2, room.accent);
+    }
     const avatar = createWorld3DAvatar(gameRef.current.player); scene.add(avatar);
     const peerActors = new Map<string, THREE.Group>();
     const syncPeers = () => {
@@ -230,7 +245,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
       avatar.position.set(p.x - room.width / 2, 0, p.y - room.depth / 2);
       const focus = avatar.position.clone(); camera.position.set(focus.x + Math.sin(yaw) * distance * 0.68, distance * 0.65, focus.z + Math.cos(yaw) * distance * 0.68); camera.lookAt(focus.x, 0, focus.z);
       renderer.render(scene, camera);
-      if (clock.elapsedTime - hudAt > 0.3) { hudAt = clock.elapsedTime; syncPeers(); const target = config.stops.activity ?? config.stops[config.sellerTarget]; setNearHost(!!target && Math.hypot(target.x - p.x, target.y - p.y) < 2.1); const nearPeer = peersRef.current.find((peer) => Math.hypot(peer.position_x - p.x, peer.position_z - p.y) < 2.3); setNearPeerId((prior) => prior === (nearPeer?.id ?? null) ? prior : nearPeer?.id ?? null); }
+      if (clock.elapsedTime - hudAt > 0.3) { hudAt = clock.elapsedTime; syncPeers(); const target = config.stops.activity ?? config.stops[config.sellerTarget]; setNearHost(!!target && Math.hypot(target.x - p.x, target.y - p.y) < 2.1); setNearSeller(Math.hypot(sellerStop.x - p.x, sellerStop.y - p.y) < 2.1); const nearPeer = peersRef.current.find((peer) => Math.hypot(peer.position_x - p.x, peer.position_z - p.y) < 2.3); setNearPeerId((prior) => prior === (nearPeer?.id ?? null) ? prior : nearPeer?.id ?? null); }
     }; tick();
     return () => { cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) m.dispose(); } }); renderer.dispose(); renderer.domElement.remove(); };
   }, [config, room]);
@@ -252,7 +267,8 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     <button aria-expanded={voiceOpen} onClick={() => setVoiceOpen((open) => !open)} className="absolute right-4 top-16 rounded-xl border border-white/15 bg-[#17221f]/90 px-4 py-3 text-xs font-semibold shadow-xl">🎙 Vocal</button>
     {voiceOpen && <div className="absolute right-4 top-32 z-10 w-[min(92vw,340px)] rounded-xl border border-white/15 bg-[#17221f]/95 p-3 shadow-xl"><div className="mb-2 flex items-center justify-between text-xs font-semibold"><span>Vocal · {voiceLocation}</span><button onClick={() => setVoiceOpen(false)} aria-label="Fermer le vocal" className="rounded-lg bg-white/10 px-2 py-1">×</button></div><VoiceRoom location={voiceLocation} peopleHere={game.onlinePlayers.filter((peer) => peer.id !== game.supabaseId && peer.space_name === config.space).length + 1} /></div>}
     <div className="absolute bottom-4 left-1/2 flex w-[min(94vw,620px)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#17221f]/90 p-3 text-xs shadow-xl backdrop-blur-md">
-      {THREE_D_SHOPS.has(placeId) && <button disabled={!!busy} onClick={() => setShopOpen(true)} className="rounded-lg bg-[#e6b979] px-4 py-3 font-semibold text-[#18231d] disabled:opacity-45">Browse {config.area}</button>}
+      {THREE_D_SHOPS.has(placeId) && <button disabled={!nearSeller || !!busy} onClick={() => setShopOpen(true)} className="rounded-lg bg-[#e6b979] px-4 py-3 font-semibold text-[#18231d] disabled:opacity-45">Browse {config.area}</button>}
+      {THREE_D_SHOPS.has(placeId) && !nearSeller && <button onClick={goToSeller} className="rounded-lg bg-white/12 px-4 py-3">Walk to {config.sellerName}</button>}
       {mission && <button disabled={!nearHost || !!busy} onClick={startMission} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{busy || mission.title}</button>}
       {mission && <button disabled={!nearHost || !!busy} onClick={() => setBusinessOpen(true)} className="rounded-lg bg-[#537a6a] px-4 py-3 font-semibold disabled:opacity-45">Parler à {config.sellerName}</button>}
       {nearPeer && <button disabled={!!busy} onClick={() => setSelectedPeer(nearPeer)} className="rounded-lg bg-[#537a6a] px-4 py-3 font-semibold disabled:opacity-45">Rencontrer {nearPeer.username}</button>}
