@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGame } from "@/components/game-provider";
 import { ClothingShopPanel } from "@/components/isometric/clothing-shop-panel";
 import { FurnitureShopPanel } from "@/components/isometric/furniture-shop-panel";
@@ -23,38 +23,53 @@ export function World3DShops({ placeId, onLeave, onGoHome, onQuestEvent, onWork 
   const [selection, setSelection] = useState<string | null>(null);
   const [cafeTable, setCafeTable] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const purchasePending = useRef(false);
+  const servicePending = useRef(false);
   useEffect(() => { setSelection(null); setCafeTable(null); }, [placeId]);
+  // Release only after the new inventory is visible; stale rapid clicks cannot spend twice.
+  useEffect(() => { purchasePending.current = false; }, [player.inventory]);
   const buyClothing = async (id: string) => {
     if (id.startsWith("boubou-")) { const owned = player.inventory.includes(id); if (await game.purchaseLimitedClothing(id) && !owned) onQuestEvent({ type: "bought-outfit" }); return; }
     const quote = clothingQuote(id, player.inventory, player.balance);
     if (!quote.ok) { notify(quote.reason); return; }
     const look = { outfit: quote.item.outfit, outfitColor: quote.item.outfitColor };
-    if (!quote.owned && !spend(quote.cost)) return;
+    if (!quote.owned) {
+      if (purchasePending.current) return;
+      purchasePending.current = true;
+      if (!spend(quote.cost)) { purchasePending.current = false; return; }
+    }
     update((current) => ({ ...look, inventory: quote.owned ? current.inventory : [...current.inventory, id] }));
     notify(quote.owned ? `Tu portes ${quote.item.name}.` : `${quote.item.name} ajouté à ta garde-robe.`);
     if (!quote.owned) onQuestEvent({ type: "bought-outfit" });
   };
   const buyFurniture = (id: string) => {
+    if (purchasePending.current) return;
     const quote = furnitureQuote(id, player.inventory, player.balance);
     if (!quote.ok) { notify(quote.reason); return; }
-    if (!spend(quote.product.price)) return;
+    purchasePending.current = true;
+    if (!spend(quote.product.price)) { purchasePending.current = false; return; }
     update((current) => ({ inventory: [...current.inventory, id] }));
     notify(`${quote.product.name} ajouté à tes affaires.`);
   };
   const orderCafe = (item: { name: string; price: number; gains: Partial<Record<CafeNeed, number>> }) => {
-    if (busy || !spend(item.price)) return;
+    if (servicePending.current || busy) return;
+    servicePending.current = true;
+    if (!spend(item.price)) { servicePending.current = false; return; }
     setBusy(true);
     setTimeout(() => {
       update((current) => cafeNeedsAfter(current, item.gains));
       notify(`${item.name} servi chez Awa.`);
       onQuestEvent({ type: "ate", atHome: false });
+      servicePending.current = false;
       setBusy(false);
     }, 5000);
   };
   const bookSalon = (look: SalonLook, price: number) => {
-    if (busy || !spend(price)) return;
+    if (servicePending.current || busy) return;
+    servicePending.current = true;
+    if (!spend(price)) { servicePending.current = false; return; }
     setBusy(true);
-    setTimeout(() => { update(look); notify("Ton nouveau look est prêt."); setBusy(false); }, 5000);
+    setTimeout(() => { update(look); notify("Ton nouveau look est prêt."); servicePending.current = false; setBusy(false); }, 5000);
   };
   const content = placeId === "fashion" ? <ClothingShopPanel
     appearance={appearance} inventory={player.inventory} balance={player.balance} seller="Ndeye"
