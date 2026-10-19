@@ -65,6 +65,13 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
   const editorOpen = draft !== null;
   const editorRef = useRef(editorOpen); editorRef.current = editorOpen;
   const candidateMesh = useRef<THREE.Mesh | null>(null);
+  const lampShade = useRef<THREE.MeshStandardMaterial | null>(null);
+  const lampGlow = useRef<THREE.PointLight | null>(null);
+  const lampOn = !!game.player.homeLights?.["iso-lamp"];
+  useEffect(() => {
+    if (lampShade.current) lampShade.current.emissiveIntensity = lampOn ? 1.4 : 0;
+    if (lampGlow.current) lampGlow.current.intensity = lampOn ? 2.2 : 0;
+  }, [lampOn, layout]);
   const editorPosition = { x: Math.min(9, Math.round(posRef.current.x)), y: Math.min(9, Math.round(posRef.current.y)) };
   const placementIssue = candidate && draft ? placementError(draft, candidate, editorPosition) : null;
   useEffect(() => {
@@ -168,7 +175,18 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       if (item.id === "iso-sofa") { bx(scene, rect.w * 0.85, 0.5, rect.d * 0.78, x, 0.38, z, 0xbf8c56); bx(scene, rect.w * 0.85, 0.7, 0.24, x, 0.78, z - rect.d * 0.3, 0xc59964); }
       if (item.id === "iso-table") { bx(scene, 1.7, 0.15, 1.5, x, 0.65, z, 0x9e7148); for (const dx of [-0.65, 0.65]) for (const dz of [-0.55, 0.55]) bx(scene, 0.09, 0.6, 0.09, x + dx, 0.3, z + dz, 0x765337); }
       if (item.id === "iso-plant") { bx(scene, 0.5, 0.5, 0.5, x, 0.27, z, 0x9b694b); const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), new THREE.MeshStandardMaterial({ color: 0x66824e })); leaf.position.set(x, 0.92, z); scene.add(leaf); }
-      if (item.id === "iso-lamp") { bx(scene, 0.08, 1.25, 0.08, x, 0.65, z, 0x9c7851); bx(scene, 0.6, 0.45, 0.6, x, 1.4, z, 0xe5c27e); }
+      if (item.id === "iso-lamp") {
+        bx(scene, 0.08, 1.25, 0.08, x, 0.65, z, 0x9c7851);
+        const shade = bx(scene, 0.6, 0.45, 0.6, x, 1.4, z, 0xe5c27e);
+        const material = shade.material as THREE.MeshStandardMaterial;
+        material.emissive.set(0xffb85d);
+        material.emissiveIntensity = gameRef.current.player.homeLights?.["iso-lamp"] ? 1.4 : 0;
+        lampShade.current = material;
+        const glow = new THREE.PointLight(0xffc77b, material.emissiveIntensity ? 2.2 : 0, 5, 2);
+        glow.position.set(x, 1.48, z);
+        scene.add(glow);
+        lampGlow.current = glow;
+      }
     }
     const preview = new THREE.Mesh(new THREE.BoxGeometry(1, 0.3, 1), new THREE.MeshBasicMaterial({ color: 0x55bd82, transparent: true, opacity: 0.5, depthWrite: false }));
     preview.visible = false; preview.renderOrder = 3; scene.add(preview); candidateMesh.current = preview;
@@ -206,7 +224,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       const focus = avatar.position.clone(); camera.position.set(focus.x + Math.sin(yaw) * distance * 0.7, 11, focus.z + Math.cos(yaw) * distance * 0.7); camera.lookAt(focus.x, 0, focus.z);
       renderer.render(scene, camera);
     }; tick();
-    return () => { cancelAnimationFrame(frame); candidateMesh.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) m.dispose(); } }); renderer.dispose(); renderer.domElement.remove(); };
+    return () => { cancelAnimationFrame(frame); candidateMesh.current = null; lampShade.current = null; lampGlow.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) m.dispose(); } }); renderer.dispose(); renderer.domElement.remove(); };
   }, [layout, rooms, theme.floorColors, theme.grout, theme.skirting, theme.wall]);
   useEffect(() => () => { if (actionTimer.current) clearInterval(actionTimer.current); }, []);
   return <div className="absolute inset-0 z-20 bg-[#c8bb9e] text-white">
