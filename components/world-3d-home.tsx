@@ -15,6 +15,8 @@ import { homeFloorVisual } from "@/lib/world-3d-home-floor";
 import { luxuryItem } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
+import { actionPresentation, type ActionSound } from "@/lib/action-presentation";
+import { startActionSound } from "@/lib/sound";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { eligibleForMealAid, needsWalkMultiplier } from "@/lib/needs-effects";
 import type { QuestEvent } from "@/lib/first-day";
@@ -62,6 +64,8 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
   const routeRef = useRef<Point[]>([]);
   const pendingRef = useRef<HomeTarget | null>(null);
   const [busy, setBusy] = useState("");
+  const [actionSound, setActionSound] = useState<ActionSound | null>(null);
+  useEffect(() => actionSound ? startActionSound(actionSound) : undefined, [actionSound]);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const editorOpen = draft !== null;
@@ -102,6 +106,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     if (cost && current.player.balance < cost) { current.notify("Pas assez de VCFA pour cet encas."); return; }
     if (cost && !current.spend(cost)) return;
     setBusy(target.name);
+    setActionSound(actionPresentation(target.effect, undefined, target.id).sound);
     const started = Date.now();
     const luxury = current.player.luxury;
     const total = homeRecoveryAmount(target.gain, luxury);
@@ -122,7 +127,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       actionTimer.current = null;
       gameRef.current.notify(`${target.name} · +${total} ${target.effect === "sleep" ? "énergie" : target.effect === "eat" ? "faim" : target.effect === "wash" ? "hygiène" : "humeur"}`);
       if (target.effect === "eat") onQuestEvent({ type: "ate", atHome: true });
-      setBusy(""); setStatus(`${target.name} terminé.`);
+      setBusy(""); setActionSound(null); setStatus(`${target.name} terminé.`);
     };
     actionTimer.current = setInterval(tick, 200);
   };

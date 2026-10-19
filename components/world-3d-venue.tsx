@@ -8,6 +8,8 @@ import { finishShift, needsWalkMultiplier, quoteShift } from "@/lib/needs-effect
 import { getJobSalary } from "@/lib/job-salary";
 import { luxuryBonuses } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
+import { actionPresentation, type ActionSound } from "@/lib/action-presentation";
+import { coin, startActionSound } from "@/lib/sound";
 import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { businessInterior, type BusinessId, type InteriorFixture } from "@/lib/business-interiors";
@@ -70,6 +72,8 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
   const [selectedPeer, setSelectedPeer] = useState<OnlinePlayer | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [busy, setBusy] = useState("");
+  const [actionSound, setActionSound] = useState<ActionSound | null>(null);
+  useEffect(() => actionSound ? startActionSound(actionSound) : undefined, [actionSound]);
   const shopOpenRef = useRef(false); shopOpenRef.current = shopOpen || businessOpen || luxuryOpen || !!challengeId || !!selectedPeer || !!busy;
   const [nearHost, setNearHost] = useState(false);
   const [error, setError] = useState("");
@@ -101,11 +105,13 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     if (!quote.allowed) { current.notify(quote.reason ?? "Activity unavailable"); return; }
     routeRef.current = [];
     setBusy(mission.title);
+    setActionSound(actionPresentation("city", placeId).sound);
     const timer = setTimeout(() => {
       gameRef.current.update((p) => finishCityActivity(p, quote, Date.now()));
+      coin();
       onQuestEvent({ type: "worked", placeId });
       gameRef.current.notify(`${mission.title} · +${quote.money} FCFA · +${quote.xp} XP`);
-      actionRef.current = null; setBusy("");
+      actionRef.current = null; setBusy(""); setActionSound(null);
     }, quote.duration);
     actionRef.current = { timer };
   };
@@ -117,11 +123,13 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     routeRef.current = [];
     setShopOpen(false);
     setBusy(`Donner un coup de main à ${config?.sellerName ?? "l’équipe"}`);
+    setActionSound(actionPresentation("work", placeId).sound);
     const timer = setTimeout(() => {
       gameRef.current.update((player) => finishShift(player, quote));
+      coin();
       gameRef.current.notify(`Jërejëf ! +${money(quote.salary)} et +${quote.xp} XP pour ton travail.`);
       onQuestEvent({ type: "worked", placeId });
-      actionRef.current = null; setBusy("");
+      actionRef.current = null; setBusy(""); setActionSound(null);
     }, quote.duration);
     actionRef.current = { timer };
   };
@@ -129,6 +137,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     if (actionRef.current || !place || place.kind !== "food" || !gameRef.current.spend(1500)) return;
     routeRef.current = [];
     setBusy(`${place.seller} prépare ta commande`);
+    setActionSound(actionPresentation("eat", placeId).sound);
     const started = Date.now();
     const luxury = gameRef.current.player.luxury;
     const total = homeRecoveryAmount(30, luxury);
@@ -145,7 +154,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
       clearInterval(timer);
       gameRef.current.notify(`${place.offer ?? "Repas servi"} · +${total} faim`);
       onQuestEvent({ type: "ate", atHome: false });
-      actionRef.current = null; setBusy("");
+      actionRef.current = null; setBusy(""); setActionSound(null);
     }, 200);
     actionRef.current = { timer };
   };

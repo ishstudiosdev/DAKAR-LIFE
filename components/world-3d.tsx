@@ -24,6 +24,7 @@ import { heartbeat, type OnlinePlayer } from "@/lib/multiplayer";
 import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
+import { actionPresentation, type ActionSound } from "@/lib/action-presentation";
 import { beachTiles, sidewalkTiles, streetLampSites, waterTiles } from "@/lib/world-3d-streets";
 import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
 import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
@@ -31,7 +32,7 @@ import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { fuelUsed, ownedVehicles, ownsVehicle } from "@/lib/garage";
 import { validRoadRide } from "@/lib/vehicle-motion";
-import { isMuted, onMuteChange, setAmbience, setMuted, unlockAudio } from "@/lib/sound";
+import { coin, isMuted, onMuteChange, setAmbience, setMuted, startActionSound, unlockAudio } from "@/lib/sound";
 import { world3DAmbienceAt } from "@/lib/world-3d-ambience";
 import type { Needs } from "@/lib/needs-decay";
 import { FIRST_DAY_STEPS, questActive } from "@/lib/first-day";
@@ -236,6 +237,8 @@ export default function World3D() {
   const [clockLabel, setClockLabel] = useState(() => world3DClockLabel(currentHour()));
   const [ambientHood, setAmbientHood] = useState(() => world3DAmbienceAt(positionRef.current));
   const [soundOff, setSoundOff] = useState(isMuted);
+  const [actionSound, setActionSound] = useState<ActionSound | null>(null);
+  useEffect(() => actionSound ? startActionSound(actionSound) : undefined, [actionSound]);
   const [routeDebug, setRouteDebug] = useState("");
   const [error, setError] = useState("");
   useEffect(() => onMuteChange(setSoundOff), []);
@@ -311,6 +314,7 @@ export default function World3D() {
       if (recoveryRef.current || activityRef.current) return;
       routeRef.current = [];
       setActive(need === "fun" ? "Une pause pour souffler" : "Un appel à un proche");
+      setActionSound(need === "fun" ? "relax" : "phone");
       const started = Date.now();
       const luxury = gameRef.current.player.luxury;
       const total = need === "fun" ? homeRecoveryAmount(25, luxury) : 25;
@@ -327,7 +331,7 @@ export default function World3D() {
         if (recoveryRef.current) clearInterval(recoveryRef.current);
         recoveryRef.current = null;
         gameRef.current.notify(need === "fun" ? `+${total} humeur` : `+${total} social`);
-        setActive("");
+        setActive(""); setActionSound(null);
       };
       recoveryRef.current = setInterval(tick, 200);
       return;
@@ -344,11 +348,13 @@ export default function World3D() {
     if (!quote.allowed) { current.notify(quote.reason ?? "Mission unavailable"); return; }
     routeRef.current = [];
     setActive(mission.title);
+    setActionSound(actionPresentation("city", id).sound);
     const timeout = setTimeout(() => {
       gameRef.current.update((p) => finishCityActivity(p, quote, Date.now()));
+      coin();
       emitRef.current({ type: "worked", placeId: id });
       gameRef.current.notify(`${mission.title} · +${quote.money} FCFA · +${quote.xp} XP`);
-      activityRef.current = null; setActive("");
+      activityRef.current = null; setActive(""); setActionSound(null);
     }, quote.duration);
     activityRef.current = { quote, timeout };
   };
