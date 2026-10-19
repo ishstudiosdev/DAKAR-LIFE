@@ -28,6 +28,7 @@ import { actionPresentation, type ActionSound } from "@/lib/action-presentation"
 import { beachTiles, sidewalkTiles, streetLampSites, waterTiles } from "@/lib/world-3d-streets";
 import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
 import { fitBuildingToLot } from "@/lib/world-3d-building-fit";
+import { world3DBuildingStyle } from "@/lib/world-3d-building-style";
 import { createWorld3DAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
@@ -66,7 +67,8 @@ function addBuilding(scene: THREE.Scene, place: Place) {
   if (place.outdoor) return;
   const g = new THREE.Group(); g.position.set(X(place.x + place.w / 2), 0, Z(place.y + place.d / 2)); scene.add(g);
   const h = Math.max(1.35, Math.min(7.8, (place.h ?? 72) / 25));
-  const body = C(place.color); body.lerp(new THREE.Color(0xcbb99c), 0.52);
+  const identity = world3DBuildingStyle(place);
+  const body = C(place.color); body.lerp(C(identity.wall), 0.52);
   const w = place.w - 0.22, d = place.d - 0.22;
   const style = place.architecture ?? "terrace";
   const glass = style === "glass";
@@ -75,7 +77,7 @@ function addBuilding(scene: THREE.Scene, place: Place) {
   const terrace = style === "terrace";
   block(g, w + 0.18, 0.12, d + 0.18, 0, 0.02, 0, 0xb9ac91, false);
   block(g, w, h, d, 0, h / 2, 0, body);
-  const roofColor = glass ? 0x879994 : civic ? 0xd4bc96 : market ? 0xa76946 : 0xe3d0aa;
+  const roofColor = glass ? 0x879994 : civic ? C(identity.trim) : C(identity.roof);
   block(g, w + (style === "pavilion" ? 0.62 : 0.25), 0.18, d + (style === "pavilion" ? 0.62 : 0.24), 0, h + 0.09, 0, roofColor);
   if (terrace || civic) {
     for (const side of [-1, 1]) {
@@ -85,7 +87,7 @@ function addBuilding(scene: THREE.Scene, place: Place) {
   } else if (glass) {
     block(g, w * 0.3, 0.35, d * 0.28, w * 0.18, h + 0.36, -d * 0.16, 0x738a88);
   }
-  const accent = glass ? 0x416e79 : civic ? 0x9b7855 : 0x315e5a;
+  const accent = glass ? C(identity.glass) : C(identity.accent);
   const floors = Math.max(1, Math.floor(h / (glass ? 1.35 : 1.5)));
   const columns = Math.max(1, Math.floor(w / (glass ? 1.05 : 1.2)));
   for (let floor = 1; floor < floors; floor++) {
@@ -95,7 +97,7 @@ function addBuilding(scene: THREE.Scene, place: Place) {
       const wx = -w / 2 + (col + 0.5) * w / columns;
       const windowWidth = Math.max(0.24, Math.min(glass ? 0.83 : 0.68, w / columns - 0.18));
       block(g, windowWidth, glass ? 0.86 : 0.62, 0.06, wx, wy, d / 2 + 0.05, accent, false);
-      if (!glass) block(g, windowWidth + 0.08, 0.07, 0.17, wx, wy - 0.35, d / 2 + 0.12, 0xe7d6b6, false);
+      if (!glass) block(g, windowWidth + 0.08, 0.07, 0.17, wx, wy - 0.35, d / 2 + 0.12, C(identity.trim), false);
     }
     if (terrace && floor > 1) {
       block(g, w * 0.74, 0.07, 0.54, 0, wy - 0.63, d / 2 + 0.28, 0xc4a47d, false);
@@ -124,6 +126,16 @@ function addBuilding(scene: THREE.Scene, place: Place) {
   } else if (style === "arena") {
     block(g, w * 0.7, 0.32, 0.9, 0, 0.16, d / 2 + 0.42, 0xba9b73);
     block(g, w * 0.48, 0.22, 0.7, 0, 0.4, d / 2 + 0.55, 0xd6bd92);
+  }
+  if (identity.district === "plateau" && glass) {
+    const bays = Math.max(3, Math.floor(w / 1.1));
+    for (let i = 1; i < bays; i++) block(g, 0.055, h * 0.78, 0.08, -w / 2 + i * w / bays, h * 0.57, d / 2 + 0.09, C(identity.trim), false);
+  } else if (identity.district === "almadies" && style === "pavilion") {
+    for (let i = 0; i < 5; i++) block(g, 0.09, 0.08, d * 0.62, -w * 0.35 + i * w * 0.175, h + 0.34, 0, C(identity.trim), false);
+  } else if (identity.district === "yoff" && market) {
+    for (let i = 0; i < 4; i++) block(g, w * 0.82, 0.035, 0.07, 0, h + 0.2, -d * 0.3 + i * d * 0.2, i % 2 ? C(identity.trim) : C(identity.accent), false);
+  } else if (identity.district === "grand-theatre" && civic) {
+    for (const side of [-1, 1]) block(g, Math.min(0.42, w * 0.07), Math.min(2.4, h * 0.45), 0.06, side * w * 0.32, h * 0.58, d / 2 + 0.1, C(identity.accent), false);
   }
   fitBuildingToLot(g, place.w, place.d);
 }

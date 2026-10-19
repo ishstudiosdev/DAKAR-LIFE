@@ -2,6 +2,20 @@ const assert = require('node:assert/strict');
 const THREE = require('three');
 const load = require('./load-ts.cjs');
 const { fitBuildingToLot } = load('lib/world-3d-building-fit.ts');
+const { world3DBuildingStyle } = load('lib/world-3d-building-style.ts');
+const { DISTRICTS } = load('lib/isometric-world.ts');
+
+const districtWalls = new Set();
+for (const district of DISTRICTS) {
+  for (const place of district.places) {
+    const style = world3DBuildingStyle(place);
+    assert.equal(style.district, district.id, `${place.id} receives its own district identity`);
+    for (const value of [style.wall, style.roof, style.trim, style.accent, style.glass])
+      assert.ok(/^#[0-9a-f]{6}$/i.test(value), `${district.id} has valid material colors`);
+    districtWalls.add(style.wall);
+  }
+}
+assert.equal(districtWalls.size, DISTRICTS.length, 'all six district wall palettes differ');
 
 for (const [width, depth] of [[5, 5], [12, 7], [4, 2]]) {
   const group = new THREE.Group();
