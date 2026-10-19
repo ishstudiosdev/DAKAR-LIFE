@@ -27,12 +27,12 @@ import { needsWalkMultiplier } from "@/lib/needs-effects";
 import { actionPresentation, type ActionSound } from "@/lib/action-presentation";
 import { beachTiles, sidewalkTiles, streetLampSites, waterTiles } from "@/lib/world-3d-streets";
 import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
-import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
+import { createWorld3DAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { fuelUsed, ownedVehicles, ownsVehicle } from "@/lib/garage";
 import { validRoadRide } from "@/lib/vehicle-motion";
-import { coin, isMuted, onMuteChange, setAmbience, setMuted, startActionSound, unlockAudio } from "@/lib/sound";
+import { coin, footstep, isMuted, onMuteChange, setAmbience, setMuted, startActionSound, unlockAudio } from "@/lib/sound";
 import { world3DAmbienceAt } from "@/lib/world-3d-ambience";
 import type { Needs } from "@/lib/needs-decay";
 import { FIRST_DAY_STEPS, questActive } from "@/lib/first-day";
@@ -238,6 +238,7 @@ export default function World3D() {
   const [ambientHood, setAmbientHood] = useState(() => world3DAmbienceAt(positionRef.current));
   const [soundOff, setSoundOff] = useState(isMuted);
   const [actionSound, setActionSound] = useState<ActionSound | null>(null);
+  const actionSoundRef = useRef(actionSound); actionSoundRef.current = actionSound;
   useEffect(() => actionSound ? startActionSound(actionSound) : undefined, [actionSound]);
   const [routeDebug, setRouteDebug] = useState("");
   const [error, setError] = useState("");
@@ -506,7 +507,7 @@ export default function World3D() {
     window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("resize", resize); window.addEventListener("pagehide", savePosition);
     renderer.domElement.addEventListener("pointerdown", pdown); renderer.domElement.addEventListener("pointermove", pmove);
     renderer.domElement.addEventListener("pointerup", pup); renderer.domElement.addEventListener("pointercancel", pup); renderer.domElement.addEventListener("wheel", wheel, { passive: false }); resize();
-    const clock = new THREE.Clock(); let frame = 0; let lastHud = 0, lastSave = 0, lastLight = 0;
+    const clock = new THREE.Clock(); let frame = 0; let lastHud = 0, lastSave = 0, lastLight = 0, stepDistance = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick);
       const dt = world3DFrameSeconds(clock.getDelta());
@@ -524,6 +525,7 @@ export default function World3D() {
       }
       syncWorld3DAvatar(character, gameRef.current.player);
       const pos = positionRef.current;
+      const beforeX = pos.x, beforeY = pos.y;
       const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
       const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
       let mx = 0, mz = 0;
@@ -544,6 +546,10 @@ export default function World3D() {
         if (pedestrianWalkable(map, Math.round(pos.x), Math.round(nz))) pos.y = nz;
         character.rotation.y = Math.atan2(mx, mz);
       }
+      const walked = Math.hypot(pos.x - beforeX, pos.y - beforeY);
+      poseWorld3DAvatar(character, walked > 0.003, actionSoundRef.current, clock.elapsedTime);
+      stepDistance += walked;
+      if (stepDistance >= 1.1) { footstep(); stepDistance %= 1.1; }
       const transit = transitRef.current;
       if (transit?.phase === "pickup" && routeRef.current.length === 0) {
         transit.phase = "riding";

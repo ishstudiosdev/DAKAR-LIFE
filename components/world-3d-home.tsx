@@ -14,9 +14,9 @@ import { homeTheme, mansionTheme } from "@/lib/home-theme";
 import { homeFloorVisual } from "@/lib/world-3d-home-floor";
 import { luxuryItem } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
-import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
+import { createWorld3DAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { actionPresentation, type ActionSound } from "@/lib/action-presentation";
-import { startActionSound } from "@/lib/sound";
+import { footstep, startActionSound } from "@/lib/sound";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { eligibleForMealAid, needsWalkMultiplier } from "@/lib/needs-effects";
 import type { QuestEvent } from "@/lib/first-day";
@@ -65,6 +65,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
   const pendingRef = useRef<HomeTarget | null>(null);
   const [busy, setBusy] = useState("");
   const [actionSound, setActionSound] = useState<ActionSound | null>(null);
+  const actionSoundRef = useRef(actionSound); actionSoundRef.current = actionSound;
   useEffect(() => actionSound ? startActionSound(actionSound) : undefined, [actionSound]);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -240,9 +241,10 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     const resize = () => { camera.aspect = mount.clientWidth / Math.max(1, mount.clientHeight); camera.updateProjectionMatrix(); renderer.setSize(mount.clientWidth, mount.clientHeight); };
     window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("resize", resize);
     renderer.domElement.addEventListener("pointerdown", pdown); renderer.domElement.addEventListener("pointermove", pmove); renderer.domElement.addEventListener("pointerup", pup); renderer.domElement.addEventListener("pointercancel", pup); renderer.domElement.addEventListener("wheel", wheel, { passive: false }); resize();
-    const clock = new THREE.Clock(); let frame = 0;
+    const clock = new THREE.Clock(); let frame = 0, stepDistance = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick); const dt = world3DFrameSeconds(clock.getDelta()); const p = posRef.current;
+      const beforeX = p.x, beforeY = p.y;
       syncWorld3DAvatar(avatar, gameRef.current.player);
       const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
       const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
@@ -257,6 +259,10 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
         if (!home3DBlocked(Math.round(p.x), Math.round(p.y + vz * step), rooms, obstacles)) p.y += vz * step;
         avatar.rotation.y = Math.atan2(vx, vz);
       }
+      const walked = Math.hypot(p.x - beforeX, p.y - beforeY);
+      poseWorld3DAvatar(avatar, walked > 0.003, actionSoundRef.current, clock.elapsedTime);
+      stepDistance += walked;
+      if (stepDistance >= 1.1) { footstep(); stepDistance %= 1.1; }
       if (!routeRef.current.length && pendingRef.current) { const target = pendingRef.current; pendingRef.current = null; actionRef.current(target); }
       avatar.position.set(p.x - 5, 0, p.y - 5);
       const focus = avatar.position.clone(); camera.position.set(focus.x + Math.sin(yaw) * distance * 0.7, 11, focus.z + Math.cos(yaw) * distance * 0.7); camera.lookAt(focus.x, 0, focus.z);

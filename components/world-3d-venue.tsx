@@ -9,8 +9,8 @@ import { getJobSalary } from "@/lib/job-salary";
 import { luxuryBonuses } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { actionPresentation, type ActionSound } from "@/lib/action-presentation";
-import { coin, startActionSound } from "@/lib/sound";
-import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
+import { coin, footstep, startActionSound } from "@/lib/sound";
+import { createWorld3DAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { businessInterior, type BusinessId, type InteriorFixture } from "@/lib/business-interiors";
 import { venue, venueForPlace, venuePath } from "@/lib/venues";
@@ -73,6 +73,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [busy, setBusy] = useState("");
   const [actionSound, setActionSound] = useState<ActionSound | null>(null);
+  const actionSoundRef = useRef(actionSound); actionSoundRef.current = actionSound;
   useEffect(() => actionSound ? startActionSound(actionSound) : undefined, [actionSound]);
   const shopOpenRef = useRef(false); shopOpenRef.current = shopOpen || businessOpen || luxuryOpen || !!challengeId || !!selectedPeer || !!busy;
   const [nearHost, setNearHost] = useState(false);
@@ -210,9 +211,10 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     renderer.domElement.addEventListener("pointerdown", pdown); renderer.domElement.addEventListener("pointermove", pmove);
     renderer.domElement.addEventListener("pointerup", pup); renderer.domElement.addEventListener("pointercancel", pup); renderer.domElement.addEventListener("wheel", wheel, { passive: false }); resize();
     const obstacle = (x: number, z: number) => x < 0 || z < 0 || x >= room.width || z >= room.depth || config.obstacles.some((f) => x >= f.x && z >= f.y && x < f.x + f.w && z < f.y + f.d);
-    const clock = new THREE.Clock(); let frame = 0, hudAt = 0;
+    const clock = new THREE.Clock(); let frame = 0, hudAt = 0, stepDistance = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick); const dt = world3DFrameSeconds(clock.getDelta()); const p = positionRef.current;
+      const beforeX = p.x, beforeY = p.y;
       syncWorld3DAvatar(avatar, gameRef.current.player);
       const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
       const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
@@ -221,6 +223,10 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
       if (!shopOpenRef.current && (ix || iz)) { routeRef.current = []; vx = Math.cos(yaw) * ix + Math.sin(yaw) * iz; vz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz; const len = Math.hypot(vx, vz); vx /= len; vz /= len; }
       else if (!shopOpenRef.current && routeRef.current.length) { const heading = advanceWorld3DRoute(p, routeRef.current, dt, 3.6 * needsWalkMultiplier(gameRef.current.player)); if (heading.x || heading.y) avatar.rotation.y = Math.atan2(heading.x, heading.y); }
       if (!shopOpenRef.current && (ix || iz)) { const step = world3DWalkStep(dt, 3.6 * needsWalkMultiplier(gameRef.current.player)); if (!obstacle(Math.round(p.x + vx * step), Math.round(p.y))) p.x += vx * step; if (!obstacle(Math.round(p.x), Math.round(p.y + vz * step))) p.y += vz * step; avatar.rotation.y = Math.atan2(vx, vz); }
+      const walked = Math.hypot(p.x - beforeX, p.y - beforeY);
+      poseWorld3DAvatar(avatar, walked > 0.003, actionSoundRef.current, clock.elapsedTime);
+      stepDistance += walked;
+      if (stepDistance >= 1.1) { footstep(); stepDistance %= 1.1; }
       avatar.position.set(p.x - room.width / 2, 0, p.y - room.depth / 2);
       const focus = avatar.position.clone(); camera.position.set(focus.x + Math.sin(yaw) * distance * 0.68, distance * 0.65, focus.z + Math.cos(yaw) * distance * 0.68); camera.lookAt(focus.x, 0, focus.z);
       renderer.render(scene, camera);

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { boubouDesign } from "./boubou-catalog";
+import type { ActionSound } from "./action-presentation";
 
 export type World3DAppearance = {
   skinTone: string;
@@ -39,11 +40,15 @@ function drawAppearance(group: THREE.Group, appearance: World3DAppearance) {
   const trim = tint(boubou?.thread, 0xe8c685);
 
   for (const side of [-1, 1]) {
-    box(group, 0.13, 0.65, 0.14, side * 0.15, 0.37, 0, ceremonial ? cloth : formal ? 0x343c48 : 0x3e4140);
-    box(group, 0.17, 0.08, 0.25, side * 0.15, 0.045, 0.075, 0x302a29);
-    box(group, 0.13, 0.62, 0.14, side * 0.32, 1.08, 0, ceremonial || formal ? cloth : skin);
-    if (!ceremonial && !formal) box(group, 0.16, 0.23, 0.19, side * 0.32, 1.35, 0, cloth);
-    box(group, 0.12, 0.13, 0.13, side * 0.32, 0.72, 0, skin);
+    const leg = new THREE.Group(); leg.name = side < 0 ? "leg-left" : "leg-right";
+    leg.position.set(side * 0.15, 0.68, 0); group.add(leg);
+    box(leg, 0.13, 0.65, 0.14, 0, -0.31, 0, ceremonial ? cloth : formal ? 0x343c48 : 0x3e4140);
+    box(leg, 0.17, 0.08, 0.25, 0, -0.635, 0.075, 0x302a29);
+    const arm = new THREE.Group(); arm.name = side < 0 ? "arm-left" : "arm-right";
+    arm.position.set(side * 0.32, 1.38, 0); group.add(arm);
+    box(arm, 0.13, 0.62, 0.14, 0, -0.3, 0, ceremonial || formal ? cloth : skin);
+    if (!ceremonial && !formal) box(arm, 0.16, 0.23, 0.19, 0, -0.03, 0, cloth);
+    box(arm, 0.12, 0.13, 0.13, 0, -0.66, 0, skin);
   }
   if (ceremonial) {
     visual(group, new THREE.CylinderGeometry(0.27 * build, 0.4 * build, 1.12, 10), cloth, 0, 0.94, 0);
@@ -106,4 +111,32 @@ export function createWorld3DAvatar(appearance: World3DAppearance): THREE.Group 
   const group = new THREE.Group();
   syncWorld3DAvatar(group, appearance);
   return group;
+}
+
+/** Animate existing pivots only; appearance changes can rebuild the meshes safely. */
+export function poseWorld3DAvatar(group: THREE.Group, moving: boolean, action: ActionSound | null, time: number): void {
+  const leftLeg = group.getObjectByName("leg-left");
+  const rightLeg = group.getObjectByName("leg-right");
+  const leftArm = group.getObjectByName("arm-left");
+  const rightArm = group.getObjectByName("arm-right");
+  if (!leftLeg || !rightLeg || !leftArm || !rightArm) return;
+  const stride = moving ? Math.sin(time * 11) * 0.42 : 0;
+  leftLeg.rotation.x = stride;
+  rightLeg.rotation.x = -stride;
+  leftArm.rotation.x = -stride * 0.7;
+  rightArm.rotation.x = stride * 0.7;
+  if (!action) return;
+  leftLeg.rotation.x = 0;
+  rightLeg.rotation.x = 0;
+  const pulse = Math.sin(time * (action === "sleep" ? 2 : 7)) * 0.14;
+  if (action === "eat" || action === "phone" || action === "water") {
+    rightArm.rotation.x = -1.2 + pulse;
+    leftArm.rotation.x = -0.25;
+  } else if (action === "relax" || action === "sleep") {
+    leftArm.rotation.x = 0.2 + pulse * 0.3;
+    rightArm.rotation.x = 0.2 - pulse * 0.3;
+  } else {
+    leftArm.rotation.x = -0.5 + pulse;
+    rightArm.rotation.x = -0.5 - pulse;
+  }
 }
