@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useGame, levelFor } from "@/components/game-provider";
 import { getJobSalary } from "@/lib/job-salary";
 import { rentFor } from "@/lib/rent";
+import { worldReturnHref } from "@/lib/world-return";
 
 const apps = [
   { href: "/jobs", icon: "▣", name: "Carrières", color: "#65947d" },
@@ -33,7 +34,7 @@ export function World3DPhone({ onClose }: { onClose: () => void }) {
         <div className="mt-3 rounded-2xl bg-[#ead9bd] p-4 text-xs"><span className="block font-semibold text-[#735939]">Dépense quotidienne</span>Loyer de {player.home} · {rentFor(player.home).toLocaleString("fr-FR")} VCFA</div>
         <h3 className="mt-6 text-[10px] font-bold uppercase tracking-[.22em] text-[#6b776a]">Applications</h3>
         <div className="mt-3 grid grid-cols-3 gap-4">
-          {apps.map((app) => <Link key={app.href} href={app.href} className="text-center text-[11px] font-semibold"><span className="mx-auto mb-1 grid h-14 w-14 place-items-center rounded-2xl text-2xl text-white shadow-sm" style={{ backgroundColor: app.color }}>{app.icon}</span>{app.name}</Link>)}
+          {apps.map((app) => <Link key={app.href} href={worldReturnHref(app.href, true)} className="text-center text-[11px] font-semibold"><span className="mx-auto mb-1 grid h-14 w-14 place-items-center rounded-2xl text-2xl text-white shadow-sm" style={{ backgroundColor: app.color }}>{app.icon}</span>{app.name}</Link>)}
         </div>
         <p className="mt-6 text-[11px] leading-relaxed text-[#758074]">Ces applications utilisent ton compte et ta progression Dakar Life. Reviens en arrière pour reprendre la visite en 3D.</p>
       </div>
