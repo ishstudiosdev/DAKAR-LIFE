@@ -13,6 +13,81 @@ export type World3DAppearance = {
   bodyBuild?: string;
 };
 
+type RigBone = { bone: THREE.Bone; rest: THREE.Quaternion };
+type PlayerRig = { model: THREE.Group; bones: Map<string, RigBone> };
+const PLAYER_MODEL_URL = "/avatars/Ch03_nonPBR.fbx";
+const playerAxis = new THREE.Vector3(1, 0, 0);
+const playerSwing = new THREE.Quaternion();
+let playerTemplatePromise: Promise<{ model: THREE.Group; clone: (source: THREE.Object3D) => THREE.Object3D }> | null = null;
+
+function playerTemplate() {
+  if (!playerTemplatePromise) playerTemplatePromise = Promise.all([
+    import("three/addons/loaders/FBXLoader.js"),
+    import("three/addons/utils/SkeletonUtils.js"),
+  ]).then(async ([{ FBXLoader }, { clone }]) => {
+    const source = await new FBXLoader().loadAsync(PLAYER_MODEL_URL);
+    source.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(source);
+    const height = bounds.max.y - bounds.min.y;
+    if (!Number.isFinite(height) || height <= 0) throw new Error("Invalid FBX character dimensions");
+    const scale = 1.8 / height;
+    source.scale.setScalar(scale);
+    source.position.set(-(bounds.min.x + bounds.max.x) * scale / 2, -bounds.min.y * scale, -(bounds.min.z + bounds.max.z) * scale / 2);
+    const model = new THREE.Group();
+    model.add(source);
+    return { model, clone };
+  }).catch((error) => { playerTemplatePromise = null; throw error; });
+  return playerTemplatePromise;
+}
+
+function independentPlayerCopy(source: THREE.Object3D): THREE.Group {
+  const model = source as THREE.Group;
+  const textures = new Map<THREE.Texture, THREE.Texture>();
+  model.traverse((part) => {
+    if (!(part instanceof THREE.Mesh)) return;
+    part.geometry = part.geometry.clone();
+    const copyMaterial = (material: THREE.Material) => {
+      const copy = material.clone();
+      for (const key of Object.keys(copy)) {
+        const properties = copy as unknown as Record<string, unknown>;
+        const value = properties[key];
+        if (!(value instanceof THREE.Texture)) continue;
+        let texture = textures.get(value);
+        if (!texture) { texture = value.clone(); texture.needsUpdate = true; textures.set(value, texture); }
+        properties[key] = texture;
+      }
+      return copy;
+    };
+    part.material = Array.isArray(part.material) ? part.material.map(copyMaterial) : copyMaterial(part.material);
+    part.castShadow = true;
+    part.receiveShadow = true;
+  });
+  return model;
+}
+
+/** Replace only the local player's temporary block avatar; NPCs retain their own appearances. */
+export function createWorld3DPlayerAvatar(appearance: World3DAppearance, onError?: () => void): THREE.Group {
+  const group = createWorld3DAvatar(appearance);
+  void playerTemplate().then(({ model, clone }) => {
+    if (group.userData.disposed) return;
+    const character = independentPlayerCopy(clone(model));
+    const bones = new Map<string, RigBone>();
+    character.traverse((part) => {
+      if (part instanceof THREE.Bone) bones.set(part.name, { bone: part, rest: part.quaternion.clone() });
+    });
+    group.traverse((part) => {
+      if (!(part instanceof THREE.Mesh)) return;
+      part.geometry.dispose();
+      const materials = Array.isArray(part.material) ? part.material : [part.material];
+      for (const material of materials) material.dispose();
+    });
+    group.clear();
+    group.add(character);
+    group.userData.playerRig = { model: character, bones } satisfies PlayerRig;
+  }).catch((error) => { console.error("Dakar Life player FBX failed to load", error); onError?.(); });
+  return group;
+}
+
 const tint = (value: string | undefined, fallback: number) => {
   try { return new THREE.Color(value || fallback); } catch { return new THREE.Color(fallback); }
 };
@@ -93,6 +168,7 @@ function drawAppearance(group: THREE.Group, appearance: World3DAppearance) {
 }
 
 export function syncWorld3DAvatar(group: THREE.Group, appearance: World3DAppearance): void {
+  if (group.userData.playerRig) return;
   const key = [appearance.skinTone, appearance.outfitColor, appearance.outfit, appearance.hairStyle,
     appearance.hairColor, appearance.facialHair, appearance.accessory, appearance.bodyBuild].join("|");
   if (group.userData.appearanceKey === key) return;
@@ -115,6 +191,20 @@ export function createWorld3DAvatar(appearance: World3DAppearance): THREE.Group 
 
 /** Animate existing pivots only; appearance changes can rebuild the meshes safely. */
 export function poseWorld3DAvatar(group: THREE.Group, moving: boolean, action: ActionSound | null, time: number): void {
+  const rig = group.userData.playerRig as PlayerRig | undefined;
+  if (rig) {
+    const stride = moving ? Math.sin(time * 10) * 0.34 : 0;
+    const rotate = (name: string, angle: number) => {
+      const joint = rig.bones.get(`mixamorig${name}`);
+      if (joint) joint.bone.quaternion.copy(joint.rest).multiply(playerSwing.setFromAxisAngle(playerAxis, angle));
+    };
+    rotate("LeftUpLeg", action ? 0 : stride);
+    rotate("RightUpLeg", action ? 0 : -stride);
+    rotate("LeftArm", 1.12 + (action === "eat" || action === "phone" ? -0.65 : -stride * 0.65));
+    rotate("RightArm", 1.12 + (action === "eat" || action === "phone" ? -0.65 : stride * 0.65));
+    rig.model.position.y = moving ? Math.abs(Math.sin(time * 10)) * 0.018 : 0;
+    return;
+  }
   const leftLeg = group.getObjectByName("leg-left");
   const rightLeg = group.getObjectByName("leg-right");
   const leftArm = group.getObjectByName("arm-left");

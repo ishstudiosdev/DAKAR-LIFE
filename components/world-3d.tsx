@@ -22,7 +22,7 @@ import { World3DControls, type MovementInput } from "@/components/world-3d-contr
 import { PlayerSocialPanel } from "@/components/isometric/player-social-panel";
 import { heartbeat, type OnlinePlayer } from "@/lib/multiplayer";
 import { venueForPlace } from "@/lib/venues";
-import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
+import { activitiesAt, finishCityActivity, quoteCityActivity, statusProgress, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
 import { actionPresentation, type ActionSound } from "@/lib/action-presentation";
 import { beachTiles, crossingMarkers, sidewalkTiles, streetLampSites, waterTiles } from "@/lib/world-3d-streets";
@@ -30,7 +30,7 @@ import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
 import { fitBuildingToLot } from "@/lib/world-3d-building-fit";
 import { world3DBuildingStyle } from "@/lib/world-3d-building-style";
 import { outdoorMarker } from "@/lib/world-3d-outdoor";
-import { createWorld3DAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
+import { createWorld3DAvatar, createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { advanceWorld3DResident } from "@/lib/world-3d-residents";
 import { world3DGroundDestination } from "@/lib/world-3d-navigation";
@@ -253,6 +253,7 @@ export default function World3D() {
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [outdoorPlaceId, setOutdoorPlaceId] = useState<string | null>(null);
   const [outdoorNow, setOutdoorNow] = useState(Date.now);
+  const [missionNow, setMissionNow] = useState(Date.now);
   const [luxuryOpen, setLuxuryOpen] = useState(false);
   const [challengeId, setChallengeId] = useState<string | null>(null);
   useEffect(() => {
@@ -296,6 +297,12 @@ export default function World3D() {
     const timer = setInterval(() => setOutdoorNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [outdoorPlaceId]);
+  useEffect(() => {
+    if (!nearId || !THREE_D_SHOPS.has(nearId)) return;
+    setMissionNow(Date.now());
+    const timer = setInterval(() => setMissionNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [nearId]);
   useEffect(() => {
     if (game.isDemo || !game.supabaseId || homeOpen || venueId) return;
     const id = game.supabaseId;
@@ -547,7 +554,7 @@ export default function World3D() {
       }
       for (const [id, actor] of peerActors) if (!visible.has(id)) { scene.remove(actor); actor.traverse((part) => { if (part instanceof THREE.Mesh) { part.geometry.dispose(); const mats = Array.isArray(part.material) ? part.material : [part.material]; for (const material of mats) material.dispose(); } }); peerActors.delete(id); }
     };
-    const character = createWorld3DAvatar(gameRef.current.player); scene.add(character);
+    const character = createWorld3DPlayerAvatar(gameRef.current.player, () => gameRef.current.notify("Le personnage 3D n’a pas pu charger.")); scene.add(character);
     let yaw = 0.6, pitch = 0.65, distance = 13, dragging = false, px = 0, py = 0, downX = 0, downY = 0, moved = false;
     const groundRay = new THREE.Raycaster();
     const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -671,15 +678,19 @@ export default function World3D() {
     return () => {
       // Next.js client navigation does not emit pagehide; keep the last street tile.
       savePosition();
+      character.userData.disposed = true;
       cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); window.removeEventListener("pagehide", savePosition);
       renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove);
       renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel);
-      scene.traverse((object) => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; for (const material of materials) { if (material instanceof THREE.MeshBasicMaterial) material.map?.dispose(); material.dispose(); } } });
+      scene.traverse((object) => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; for (const material of materials) { for (const value of Object.values(material)) if (value instanceof THREE.Texture) value.dispose(); material.dispose(); } } });
       renderer.dispose(); renderer.domElement.remove();
     };
   }, [homeHood, map, places, residents]);
   useEffect(() => () => { if (activityRef.current) clearTimeout(activityRef.current.timeout); if (recoveryRef.current) clearInterval(recoveryRef.current); if (transitRef.current?.timer) clearTimeout(transitRef.current.timer); }, []);
   const nearPlace = places.find((p) => p.id === nearId);
+  const nearbyMission = nearPlace && THREE_D_SHOPS.has(nearPlace.id) ? activitiesAt(nearPlace.id)[0] : undefined;
+  const nearbyMissionQuote = nearbyMission ? quoteCityActivity(game.player, nearbyMission, missionNow) : null;
+  const reputation = statusProgress(game.player.reputation);
   const nearPeer = game.onlinePlayers.find((peer) => peer.id === nearPeerId && peer.space_name === "dakar-city-v1");
   const ownedCars = ownedVehicles(game.player.inventory);
   const activeCar = ownedCars.find((car) => car.id === game.player.activeVehicle) ?? ownedCars[0];
@@ -708,6 +719,8 @@ export default function World3D() {
     {voiceOpen && !venueId && !homeOpen && <div className="absolute right-4 top-[330px] z-10 w-[min(92vw,340px)] rounded-xl border border-white/15 bg-[#16201c]/95 p-3 text-white shadow-xl sm:right-6 sm:top-48"><div className="mb-2 flex items-center justify-between text-xs font-semibold"><span>Vocal de proximité · {districtName || "Dakar"}</span><button onClick={() => setVoiceOpen(false)} aria-label="Fermer le vocal" className="rounded-lg bg-white/10 px-2 py-1">×</button></div><VoiceRoom key={districtName} location={districtName || districtAt(positionRef.current).name} peopleHere={game.onlinePlayers.filter((peer) => peer.id !== game.supabaseId && peer.space_name === "dakar-city-v1").length + 1} /></div>}
     <aside className="absolute left-4 top-32 max-h-[40vh] w-[min(88vw,320px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/85 p-3 text-xs shadow-xl backdrop-blur-md sm:left-6">
       <div className="mb-2 font-semibold text-[#efc291]">{districtName || "Dakar"} · {places.length} places · {clockLabel}</div>
+      <div className="mb-2 text-[11px] text-[#8debd0]">★ {reputation.score} · {reputation.title}{reputation.next ? ` · prochain rang ${reputation.next}` : ""}</div>
+      <div role="progressbar" aria-label="Progression du statut" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(reputation.progress * 100)} className="mb-3 h-1 w-full overflow-hidden rounded-full bg-white/20"><span className="block h-full bg-[#54dabb]" style={{ width: `${reputation.progress * 100}%` }} /></div>
       <div className="flex gap-2">
         <select aria-label="Destination" className="min-w-0 flex-1 rounded-lg bg-white/10 p-2 text-white" value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
           {DISTRICTS.map((d) => <optgroup key={d.id} label={d.name}>{places.filter((p) => p.id === "home" ? d.id === homeHood : d.places.some((local) => local.id === p.id)).map((p) => <option className="text-black" key={p.id} value={p.id}>{p.name}</option>)}</optgroup>)}
@@ -724,7 +737,7 @@ export default function World3D() {
         {nearPlace && <button className="w-full font-semibold text-[#f2c38e]" onClick={interact}>Press E · {nearPlace.id === "home" ? "Enter your home" : `${venueForPlace(nearPlace.id) ? "Enter" : nearPlace.outdoor ? "Explore" : "Activity at"} ${nearPlace.name}`}</button>}
         {nearResident && <button className="mt-2 w-full rounded-lg bg-white/10 px-3 py-2 font-semibold text-white/80 hover:bg-white/20" onClick={greetResident}>Saluer {nearResident} · +8 social</button>}
         {nearPeer && <button className="mt-2 w-full rounded-lg bg-[#537a6a] px-3 py-2 font-semibold text-white hover:bg-[#66927e]" onClick={() => setSelectedPeer(nearPeer)}>Rencontrer {nearPeer.username} · ami, chat et vocal</button>}
-        {nearPlace && THREE_D_SHOPS.has(nearPlace.id) && activitiesAt(nearPlace.id).length > 0 && <button className="mt-2 w-full rounded-lg bg-white/10 px-3 py-2 text-white/80 hover:bg-white/20" onClick={() => startMission(nearPlace.id)}>Do activity · {activitiesAt(nearPlace.id)[0].title}</button>}
+        {nearPlace && nearbyMission && nearbyMissionQuote && <div className="mt-2 rounded-lg bg-white/10 px-3 py-2 text-left text-white/80"><button className="w-full font-semibold text-[#8debd0] disabled:opacity-50" disabled={!nearbyMissionQuote.allowed} onClick={() => startMission(nearPlace.id)}>Do activity · {nearbyMission.title}</button><p className="mt-1 text-[11px]">{nearbyMissionQuote.reason ?? `+${nearbyMissionQuote.money} VCFA · +${nearbyMissionQuote.xp} XP · +${nearbyMissionQuote.status} statut`}</p></div>}
       </>}
     </div>}
     {!venueId && !homeOpen && !travelOpen && <NeedsStatus needs={game.player} balance={game.player.balance} inside={false} busy={!!active || phoneOpen || !!travelLabel} open={needsOpen} onToggle={() => setNeedsOpen((open) => !open)} onRecover={recoverNeed} />}
