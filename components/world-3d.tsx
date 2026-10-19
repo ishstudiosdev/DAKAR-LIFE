@@ -25,7 +25,7 @@ import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
 import { actionPresentation, type ActionSound } from "@/lib/action-presentation";
-import { beachTiles, sidewalkTiles, streetLampSites, waterTiles } from "@/lib/world-3d-streets";
+import { beachTiles, crossingMarkers, sidewalkTiles, streetLampSites, waterTiles } from "@/lib/world-3d-streets";
 import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
 import { fitBuildingToLot } from "@/lib/world-3d-building-fit";
 import { world3DBuildingStyle } from "@/lib/world-3d-building-style";
@@ -443,6 +443,24 @@ export default function World3D() {
       for (const prop of d.props) addCityProp(scene, prop);
     }
     for (const road of BOULEVARDS) block(scene, road.w, 0.028, road.d, X(road.x + road.w / 2), -0.02, Z(road.y + road.d / 2), 0x5b6669, false);
+    const crossings = crossingMarkers(map);
+    if (crossings.length) {
+      const marks = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.12, 0.012, 0.72),
+        new THREE.MeshStandardMaterial({ color: 0xdfddd0, roughness: 1 }),
+        crossings.length * 2,
+      );
+      const transform = new THREE.Object3D();
+      crossings.forEach((tile, index) => {
+        for (const [offset, side] of [[-0.22, 0], [0.22, 1]]) {
+          transform.position.set(X(tile.x + 0.5 + offset), 0.025, Z(tile.y + 0.5));
+          transform.updateMatrix();
+          marks.setMatrixAt(index * 2 + side, transform.matrix);
+        }
+      });
+      marks.instanceMatrix.needsUpdate = true;
+      scene.add(marks);
+    }
     const paving = sidewalkTiles(map);
     if (paving.length) {
       const sidewalk = new THREE.InstancedMesh(

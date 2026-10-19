@@ -18,6 +18,36 @@ export function beachTiles(): Point[] {
   return tiles;
 }
 
+/** One understated road marker per connected pedestrian crossing, not a stripe on every road tile. */
+export function crossingMarkers(map: CityMap): Point[] {
+  const seen = new Uint8Array(CITY_W * CITY_H);
+  const sites: Point[] = [];
+  for (let y = 0; y < CITY_H; y++) for (let x = 0; x < CITY_W; x++) {
+    const start = y * CITY_W + x;
+    if (!map.crosswalk[start] || seen[start]) continue;
+    const cluster: Point[] = [];
+    const queue = [{ x, y }];
+    seen[start] = 1;
+    for (let i = 0; i < queue.length; i++) {
+      const tile = queue[i];
+      cluster.push(tile);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = tile.x + dx, ny = tile.y + dy;
+        if (nx < 0 || ny < 0 || nx >= CITY_W || ny >= CITY_H) continue;
+        const index = ny * CITY_W + nx;
+        if (!map.crosswalk[index] || seen[index]) continue;
+        seen[index] = 1;
+        queue.push({ x: nx, y: ny });
+      }
+    }
+    const cx = cluster.reduce((sum, tile) => sum + tile.x, 0) / cluster.length;
+    const cy = cluster.reduce((sum, tile) => sum + tile.y, 0) / cluster.length;
+    sites.push(cluster.reduce((best, tile) =>
+      Math.hypot(tile.x - cx, tile.y - cy) < Math.hypot(best.x - cx, best.y - cy) ? tile : best));
+  }
+  return sites;
+}
+
 /** Walkable street-edge tiles; the same map drives pedestrian routing and 3D paving. */
 export function sidewalkTiles(map: CityMap): Point[] {
   const tiles: Point[] = [];

@@ -4,7 +4,7 @@ function load(file){file=path.resolve(file);if(cache[file])return cache[file];co
   const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
   new Function('module','exports','require',code)(m,m.exports,p=>p.startsWith('.')?load(path.resolve(path.dirname(file),p+'.ts')):require(p));return m.exports;}
 const w=load('lib/isometric-world.ts'),a=load('lib/city-activities.ts');
-const {beachTiles,sidewalkTiles,streetLampSites,waterTiles}=load('lib/world-3d-streets.ts');
+const {beachTiles,crossingMarkers,sidewalkTiles,streetLampSites,waterTiles}=load('lib/world-3d-streets.ts');
 const contains=(r,x,y)=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.d;
 const sea=waterTiles(),seaKeys=new Set(sea.map(({x,y})=>`${x},${y}`));
 assert.equal(seaKeys.size,sea.length,'3D sea has no duplicate tiles');
@@ -44,6 +44,12 @@ assert.equal(a.statusProgress().score,0,'old save has zero status');
 assert.equal(a.statusProgress(100).title,'Visage connu');assert.equal(a.statusProgress(1500).progress,1);
 for(const hood of w.DISTRICTS.map(d=>d.id)){
   const city=w.buildCity(hood),from=w.entrance(w.homePlace(hood));
+  const crossings=crossingMarkers(city);
+  assert.ok(crossings.length>20&&crossings.length<80,`${hood} has sparse crossing markers`);
+  for(const crossing of crossings){
+    assert.ok(city.crosswalk[crossing.y*w.CITY_W+crossing.x],`${hood} marker is on a real crossing`);
+    assert.ok(w.isRoad(city,crossing.x,crossing.y),`${hood} marker stays on the road`);
+  }
   const paving=sidewalkTiles(city);
   assert.ok(paving.length>100,`${hood} has visible pedestrian paving`);
   const lamps=streetLampSites(city);
