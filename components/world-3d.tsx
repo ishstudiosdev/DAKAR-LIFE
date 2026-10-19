@@ -33,6 +33,7 @@ import { outdoorMarker } from "@/lib/world-3d-outdoor";
 import { createWorld3DAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { advanceWorld3DResident } from "@/lib/world-3d-residents";
+import { world3DGroundDestination } from "@/lib/world-3d-navigation";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { fuelUsed, ownedVehicles, ownsVehicle } from "@/lib/garage";
 import { validRoadRide } from "@/lib/vehicle-motion";
@@ -547,7 +548,10 @@ export default function World3D() {
       for (const [id, actor] of peerActors) if (!visible.has(id)) { scene.remove(actor); actor.traverse((part) => { if (part instanceof THREE.Mesh) { part.geometry.dispose(); const mats = Array.isArray(part.material) ? part.material : [part.material]; for (const material of mats) material.dispose(); } }); peerActors.delete(id); }
     };
     const character = createWorld3DAvatar(gameRef.current.player); scene.add(character);
-    let yaw = 0.6, pitch = 0.65, distance = 13, dragging = false, px = 0, py = 0;
+    let yaw = 0.6, pitch = 0.65, distance = 13, dragging = false, px = 0, py = 0, downX = 0, downY = 0, moved = false;
+    const groundRay = new THREE.Raycaster();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const groundHit = new THREE.Vector3();
     const keys = new Set<string>();
     let lastSaved = gameRef.current.player.world3DPosition;
     const savePosition = () => {
@@ -558,9 +562,20 @@ export default function World3D() {
     };
     const down = (e: KeyboardEvent) => { const k = e.key.toLowerCase(); if (shopOpenRef.current) return; if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); if (k === "e" && !e.repeat) interactRef.current(); };
     const up = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
-    const pdown = (e: PointerEvent) => { dragging = true; px = e.clientX; py = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); };
-    const pmove = (e: PointerEvent) => { if (!dragging) return; yaw -= (e.clientX - px) * 0.006; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - py) * 0.004, 0.3, 1.2); px = e.clientX; py = e.clientY; };
-    const pup = () => { dragging = false; };
+    const pdown = (e: PointerEvent) => { dragging = true; moved = false; px = downX = e.clientX; py = downY = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); };
+    const pmove = (e: PointerEvent) => { if (!dragging) return; if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) moved = true; if (moved) { yaw -= (e.clientX - px) * 0.006; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - py) * 0.004, 0.3, 1.2); } px = e.clientX; py = e.clientY; };
+    const pup = (e: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      if (moved || e.type === "pointercancel" || e.button !== 0 || shopOpenRef.current || transitRef.current) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const pointer = new THREE.Vector2((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1);
+      groundRay.setFromCamera(pointer, camera);
+      if (!groundRay.ray.intersectPlane(groundPlane, groundHit)) return;
+      const destination = world3DGroundDestination(map, groundHit.x, groundHit.z);
+      if (!destination) return;
+      routeRef.current = cityPath(map, { x: Math.round(positionRef.current.x), y: Math.round(positionRef.current.y) }, destination);
+    };
     const wheel = (e: WheelEvent) => { e.preventDefault(); distance = THREE.MathUtils.clamp(distance + e.deltaY * 0.014, 5, 30); };
     const resize = () => { camera.aspect = root.clientWidth / Math.max(1, root.clientHeight); camera.updateProjectionMatrix(); renderer.setSize(root.clientWidth, root.clientHeight); };
     window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("resize", resize); window.addEventListener("pagehide", savePosition);
