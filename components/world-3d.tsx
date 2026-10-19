@@ -32,6 +32,7 @@ import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { fuelUsed, ownedVehicles, ownsVehicle } from "@/lib/garage";
 import { validRoadRide } from "@/lib/vehicle-motion";
 import { isMuted, onMuteChange, setAmbience, setMuted, unlockAudio } from "@/lib/sound";
+import { world3DAmbienceAt } from "@/lib/world-3d-ambience";
 import type { Needs } from "@/lib/needs-decay";
 import { FIRST_DAY_STEPS, questActive } from "@/lib/first-day";
 import { CHALLENGES } from "@/lib/cultural-challenges";
@@ -233,7 +234,7 @@ export default function World3D() {
   const positionRef = useRef<Point>(entrance(homePlace(homeHood)));
   const [districtName, setDistrictName] = useState("");
   const [clockLabel, setClockLabel] = useState(() => world3DClockLabel(currentHour()));
-  const [ambientHood, setAmbientHood] = useState(() => districtAt(positionRef.current).id);
+  const [ambientHood, setAmbientHood] = useState(() => world3DAmbienceAt(positionRef.current));
   const [soundOff, setSoundOff] = useState(isMuted);
   const [routeDebug, setRouteDebug] = useState("");
   const [error, setError] = useState("");
@@ -566,7 +567,8 @@ export default function World3D() {
         setNearPeerId((prior) => prior === (nearbyPeer?.id ?? null) ? prior : nearbyPeer?.id ?? null);
         const district = districtAt(pos);
         setDistrictName((prior) => prior === district.name ? prior : district.name);
-        setAmbientHood((prior) => prior === district.id ? prior : district.id);
+        const ambience = world3DAmbienceAt(pos);
+        setAmbientHood((prior) => prior === ambience ? prior : ambience);
         const debug = `${Math.round(pos.x)}, ${Math.round(pos.y)} · ${routeRef.current.length} steps`;
         setRouteDebug((prior) => prior === debug ? prior : debug);
       }

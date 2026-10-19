@@ -4,6 +4,8 @@ import type {ActionSound} from './action-presentation';
 // lazily and every call before then is a silent no-op.
 
 export type Ambience =
+  | "shore"
+  | "coastal-city"
   | "centre-ville"
   | "sandaga"
   | "plateau"
@@ -314,9 +316,12 @@ function startAmbience(kind: Ambience) {
   const timers: (() => void)[] = [];
   const birds = (min: number, max: number, level: number) =>
     timers.push(every(min, max, () => chirp(c, bus, level)));
-  if (kind === "almadies") {
+  if (kind === "shore" || kind === "almadies") {
     beds.push(noiseBed(c, bus, brown!, "lowpass", 600, 0.16, { rate: 0.11, depth: 0.12 }));
     beds.push(noiseBed(c, bus, white!, "highpass", 2500, 0.012, { rate: 0.11, depth: 0.01 }));
+  } else if (kind === "coastal-city") {
+    birds(2.5, 6, 0.018);
+    beds.push(noiseBed(c, bus, brown!, "lowpass", 300, 0.025));
   } else if (kind === "yoff") {
     birds(0.6, 2.6, 0.03);
     beds.push(noiseBed(c, bus, brown!, "lowpass", 450, 0.07, { rate: 0.09, depth: 0.05 }));
