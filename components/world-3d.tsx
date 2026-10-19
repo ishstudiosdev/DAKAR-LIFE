@@ -24,7 +24,7 @@ import { heartbeat, type OnlinePlayer } from "@/lib/multiplayer";
 import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
-import { sidewalkTiles, streetLampSites } from "@/lib/world-3d-streets";
+import { sidewalkTiles, streetLampSites, waterTiles } from "@/lib/world-3d-streets";
 import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
 import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
@@ -36,7 +36,7 @@ import type { Needs } from "@/lib/needs-decay";
 import { FIRST_DAY_STEPS, questActive } from "@/lib/first-day";
 import { CHALLENGES } from "@/lib/cultural-challenges";
 import { rng, spawnResidents } from "@/lib/residents";
-import { BOULEVARDS, buildCity, cityPath, cityPlaces, CITY_H, CITY_W, DISTRICTS, districtAt, entrance, homePlace, isRoad, isWater, pedestrianWalkable, resolveNeighborhood, type Place, type Point, type Prop, type RidePlan } from "@/lib/isometric-world";
+import { BOULEVARDS, buildCity, cityPath, cityPlaces, CITY_H, CITY_W, DISTRICTS, districtAt, entrance, homePlace, isRoad, pedestrianWalkable, resolveNeighborhood, type Place, type Point, type Prop, type RidePlan } from "@/lib/isometric-world";
 
 const X = (x: number) => x - CITY_W / 2;
 const Z = (y: number) => y - CITY_H / 2;
@@ -418,9 +418,21 @@ export default function World3D() {
       scene.add(sidewalk);
     }
     addBuilding(scene, homePlace(homeHood));
-    for (let x = 0; x < CITY_W; x++) for (let y = 0; y < CITY_H; y++) if (isWater(x, y) && (x === 0 || y === 0 || x === CITY_W - 1 || y === CITY_H - 1))
-      block(scene, 1, 0.03, 1, X(x + 0.5), -0.02, Z(y + 0.5), 0x5d9faf, false);
     batchStaticCityBoxes(scene);
+    const seaTiles = waterTiles();
+    const sea = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 0.03, 1),
+      new THREE.MeshStandardMaterial({ color: 0x5d9faf, roughness: 0.76, metalness: 0.06 }),
+      seaTiles.length,
+    );
+    const seaTransform = new THREE.Object3D();
+    seaTiles.forEach((tile, index) => {
+      seaTransform.position.set(X(tile.x + 0.5), -0.02, Z(tile.y + 0.5));
+      seaTransform.updateMatrix();
+      sea.setMatrixAt(index, seaTransform.matrix);
+    });
+    sea.instanceMatrix.needsUpdate = true;
+    scene.add(sea);
     const lampSites = streetLampSites(map);
     const lampMaterial = new THREE.MeshStandardMaterial({ color: 0xffd693, emissive: 0xffbd69, emissiveIntensity: initialLight.lampIntensity, roughness: 0.45 });
     const lampPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.065, 2.15, 6), new THREE.MeshStandardMaterial({ color: 0x53635f, roughness: 0.8 }), lampSites.length);

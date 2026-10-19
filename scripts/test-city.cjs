@@ -4,8 +4,12 @@ function load(file){file=path.resolve(file);if(cache[file])return cache[file];co
   const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
   new Function('module','exports','require',code)(m,m.exports,p=>p.startsWith('.')?load(path.resolve(path.dirname(file),p+'.ts')):require(p));return m.exports;}
 const w=load('lib/isometric-world.ts'),a=load('lib/city-activities.ts');
-const {sidewalkTiles,streetLampSites}=load('lib/world-3d-streets.ts');
+const {sidewalkTiles,streetLampSites,waterTiles}=load('lib/world-3d-streets.ts');
 const contains=(r,x,y)=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.d;
+const sea=waterTiles(),seaKeys=new Set(sea.map(({x,y})=>`${x},${y}`));
+assert.equal(seaKeys.size,sea.length,'3D sea has no duplicate tiles');
+for(let y=0;y<w.CITY_H;y++)for(let x=0;x<w.CITY_W;x++)
+  assert.equal(seaKeys.has(`${x},${y}`),w.isWater(x,y),`3D coastline matches shared map at ${x},${y}`);
 for(const d of w.DISTRICTS){
   const plots=[...d.places,d.home,...d.props.filter(p=>p.kind==='tower')];
   for(const p of plots)for(let x=p.x;x<p.x+p.w;x++)for(let y=p.y;y<p.y+p.d;y++){
