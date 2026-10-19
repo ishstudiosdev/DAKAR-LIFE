@@ -34,6 +34,7 @@ import { validRoadRide } from "@/lib/vehicle-motion";
 import { isMuted, onMuteChange, setAmbience, setMuted, unlockAudio } from "@/lib/sound";
 import type { Needs } from "@/lib/needs-decay";
 import { FIRST_DAY_STEPS, questActive } from "@/lib/first-day";
+import { CHALLENGES } from "@/lib/cultural-challenges";
 import { rng, spawnResidents } from "@/lib/residents";
 import { BOULEVARDS, buildCity, cityPath, cityPlaces, CITY_H, CITY_W, DISTRICTS, districtAt, entrance, homePlace, isRoad, isWater, pedestrianWalkable, resolveNeighborhood, type Place, type Point, type Prop, type RidePlan } from "@/lib/isometric-world";
 
@@ -212,6 +213,10 @@ export default function World3D() {
   const [outdoorNow, setOutdoorNow] = useState(Date.now);
   const [luxuryOpen, setLuxuryOpen] = useState(false);
   const [challengeId, setChallengeId] = useState<string | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("challenge");
+    if (id && CHALLENGES.some((challenge) => challenge.id === id)) setChallengeId(id);
+  }, []);
   const [eventsOpen, setEventsOpen] = useState(false);
   const [travelOpen, setTravelOpen] = useState(false);
   const [travelLabel, setTravelLabel] = useState("");
