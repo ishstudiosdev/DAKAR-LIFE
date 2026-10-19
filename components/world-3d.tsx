@@ -32,6 +32,7 @@ import { world3DBuildingStyle } from "@/lib/world-3d-building-style";
 import { outdoorMarker } from "@/lib/world-3d-outdoor";
 import { createWorld3DAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
+import { advanceWorld3DResident } from "@/lib/world-3d-residents";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { fuelUsed, ownedVehicles, ownsVehicle } from "@/lib/garage";
 import { validRoadRide } from "@/lib/vehicle-motion";
@@ -523,10 +524,12 @@ export default function World3D() {
     });
     lampPosts.instanceMatrix.needsUpdate = true; lampBulbs.instanceMatrix.needsUpdate = true;
     scene.add(lampPosts, lampBulbs);
+    const residentActors = new Map<string, THREE.Group>();
     for (const resident of residents) {
       const person = createWorld3DAvatar(resident.look); scene.add(person);
       person.position.set(X(resident.position.x + 0.5), 0, Z(resident.position.y + 0.5));
       person.rotation.y = (resident.position.x + resident.position.y) % 4 * Math.PI / 2;
+      residentActors.set(resident.name, person);
     }
     const peerActors = new Map<string, THREE.Group>();
     const syncPeers = () => {
@@ -568,6 +571,14 @@ export default function World3D() {
       frame = requestAnimationFrame(tick);
       const dt = world3DFrameSeconds(clock.getDelta());
       if (cityHiddenRef.current || document.hidden) { keys.clear(); return; }
+      for (const resident of residents) {
+        const heading = advanceWorld3DResident(resident, map, dt);
+        const actor = residentActors.get(resident.name)!;
+        actor.position.set(X(resident.position.x + 0.5), 0, Z(resident.position.y + 0.5));
+        if (heading.x || heading.y) actor.rotation.y = Math.atan2(heading.x, heading.y);
+        if (Math.hypot(resident.position.x - positionRef.current.x, resident.position.y - positionRef.current.y) < 32)
+          poseWorld3DAvatar(actor, !!(heading.x || heading.y), null, clock.elapsedTime);
+      }
       if (clock.elapsedTime - lastLight > 10) {
         lastLight = clock.elapsedTime;
         const hour = currentHour();
