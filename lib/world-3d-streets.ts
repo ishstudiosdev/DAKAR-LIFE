@@ -1,10 +1,19 @@
-import { CITY_H, CITY_W, isRoad, isWater, pedestrianWalkable, type CityMap, type Point } from "./isometric-world";
+import { CITY_H, CITY_W, isBeach, isRoad, isWater, pedestrianWalkable, type CityMap, type Point } from "./isometric-world";
 
 /** Every sea tile in the shared map, including the curved northeast coastline. */
 export function waterTiles(): Point[] {
   const tiles: Point[] = [];
   for (let y = 0; y < CITY_H; y++) for (let x = 0; x < CITY_W; x++) {
     if (isWater(x, y)) tiles.push({ x, y });
+  }
+  return tiles;
+}
+
+/** The three authored shore areas; never paint sand over the sea. */
+export function beachTiles(): Point[] {
+  const tiles: Point[] = [];
+  for (let y = 0; y < CITY_H; y++) for (let x = 0; x < CITY_W; x++) {
+    if (isBeach(x, y)) tiles.push({ x, y });
   }
   return tiles;
 }

@@ -24,7 +24,7 @@ import { heartbeat, type OnlinePlayer } from "@/lib/multiplayer";
 import { venueForPlace } from "@/lib/venues";
 import { activitiesAt, finishCityActivity, quoteCityActivity, type CityActivityQuote } from "@/lib/city-activities";
 import { needsWalkMultiplier } from "@/lib/needs-effects";
-import { sidewalkTiles, streetLampSites, waterTiles } from "@/lib/world-3d-streets";
+import { beachTiles, sidewalkTiles, streetLampSites, waterTiles } from "@/lib/world-3d-streets";
 import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
 import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
@@ -433,6 +433,21 @@ export default function World3D() {
     });
     sea.instanceMatrix.needsUpdate = true;
     scene.add(sea);
+    const shoreTiles = beachTiles();
+    const shore = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.995, 0.025, 0.995),
+      new THREE.MeshStandardMaterial({ color: 0xe4c78b, roughness: 1 }),
+      shoreTiles.length,
+    );
+    const shoreTransform = new THREE.Object3D();
+    shoreTiles.forEach((tile, index) => {
+      shoreTransform.position.set(X(tile.x + 0.5), 0, Z(tile.y + 0.5));
+      shoreTransform.updateMatrix();
+      shore.setMatrixAt(index, shoreTransform.matrix);
+    });
+    shore.instanceMatrix.needsUpdate = true;
+    shore.receiveShadow = true;
+    scene.add(shore);
     const lampSites = streetLampSites(map);
     const lampMaterial = new THREE.MeshStandardMaterial({ color: 0xffd693, emissive: 0xffbd69, emissiveIntensity: initialLight.lampIntensity, roughness: 0.45 });
     const lampPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.065, 2.15, 6), new THREE.MeshStandardMaterial({ color: 0x53635f, roughness: 0.8 }), lampSites.length);
