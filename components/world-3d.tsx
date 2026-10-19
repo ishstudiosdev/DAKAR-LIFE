@@ -29,6 +29,7 @@ import { beachTiles, sidewalkTiles, streetLampSites, waterTiles } from "@/lib/wo
 import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
 import { fitBuildingToLot } from "@/lib/world-3d-building-fit";
 import { world3DBuildingStyle } from "@/lib/world-3d-building-style";
+import { outdoorMarker } from "@/lib/world-3d-outdoor";
 import { createWorld3DAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
@@ -63,8 +64,31 @@ function label(parent: THREE.Object3D, title: string, width: number, at: [number
   const face = new THREE.Mesh(new THREE.PlaneGeometry(width, 0.45), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
   face.position.set(...at); parent.add(face);
 }
+function addOutdoorLandmark(scene: THREE.Scene, place: Place) {
+  const marker = outdoorMarker(place);
+  if (!marker) return;
+  const g = new THREE.Group();
+  g.position.set(X(place.x + place.w / 2), 0, Z(place.y + place.d / 2));
+  scene.add(g);
+  const accent = C(place.color);
+  block(g, Math.min(place.w * 0.82, 2.3), 0.12, Math.min(place.d * 0.7, 1.1), 0, 0.06, 0, 0xd3b783, false);
+  for (const side of [-1, 1]) block(g, 0.07, 1.65, 0.07, side * Math.min(0.62, place.w * 0.3), 0.88, -0.15, 0x795f45);
+  block(g, Math.min(1.45, place.w * 0.75), 0.1, 0.12, 0, 1.69, -0.15, accent);
+  label(g, place.name, Math.min(1.55, place.w * 0.78), [0, 1.34, 0.01]);
+  if (marker === "surf") {
+    block(g, 0.22, 1.28, 0.1, -0.43, 0.7, 0.12, 0x3aa5a8);
+    block(g, 0.07, 1.03, 0.11, -0.43, 0.7, 0.18, 0xf3ddb0, false);
+  } else if (marker === "fishing") {
+    block(g, Math.min(1.7, place.w * 0.38), 0.27, 0.42, -0.37, 0.23, 0.19, 0x527f8d);
+    for (const x of [-0.1, 0.22]) block(g, 0.22, 0.25, 0.22, x, 0.26, 0.27, 0xb38451);
+  } else if (marker === "training") {
+    for (const x of [-0.42, 0.42]) block(g, 0.07, 0.93, 0.07, x, 0.49, 0.2, 0x8a6750);
+    block(g, 0.91, 0.07, 0.07, 0, 0.94, 0.2, 0xc57454);
+  } else block(g, 0.7, 0.35, 0.45, 0, 0.23, 0.2, accent);
+  fitBuildingToLot(g, place.w, place.d);
+}
 function addBuilding(scene: THREE.Scene, place: Place) {
-  if (place.outdoor) return;
+  if (place.outdoor) { addOutdoorLandmark(scene, place); return; }
   const g = new THREE.Group(); g.position.set(X(place.x + place.w / 2), 0, Z(place.y + place.d / 2)); scene.add(g);
   const h = Math.max(1.35, Math.min(7.8, (place.h ?? 72) / 25));
   const identity = world3DBuildingStyle(place);
