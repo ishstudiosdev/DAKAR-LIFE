@@ -546,6 +546,8 @@ export default function World3D() {
       if (clock.elapsedTime - lastSave > 3) { lastSave = clock.elapsedTime; savePosition(); }
     }; tick();
     return () => {
+      // Next.js client navigation does not emit pagehide; keep the last street tile.
+      savePosition();
       cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); window.removeEventListener("pagehide", savePosition);
       renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove);
       renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel);

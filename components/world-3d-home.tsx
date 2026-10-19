@@ -11,6 +11,7 @@ import { district, resolveNeighborhood, type Point } from "@/lib/isometric-world
 import { heartbeat } from "@/lib/multiplayer";
 import { home3DBlocked, home3DFurnitureApproach, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
 import { homeTheme, mansionTheme } from "@/lib/home-theme";
+import { homeFloorVisual } from "@/lib/world-3d-home-floor";
 import { luxuryItem } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { createWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
@@ -37,6 +38,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
   const [floor, setFloor] = useState(0);
   const rooms = useMemo(() => home3DPlan(game.player.home, mansion ? floors : 0), [game.player.home, mansion, floors]);
   const theme = useMemo(() => mansion ? mansionTheme(floor) : homeTheme(game.player.home), [mansion, floor, game.player.home]);
+  const visual = homeFloorVisual(!!mansion, floor);
   const targets = useMemo<HomeTarget[]>(() => [
     ...FIXED,
     ...layout.flatMap((item) => {
@@ -161,12 +163,25 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
         bx(scene, 0.16, 0.18, room.d, room.x - 5, 0.09, cz, theme.skirting);
       }
     }
-    bx(scene, 10, 2.5, 0.18, 0, 1.25, -5.05, theme.wall[0]);
-    bx(scene, 0.18, 2.5, 10, -5.05, 1.25, 0, theme.wall[1]);
-    bx(scene, 1.4, 1.2, 0.08, -2.4, 1.55, -4.92, 0x648893);
-    bx(scene, 1.4, 1.2, 0.08, 1.6, 1.55, -4.92, 0x648893);
-    bx(scene, 2.7, 0.42, 3.3, -3.5, 0.4, -3.1, 0x987459);
-    bx(scene, 2.5, 0.23, 3.0, -3.5, 0.73, -3.1, 0xead7b7);
+    bx(scene, 10, visual.wallHeight, 0.18, 0, visual.wallHeight / 2, -5.05, theme.wall[0]);
+    bx(scene, 0.18, visual.wallHeight, 10, -5.05, visual.wallHeight / 2, 0, theme.wall[1]);
+    if (visual.furniture !== "rooftop") {
+      bx(scene, 1.4, 1.2, 0.08, -2.4, 1.55, -4.92, 0x648893);
+      bx(scene, 1.4, 1.2, 0.08, 1.6, 1.55, -4.92, 0x648893);
+    }
+    if (visual.furniture === "bed") {
+      bx(scene, 2.7, 0.42, 3.3, -3.5, 0.4, -3.1, visual.upholstery);
+      bx(scene, 2.5, 0.23, 3.0, -3.5, 0.73, -3.1, 0xead7b7);
+    } else {
+      bx(scene, 2.7, 0.46, 2.8, -3.5, 0.43, -3.1, visual.upholstery);
+      bx(scene, 2.7, 0.58, 0.25, -3.5, 0.86, -4.32, visual.upholstery);
+      bx(scene, 0.25, 0.58, 2.65, -4.72, 0.86, -3.1, visual.upholstery);
+      if (visual.furniture === "rooftop") {
+        bx(scene, 0.65, 0.52, 0.65, -2.52, 0.28, -4.2, 0xb18457);
+        const greenery = new THREE.Mesh(new THREE.IcosahedronGeometry(0.38, 1), new THREE.MeshStandardMaterial({ color: 0x5b9565 }));
+        greenery.position.set(-2.52, 0.75, -4.2); scene.add(greenery);
+      }
+    }
     bx(scene, 0.9, 1.6, 0.8, 3.5, 0.8, -3.5, 0xd2cbb4);
     bx(scene, 0.96, 2.0, 0.96, -3.55, 1, 3.5, 0xa9c9c7);
     bx(scene, 2.1, 0.08, 1.2, 0.1, 0.02, -0.3, 0xb28d69);
@@ -225,7 +240,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       renderer.render(scene, camera);
     }; tick();
     return () => { cancelAnimationFrame(frame); candidateMesh.current = null; lampShade.current = null; lampGlow.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) m.dispose(); } }); renderer.dispose(); renderer.domElement.remove(); };
-  }, [layout, rooms, theme.floorColors, theme.grout, theme.skirting, theme.wall]);
+  }, [layout, rooms, theme.floorColors, theme.grout, theme.skirting, theme.wall, visual.wallHeight, visual.furniture, visual.upholstery]);
   useEffect(() => () => { if (actionTimer.current) clearInterval(actionTimer.current); }, []);
   return <div className="absolute inset-0 z-20 bg-[#c8bb9e] text-white">
     <div ref={root} className="h-full w-full cursor-grab active:cursor-grabbing">{error}</div>
@@ -233,8 +248,8 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     <div className="pointer-events-none absolute left-4 top-4 rounded-xl border border-white/15 bg-[#16201c]/85 px-4 py-3 shadow-xl backdrop-blur-md">
       <p className="text-[10px] uppercase tracking-[.2em] text-[#e7bd8d]">Your saved home in 3D</p>
       <h2 className="text-lg font-semibold">{mansion?.name ?? game.player.home}</h2>
-      <p className="text-xs text-white/65">{rooms.length} espaces · {theme.floor}{floors > 1 ? ` · Étage ${floor + 1}/${floors}` : ""}</p>
-      {floors > 1 && <div className="pointer-events-auto mt-2 flex gap-1">{Array.from({ length: floors }, (_, i) => <button key={i} onClick={() => setFloor(i)} className={`rounded px-2 py-1 text-xs ${floor === i ? "bg-[#e6b979] text-[#18231d]" : "bg-white/15"}`}>{i === 0 ? "RDC" : `Étage ${i + 1}`}</button>)}</div>}
+      <p className="text-xs text-white/65">{visual.name} · {rooms.length} espaces · {theme.floor}{floors > 1 ? ` · Étage ${floor + 1}/${floors}` : ""}</p>
+      {floors > 1 && <div className="pointer-events-auto mt-2 flex gap-1">{Array.from({ length: floors }, (_, i) => <button key={i} onClick={() => setFloor(i)} aria-pressed={floor === i} className={`rounded px-2 py-1 text-xs ${floor === i ? "bg-[#e6b979] text-[#18231d]" : "bg-white/15"}`}>{i === 0 ? "RDC" : `Étage ${i + 1}`}</button>)}</div>}
       <p className="text-xs text-white/65">Faim {game.player.hunger} · Énergie {game.player.energy} · Hygiène {game.player.hygiene}</p>
     </div>
     <button onClick={() => { onQuestEvent({ type: "went-outside" }); onLeave(); }} disabled={!!busy || editorOpen} className="absolute right-4 top-4 rounded-xl bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl disabled:opacity-50">Return to street ↗</button>
