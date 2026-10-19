@@ -27,6 +27,7 @@ import { needsWalkMultiplier } from "@/lib/needs-effects";
 import { actionPresentation, type ActionSound } from "@/lib/action-presentation";
 import { beachTiles, sidewalkTiles, streetLampSites, waterTiles } from "@/lib/world-3d-streets";
 import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
+import { fitBuildingToLot } from "@/lib/world-3d-building-fit";
 import { createWorld3DAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
@@ -124,6 +125,7 @@ function addBuilding(scene: THREE.Scene, place: Place) {
     block(g, w * 0.7, 0.32, 0.9, 0, 0.16, d / 2 + 0.42, 0xba9b73);
     block(g, w * 0.48, 0.22, 0.7, 0, 0.4, d / 2 + 0.55, 0xd6bd92);
   }
+  fitBuildingToLot(g, place.w, place.d);
 }
 function addTree(scene: THREE.Scene, x: number, z: number, palm: boolean) {
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, palm ? 2 : 1.45, 7), new THREE.MeshStandardMaterial({ color: 0x775d42 }));
