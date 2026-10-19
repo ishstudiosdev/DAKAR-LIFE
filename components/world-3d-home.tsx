@@ -9,7 +9,7 @@ import { HOME_OBJECTS } from "@/lib/home-objects";
 import { DECOR, footprint, placementError, savedLayout, type FurniturePlacement } from "@/lib/home-layout";
 import { district, resolveNeighborhood, type Point } from "@/lib/isometric-world";
 import { heartbeat } from "@/lib/multiplayer";
-import { home3DBlocked, home3DFurnitureApproach, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
+import { home3DBlocked, home3DBuiltIns, home3DFurnitureApproach, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
 import { homeTheme, mansionTheme } from "@/lib/home-theme";
 import { homeFloorVisual } from "@/lib/world-3d-home-floor";
 import { luxuryItem } from "@/lib/luxury";
@@ -161,6 +161,24 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       if (index > 0) {
         bx(scene, room.w, 0.18, 0.16, cx, 0.09, room.y - 5, theme.skirting);
         bx(scene, 0.16, 0.18, room.d, room.x - 5, 0.09, cz, theme.skirting);
+      }
+    }
+    for (const item of home3DBuiltIns(rooms)) {
+      const x = item.x + item.w / 2 - 5, z = item.y + item.d / 2 - 5;
+      if (item.kind === "table") {
+        bx(scene, item.w * 0.85, 0.12, item.d * 0.86, x, 0.66, z, 0x9e7148);
+        for (const dx of [-0.33, 0.33]) for (const dz of [-0.65, 0.65]) bx(scene, 0.08, 0.6, 0.08, x + dx, 0.3, z + dz, 0x765337);
+      } else if (item.kind === "bed") {
+        bx(scene, item.w * 0.88, 0.38, item.d * 0.9, x, 0.32, z, 0x987459);
+        bx(scene, item.w * 0.82, 0.2, item.d * 0.83, x, 0.61, z, 0xe8d8bb);
+        bx(scene, item.w * 0.85, 0.55, 0.15, x, 0.67, z - item.d * 0.43, 0x806348);
+      } else if (item.kind === "sofa") {
+        bx(scene, item.w * 0.86, 0.45, item.d * 0.82, x, 0.38, z, 0x547f78);
+        bx(scene, item.w * 0.86, 0.55, 0.15, x, 0.76, z - item.d * 0.38, 0x376962);
+      } else {
+        bx(scene, 0.52, 0.42, 0.52, x, 0.22, z, 0xa36e49);
+        const foliage = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshStandardMaterial({ color: 0x638c55 }));
+        foliage.position.set(x, 0.88, z); scene.add(foliage);
       }
     }
     bx(scene, 10, visual.wallHeight, 0.18, 0, visual.wallHeight / 2, -5.05, theme.wall[0]);

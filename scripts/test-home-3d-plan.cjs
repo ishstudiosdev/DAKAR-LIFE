@@ -11,12 +11,19 @@ function load(name) {
   return module.exports;
 }
 
-const { home3DPlan, home3DBlocked, home3DPath, home3DFurnitureApproach } = load("home-3d-plan");
+const { home3DPlan, home3DBuiltIns, home3DBlocked, home3DPath, home3DFurnitureApproach } = load("home-3d-plan");
 const tiers = ["Chambre de bonne", "Chambre en colocation", "Studio", "Appartement", "Villa"];
 const expectedRooms = [1, 2, 3, 4, 5];
 tiers.forEach((tier, index) => {
   const rooms = home3DPlan(tier);
   assert.equal(rooms.length, expectedRooms[index], `${tier} has the intended room count`);
+  const builtIns = home3DBuiltIns(rooms);
+  assert.equal(builtIns.length, index, `${tier} furnishes each unlocked wing`);
+  assert.equal(home3DBuiltIns(rooms), builtIns, "built-in footprints are cached for movement checks");
+  for (const item of builtIns) {
+    assert.ok(rooms.slice(1).some((room) => item.x >= room.x && item.y >= room.y && item.x + item.w <= room.x + room.w && item.y + item.d <= room.y + room.d), `${tier} built-in fits its wing`);
+    assert.equal(home3DBlocked(item.x, item.y, rooms), true, `${tier} built-in blocks walking through it`);
+  }
   assert.equal(home3DBlocked(2, 2, rooms), true, "fixed bed stays blocked");
   assert.equal(home3DBlocked(5, 8, rooms), false, "core stays walkable");
   assert.deepEqual(home3DPath({ x: 5, y: 8 }, { x: 6, y: 2 }, rooms).at(-1), { x: 6, y: 2 }, "fixed action remains reachable");

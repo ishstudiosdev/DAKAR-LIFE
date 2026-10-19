@@ -1,6 +1,8 @@
 import { blocked, type Point, type Footprint } from "./isometric-world";
 
 export type HomeRoom = { name: string; x: number; y: number; w: number; d: number };
+export type HomeBuiltIn = Footprint & { kind: "table" | "bed" | "sofa" | "planter" };
+const builtInsByPlan = new WeakMap<HomeRoom[], HomeBuiltIn[]>();
 
 /** The original 10×10 furnishing grid remains the anchor for saved layouts. */
 export function home3DPlan(home: string, mansionFloors = 0): HomeRoom[] {
@@ -12,8 +14,24 @@ export function home3DPlan(home: string, mansionFloors = 0): HomeRoom[] {
   return rooms;
 }
 
+/** Fixtures added with larger homes; keep the central doorways and room centres open. */
+export function home3DBuiltIns(rooms: HomeRoom[]): HomeBuiltIn[] {
+  const cached = builtInsByPlan.get(rooms);
+  if (cached) return cached;
+  const builtIns = rooms.flatMap((room): HomeBuiltIn[] => {
+    if (room.name === "Coin repas") return [{ kind: "table", x: 12, y: 4, w: 1, d: 2 }];
+    if (room.name === "Chambre") return [{ kind: "bed", x: 4, y: 10, w: 2, d: 2 }];
+    if (room.name === "Salon") return [{ kind: "sofa", x: 13, y: 11, w: 2, d: 1 }];
+    if (room.name === "Terrasse") return [{ kind: "planter", x: 3, y: 16, w: 1, d: 1 }];
+    return [];
+  });
+  builtInsByPlan.set(rooms, builtIns);
+  return builtIns;
+}
+
 export function home3DBlocked(x: number, y: number, rooms: HomeRoom[], furniture: Footprint[] = []): boolean {
   if (!rooms.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d)) return true;
+  if (home3DBuiltIns(rooms).some((item) => x >= item.x && x < item.x + item.w && y >= item.y && y < item.y + item.d)) return true;
   if (x < 10 && y < 10) return blocked(x, y, true, furniture);
   return false;
 }
