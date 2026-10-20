@@ -18,6 +18,8 @@ export const DECOR = [
     d: 2,
     color: "#b98554",
   },
+  { id: "iso-chair", name: "Chaise en bois", icon: "🪑", price: 3200, w: 1, d: 1, color: "#916643" },
+  { id: "iso-tv", name: "Téléviseur", icon: "📺", price: 18000, w: 2, d: 1, color: "#293744" },
   {
     id: "iso-plant",
     name: "Palmier en pot",

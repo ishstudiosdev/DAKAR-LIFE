@@ -30,7 +30,8 @@ import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
 import { fitBuildingToLot } from "@/lib/world-3d-building-fit";
 import { world3DBuildingStyle } from "@/lib/world-3d-building-style";
 import { outdoorMarker } from "@/lib/world-3d-outdoor";
-import { createWorld3DAvatar, createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
+import { createWorld3DAvatar, createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar, triggerWorld3DAvatarAnimation, world3DAvatarLocked, world3DAvatarRunning, world3DAvatarState } from "@/lib/world-3d-avatar";
+import { AVATAR_ANIMATION_LABELS, AVATAR_EMOTES } from "@/lib/world-3d-animation-catalog";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { advanceWorld3DResident } from "@/lib/world-3d-residents";
 import { world3DGroundDestination } from "@/lib/world-3d-navigation";
@@ -250,6 +251,8 @@ export default function World3D() {
   const [venueId, setVenueId] = useState<string | null>(null);
   const [homeOpen, setHomeOpen] = useState(() => questActive(game.player.firstDay) && game.player.firstDay.step === 0);
   const [phoneOpen, setPhoneOpen] = useState(false);
+  const [animationMenuOpen, setAnimationMenuOpen] = useState(false);
+  const characterRef = useRef<THREE.Group | null>(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [outdoorPlaceId, setOutdoorPlaceId] = useState<string | null>(null);
   const [outdoorNow, setOutdoorNow] = useState(Date.now);
@@ -268,7 +271,7 @@ export default function World3D() {
   const [needsOpen, setNeedsOpen] = useState(false);
   const touchRef = useRef<MovementInput>({ x: 0, y: 0 });
   const recoveryRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || !!outdoorPlaceId || luxuryOpen || !!challengeId || eventsOpen || travelOpen || needsOpen || !!selectedPeer || !!active || !!recoveryRef.current || transitRef.current?.phase === "riding";
+  const shopOpenRef = useRef(false); shopOpenRef.current = !!venueId || homeOpen || phoneOpen || animationMenuOpen || !!outdoorPlaceId || luxuryOpen || !!challengeId || eventsOpen || travelOpen || needsOpen || !!selectedPeer || !!active || !!recoveryRef.current || transitRef.current?.phase === "riding";
   const cityHiddenRef = useRef(false); cityHiddenRef.current = !!venueId || homeOpen;
   if (shopOpenRef.current) touchRef.current = { x: 0, y: 0 };
   const activityRef = useRef<{ quote: CityActivityQuote; timeout: ReturnType<typeof setTimeout> } | null>(null);
@@ -352,6 +355,7 @@ export default function World3D() {
     const last = greetingTimes.current.get(resident.name) ?? 0;
     if (Date.now() - last < 30000) { gameRef.current.notify(`${resident.name} t’a déjà salué. À bientôt !`); return; }
     greetingTimes.current.set(resident.name, Date.now());
+    if (characterRef.current) triggerWorld3DAvatarAnimation(characterRef.current, "wave");
     gameRef.current.update((player) => ({ social: Math.min(100, player.social + 8) }));
     emitRef.current({ type: "greeted", name: resident.name });
     gameRef.current.notify(`Nanga def, ${resident.name} ! · +8 social`);
@@ -554,7 +558,7 @@ export default function World3D() {
       }
       for (const [id, actor] of peerActors) if (!visible.has(id)) { scene.remove(actor); actor.traverse((part) => { if (part instanceof THREE.Mesh) { part.geometry.dispose(); const mats = Array.isArray(part.material) ? part.material : [part.material]; for (const material of mats) material.dispose(); } }); peerActors.delete(id); }
     };
-    const character = createWorld3DPlayerAvatar(gameRef.current.player, () => gameRef.current.notify("Le personnage 3D n’a pas pu charger.")); scene.add(character);
+    const character = createWorld3DPlayerAvatar(gameRef.current.player, () => gameRef.current.notify("Le personnage 3D n’a pas pu charger.")); scene.add(character); characterRef.current = character;
     let yaw = 0.6, pitch = 0.65, distance = 13, dragging = false, px = 0, py = 0, downX = 0, downY = 0, moved = false;
     const groundRay = new THREE.Raycaster();
     const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -567,7 +571,20 @@ export default function World3D() {
       lastSaved = point;
       gameRef.current.update({ world3DPosition: point, location: districtAt(point).name });
     };
-    const down = (e: KeyboardEvent) => { const k = e.key.toLowerCase(); if (shopOpenRef.current) return; if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); if (k === "e" && !e.repeat) interactRef.current(); };
+    const down = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest("input, select, textarea, [contenteditable='true']")) return;
+      const k = e.key.toLowerCase();
+      if (shopOpenRef.current) return;
+      if (!e.repeat && k === "v") { triggerWorld3DAvatarAnimation(character, "victory"); keys.clear(); routeRef.current = []; return; }
+      if (!e.repeat && /^[0-9]$/.test(k)) {
+        triggerWorld3DAvatarAnimation(character, AVATAR_EMOTES[k === "0" ? 9 : Number(k) - 1]);
+        keys.clear(); routeRef.current = []; return;
+      }
+      if (world3DAvatarLocked(character)) return;
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
+      keys.add(k);
+      if (k === "e" && !e.repeat) interactRef.current();
+    };
     const up = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
     const pdown = (e: PointerEvent) => { dragging = true; moved = false; px = downX = e.clientX; py = downY = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); };
     const pmove = (e: PointerEvent) => { if (!dragging) return; if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) moved = true; if (moved) { yaw -= (e.clientX - px) * 0.006; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - py) * 0.004, 0.3, 1.2); } px = e.clientX; py = e.clientY; };
@@ -615,8 +632,10 @@ export default function World3D() {
       syncWorld3DAvatar(character, gameRef.current.player);
       const pos = positionRef.current;
       const beforeX = pos.x, beforeY = pos.y;
-      const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
-      const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
+      const avatarLocked = world3DAvatarLocked(character);
+      if (avatarLocked) { keys.clear(); routeRef.current = []; }
+      const ix = avatarLocked ? 0 : THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
+      const iz = avatarLocked ? 0 : THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
       let mx = 0, mz = 0;
       if (shopOpenRef.current) keys.clear();
       if (!shopOpenRef.current && (ix || iz)) {
@@ -625,11 +644,11 @@ export default function World3D() {
         mz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz;
         const length = Math.hypot(mx, mz); mx /= length; mz /= length;
       } else if (!shopOpenRef.current && routeRef.current.length) {
-        const heading = advanceWorld3DRoute(pos, routeRef.current, dt, 4.8 * needsWalkMultiplier(gameRef.current.player));
+        const heading = advanceWorld3DRoute(pos, routeRef.current, dt, (world3DAvatarRunning(character) ? 7.2 : 4.8) * needsWalkMultiplier(gameRef.current.player));
         if (heading.x || heading.y) character.rotation.y = Math.atan2(heading.x, heading.y);
       }
       if (!shopOpenRef.current && (ix || iz)) {
-        const step = world3DWalkStep(dt, 4.8 * needsWalkMultiplier(gameRef.current.player));
+        const step = world3DWalkStep(dt, (world3DAvatarRunning(character) ? 7.2 : 4.8) * needsWalkMultiplier(gameRef.current.player));
         const nx = pos.x + mx * step, nz = pos.y + mz * step;
         if (pedestrianWalkable(map, Math.round(nx), Math.round(pos.y))) pos.x = nx;
         if (pedestrianWalkable(map, Math.round(pos.x), Math.round(nz))) pos.y = nz;
@@ -659,6 +678,7 @@ export default function World3D() {
       camera.lookAt(target); renderer.render(scene, camera);
       if (clock.elapsedTime - lastHud > 0.25) {
         lastHud = clock.elapsedTime;
+        renderer.domElement.dataset.avatarAnimation = world3DAvatarState(character);
         syncPeers();
         const nearby = places.find((p) => { const e = entrance(p); return Math.hypot(e.x - pos.x, e.y - pos.y) < 2.1; });
         if (nearby?.id !== nearRef.current) { nearRef.current = nearby?.id ?? null; setNearId(nearby?.id ?? null); }
@@ -679,6 +699,7 @@ export default function World3D() {
       // Next.js client navigation does not emit pagehide; keep the last street tile.
       savePosition();
       character.userData.disposed = true;
+      if (characterRef.current === character) characterRef.current = null;
       cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); window.removeEventListener("pagehide", savePosition);
       renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove);
       renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel);
@@ -716,6 +737,17 @@ export default function World3D() {
     <div ref={rootRef} className="h-full w-full cursor-grab active:cursor-grabbing">{error && <div className="grid h-full place-items-center text-black">{error}</div>}</div>
     <World3DControls input={touchRef} disabled={shopOpenRef.current} />
     <div className="absolute right-4 top-[264px] flex max-w-[calc(100vw-2rem)] flex-wrap justify-end gap-2 sm:right-6 sm:top-32"><button aria-label={soundOff ? "Activer le son" : "Couper le son"} aria-pressed={soundOff} onClick={() => setMuted(!soundOff)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">{soundOff ? "🔇" : "🔊"}</button><button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl">▣ Mango phone</button><button aria-expanded={voiceOpen} onClick={() => setVoiceOpen((open) => !open)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">🎙 Vocal</button><button onClick={() => setLuxuryOpen(true)} className="rounded-xl border border-[#dfc577]/40 bg-[#1b403a]/95 px-3 py-3 text-xs font-semibold text-[#efd184] shadow-xl">✦ La belle vie</button><CulturalEventsHud onOpenChange={setEventsOpen} /></div>
+    {!venueId && !homeOpen && <div className="absolute right-4 top-[326px] z-10 sm:right-6 sm:top-48">
+      <button aria-expanded={animationMenuOpen} onClick={() => setAnimationMenuOpen((open) => !open)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl">Emotes · 1–0</button>
+      {animationMenuOpen && <section aria-label="Character animations" className="mt-2 max-h-[55dvh] w-[min(92vw,360px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/95 p-3 text-white shadow-xl">
+        <p className="mb-2 text-xs font-semibold text-[#efc291]">Dance and celebration</p>
+        <div className="grid grid-cols-2 gap-2">
+          {AVATAR_EMOTES.map((id) =>
+            <button key={id} onClick={() => { if (characterRef.current) triggerWorld3DAvatarAnimation(characterRef.current, id); setAnimationMenuOpen(false); }} className="rounded-lg bg-white/10 px-2 py-2 text-left text-xs hover:bg-white/20">{AVATAR_ANIMATION_LABELS[id] ?? id}</button>)}
+        </div>
+        <p className="mt-3 text-[11px] text-white/60">1–0 emotes. Sleep, eating, drinking and other actions come from their world interactions.</p>
+      </section>}
+    </div>}
     {voiceOpen && !venueId && !homeOpen && <div className="absolute right-4 top-[330px] z-10 w-[min(92vw,340px)] rounded-xl border border-white/15 bg-[#16201c]/95 p-3 text-white shadow-xl sm:right-6 sm:top-48"><div className="mb-2 flex items-center justify-between text-xs font-semibold"><span>Vocal de proximité · {districtName || "Dakar"}</span><button onClick={() => setVoiceOpen(false)} aria-label="Fermer le vocal" className="rounded-lg bg-white/10 px-2 py-1">×</button></div><VoiceRoom key={districtName} location={districtName || districtAt(positionRef.current).name} peopleHere={game.onlinePlayers.filter((peer) => peer.id !== game.supabaseId && peer.space_name === "dakar-city-v1").length + 1} /></div>}
     <aside className="absolute left-4 top-32 max-h-[40vh] w-[min(88vw,320px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/85 p-3 text-xs shadow-xl backdrop-blur-md sm:left-6">
       <div className="mb-2 font-semibold text-[#efc291]">{districtName || "Dakar"} · {places.length} places · {clockLabel}</div>
@@ -749,7 +781,7 @@ export default function World3D() {
     {outdoorPlaceId && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={`Explorer ${places.find((place) => place.id === outdoorPlaceId)?.name ?? "Dakar"}`} className="relative max-h-[90dvh] w-[min(94vw,540px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#243b35] p-5 text-white shadow-2xl"><button aria-label="Fermer le lieu" onClick={() => setOutdoorPlaceId(null)} className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-1 text-xl">×</button><h2 className="pr-9 text-xl font-semibold">{places.find((place) => place.id === outdoorPlaceId)?.name}</h2><NpcBusinessPanel placeId={outdoorPlaceId} onChallenge={(id) => { setOutdoorPlaceId(null); setChallengeId(id); }} onLuxury={() => { setOutdoorPlaceId(null); setLuxuryOpen(true); }} /><CityActivityList placeId={outdoorPlaceId} player={game.player} now={outdoorNow} busy={!!active} onStart={(activity) => { setOutdoorPlaceId(null); startMission(activity.placeId); }} /></section></div>}
     {luxuryOpen && <LuxuryHub onClose={() => setLuxuryOpen(false)} onChallenge={(id) => { setLuxuryOpen(false); setChallengeId(id); }} />}
     {challengeId && <ChallengeGame challengeId={challengeId} onClose={() => setChallengeId(null)} />}
-    {selectedPeer && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={`Rencontre avec ${selectedPeer.username}`} className="relative max-h-[90dvh] w-[min(94vw,540px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#243b35] p-5 shadow-2xl"><button aria-label="Fermer la rencontre" onClick={() => setSelectedPeer(null)} className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-1 text-xl">×</button><PlayerSocialPanel peer={game.onlinePlayers.find((peer) => peer.id === selectedPeer.id) ?? selectedPeer} me={{ username: game.player.username, skinTone: game.player.skinTone }} myId={game.supabaseId} location={districtAt(positionRef.current).name} isDemo={game.isDemo} onGreet={() => { game.update((player) => ({ social: Math.min(100, player.social + 8) })); emit({ type: "greeted", name: selectedPeer.username }); game.notify(`Tu as salué ${selectedPeer.username}.`); }} /></section></div>}
+    {selectedPeer && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={`Rencontre avec ${selectedPeer.username}`} className="relative max-h-[90dvh] w-[min(94vw,540px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#243b35] p-5 shadow-2xl"><button aria-label="Fermer la rencontre" onClick={() => setSelectedPeer(null)} className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-1 text-xl">×</button><PlayerSocialPanel peer={game.onlinePlayers.find((peer) => peer.id === selectedPeer.id) ?? selectedPeer} me={{ username: game.player.username, skinTone: game.player.skinTone }} myId={game.supabaseId} location={districtAt(positionRef.current).name} isDemo={game.isDemo} onGreet={() => { if (characterRef.current) triggerWorld3DAvatarAnimation(characterRef.current, "wave"); game.update((player) => ({ social: Math.min(100, player.social + 8) })); emit({ type: "greeted", name: selectedPeer.username }); game.notify(`Tu as salué ${selectedPeer.username}.`); }} /></section></div>}
     {questOn && !day.introSeen && <QuestIntro name={game.player.username} onStart={() => game.update((player) => player.firstDay ? { firstDay: { ...player.firstDay, introSeen: true } } : {})} />}
     {questOn && <QuestSummary day={day} xpGained={game.player.xp - day.startXp} onContinue={() => game.update((player) => player.firstDay ? { firstDay: { ...player.firstDay, finished: true } } : {})} />}
   </>;

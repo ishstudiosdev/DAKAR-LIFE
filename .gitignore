@@ -10,3 +10,5 @@ tsconfig.tsbuildinfo
 docs/*.png
 .local-data/
 supabase/.temp/
+*.blend1
+*.blend2

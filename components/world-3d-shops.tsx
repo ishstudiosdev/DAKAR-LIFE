@@ -7,7 +7,7 @@ import { FurnitureShopPanel } from "@/components/isometric/furniture-shop-panel"
 import { CafeTerangaPanel } from "@/components/isometric/cafe-teranga-panel";
 import { SalonPanel } from "@/components/isometric/salon-panel";
 import { GaragePanel } from "@/components/isometric/garage-panel";
-import type { AvatarAppearance } from "@/components/avatar/avatar";
+import type { AvatarAppearance } from "@/lib/avatar-appearance";
 import { clothingQuote } from "@/lib/clothing-shop";
 import { furnitureQuote } from "@/lib/furniture-shop";
 import { cafeNeedsAfter, type CafeNeed } from "@/lib/cafe-teranga";

@@ -1,5 +1,5 @@
 export type ActionPose = 'cook'|'type'|'craft'|'repair'|'perform'|'dance'|'train'|'surf'|'fish'|'paint'|'photo'|'garden'|'read'|'skate'|'shop'|'style'|'relax'|'phone';
-export type ActionSound = 'eat'|'water'|'sleep'|'relax'|'phone'|'kitchen'|'keyboard'|'tools'|'music'|'steps'|'surf'|'fishing'|'brush'|'camera'|'garden'|'pages'|'till'|'scissors';
+export type ActionSound = 'eat'|'drink'|'water'|'sleep'|'relax'|'phone'|'kitchen'|'keyboard'|'tools'|'music'|'steps'|'surf'|'fishing'|'brush'|'camera'|'garden'|'pages'|'till'|'scissors';
 export type ActionPresentation = {pose:ActionPose|'eat'|'dine'|'wash'|'sleep'|'sit';sound:ActionSound};
 const profile=(pose:ActionPresentation['pose'],sound:ActionSound):ActionPresentation=>({pose,sound});
 export const CITY_PRESENTATIONS:Record<string,ActionPresentation>={
@@ -21,6 +21,7 @@ export function actionPresentation(effect:string,placeId?:string,furniture?:stri
   if(effect==='city')return CITY_PRESENTATIONS[placeId??'']??profile('type','keyboard');
   if(effect==='work')return CITY_PRESENTATIONS[placeId??'']??profile('type','keyboard');
   if(effect==='eat')return profile(furniture?.startsWith('cafe-table')?'dine':'eat','eat');
+  if(effect==='drink')return profile('eat','drink');
   if(effect==='wash')return profile('wash','water');
   if(effect==='sleep')return profile('sleep','sleep');
   if(effect==='style')return profile('style','scissors');
