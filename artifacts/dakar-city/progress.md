@@ -1,5 +1,7 @@
 # Full Dakar Life rebuild checkpoint
 
+Latest status: city implementation is committed in `6d9c32e`; the newer remote character/home commit `56c0771` has been integrated with its original FBX/customization retained. Main `/game` now uses the city, and `/game/legacy` preserves the previous renderer. See [release-notes.md](release-notes.md) for current validation and limitations; the checkpoints below are historical.
+
 ## Current optimization pass — October 20/21
 
 User steering: remove personal sedan/taxi until replacement references arrive (car rapide retained); browser performance is required; rough/sharp edges must be smoothed; Desktop textures may be used. Source assets remain intact. City art exports CITY_PERSONAL_CARS_ENABLED=false.

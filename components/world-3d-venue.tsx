@@ -10,7 +10,8 @@ import { luxuryBonuses } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { actionPresentation, type ActionSound } from "@/lib/action-presentation";
 import { coin, footstep, startActionSound } from "@/lib/sound";
-import { createWorld3DAvatar, createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
+import { createWorld3DAvatar, createWorld3DCharacterAvatar, createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar, triggerWorld3DAvatarAnimation, world3DAvatarLocked, world3DAvatarRunning } from "@/lib/world-3d-avatar";
+import { AVATAR_EMOTES } from "@/lib/world-3d-animation-catalog";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { businessInterior, type BusinessId } from "@/lib/business-interiors";
 import { addDakarInterior } from "@/lib/world-3d-interior-art";
@@ -180,8 +181,16 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     const sellerStop = config.stops[config.sellerTarget];
     const hostX = sellerStop.x - room.width / 2;
     const hostZ = sellerStop.y - room.depth / 2 - 0.7;
-    cube(scene, 0.5, 0.85, 0.3, hostX, 1, hostZ, room.accent);
-    const hostHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a5b40 })); hostHead.position.set(hostX, 1.62, hostZ); scene.add(hostHead);
+    let fatou: THREE.Group | null = null;
+    if (placeId === "sandaga-market") {
+      fatou = createWorld3DCharacterAvatar({ gender: "Femme", skinTone: "#70402b", hairStyle: "short", hairColor: "#211811", outfit: "boubou", outfitColor: "#c45533" }, "fatou");
+      fatou.position.set(hostX, 0, hostZ);
+      fatou.rotation.y = Math.PI;
+      scene.add(fatou);
+    } else {
+      cube(scene, 0.5, 0.85, 0.3, hostX, 1, hostZ, room.accent);
+      const hostHead = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a5b40 })); hostHead.position.set(hostX, 1.62, hostZ); scene.add(hostHead);
+    }
     const activityStop = config.stops.activity;
     if (activityStop && Math.hypot(activityStop.x - sellerStop.x, activityStop.y - sellerStop.y) > 1) {
       cube(scene, 0.62, 0.025, 0.62, activityStop.x - room.width / 2, 0.015, activityStop.y - room.depth / 2, room.accent);
@@ -203,7 +212,15 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     };
     let yaw = 0.7, distance = Math.max(15, room.width * 1.3), dragging = false, px = 0;
     const keys = new Set<string>();
-    const down = (e: KeyboardEvent) => { if (shopOpenRef.current) return; const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); };
+    const down = (e: KeyboardEvent) => {
+      if (shopOpenRef.current) return;
+      const k = e.key.toLowerCase();
+      if (!e.repeat && k === "v") { triggerWorld3DAvatarAnimation(avatar, "victory"); keys.clear(); routeRef.current = []; return; }
+      if (!e.repeat && /^[0-9]$/.test(k)) { triggerWorld3DAvatarAnimation(avatar, AVATAR_EMOTES[k === "0" ? 9 : Number(k) - 1]); keys.clear(); routeRef.current = []; return; }
+      if (world3DAvatarLocked(avatar)) return;
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
+      keys.add(k);
+    };
     const up = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
     const pdown = (e: PointerEvent) => { dragging = true; px = e.clientX; renderer.domElement.setPointerCapture(e.pointerId); };
     const pmove = (e: PointerEvent) => { if (dragging) { yaw -= (e.clientX - px) * 0.006; px = e.clientX; } };
@@ -219,15 +236,18 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
       frame = requestAnimationFrame(tick); const dt = world3DFrameSeconds(clock.getDelta()); const p = positionRef.current;
       const beforeX = p.x, beforeY = p.y;
       syncWorld3DAvatar(avatar, gameRef.current.player);
-      const ix = THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
-      const iz = THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
+      const avatarLocked = world3DAvatarLocked(avatar);
+      if (avatarLocked) { keys.clear(); routeRef.current = []; }
+      const ix = avatarLocked ? 0 : THREE.MathUtils.clamp(Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft")) + touchRef.current.x, -1, 1);
+      const iz = avatarLocked ? 0 : THREE.MathUtils.clamp(Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup")) + touchRef.current.y, -1, 1);
       let vx = 0, vz = 0;
       if (shopOpenRef.current) keys.clear();
       if (!shopOpenRef.current && (ix || iz)) { routeRef.current = []; vx = Math.cos(yaw) * ix + Math.sin(yaw) * iz; vz = -Math.sin(yaw) * ix + Math.cos(yaw) * iz; const len = Math.hypot(vx, vz); vx /= len; vz /= len; }
-      else if (!shopOpenRef.current && routeRef.current.length) { const heading = advanceWorld3DRoute(p, routeRef.current, dt, 3.6 * needsWalkMultiplier(gameRef.current.player)); if (heading.x || heading.y) avatar.rotation.y = Math.atan2(heading.x, heading.y); }
-      if (!shopOpenRef.current && (ix || iz)) { const step = world3DWalkStep(dt, 3.6 * needsWalkMultiplier(gameRef.current.player)); if (!obstacle(Math.round(p.x + vx * step), Math.round(p.y))) p.x += vx * step; if (!obstacle(Math.round(p.x), Math.round(p.y + vz * step))) p.y += vz * step; avatar.rotation.y = Math.atan2(vx, vz); }
+      else if (!shopOpenRef.current && routeRef.current.length) { const heading = advanceWorld3DRoute(p, routeRef.current, dt, (world3DAvatarRunning(avatar) ? 5.4 : 3.6) * needsWalkMultiplier(gameRef.current.player)); if (heading.x || heading.y) avatar.rotation.y = Math.atan2(heading.x, heading.y); }
+      if (!shopOpenRef.current && (ix || iz)) { const step = world3DWalkStep(dt, (world3DAvatarRunning(avatar) ? 5.4 : 3.6) * needsWalkMultiplier(gameRef.current.player)); if (!obstacle(Math.round(p.x + vx * step), Math.round(p.y))) p.x += vx * step; if (!obstacle(Math.round(p.x), Math.round(p.y + vz * step))) p.y += vz * step; avatar.rotation.y = Math.atan2(vx, vz); }
       const walked = Math.hypot(p.x - beforeX, p.y - beforeY);
       poseWorld3DAvatar(avatar, walked > 0.003, actionSoundRef.current, clock.elapsedTime);
+      if (fatou) poseWorld3DAvatar(fatou, false, null, clock.elapsedTime);
       stepDistance += walked;
       if (stepDistance >= 1.1) { footstep(); stepDistance %= 1.1; }
       avatar.position.set(p.x - room.width / 2, 0, p.y - room.depth / 2);
@@ -235,7 +255,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
       renderer.render(scene, camera);
       if (clock.elapsedTime - hudAt > 0.3) { hudAt = clock.elapsedTime; syncPeers(); const target = config.stops.activity ?? config.stops[config.sellerTarget]; setNearHost(!!target && Math.hypot(target.x - p.x, target.y - p.y) < 2.1); setNearSeller(Math.hypot(sellerStop.x - p.x, sellerStop.y - p.y) < 2.1); const nearPeer = peersRef.current.find((peer) => Math.hypot(peer.position_x - p.x, peer.position_z - p.y) < 2.3); setNearPeerId((prior) => prior === (nearPeer?.id ?? null) ? prior : nearPeer?.id ?? null); }
     }; tick();
-    return () => { avatar.userData.disposed = true; furnishing.dispose(); cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) { for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose(); m.dispose(); } } }); materialLibrary.dispose(); renderer.dispose(); renderer.domElement.remove(); };
+    return () => { avatar.userData.disposed = true; if (fatou) fatou.userData.disposed = true; furnishing.dispose(); cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) { for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose(); m.dispose(); } } }); materialLibrary.dispose(); renderer.dispose(); renderer.domElement.remove(); };
   }, [config, room]);
   useEffect(() => () => { if (actionRef.current) clearInterval(actionRef.current.timer); }, []);
   if (!config) return null;

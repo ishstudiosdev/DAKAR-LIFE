@@ -1,5 +1,7 @@
 # Neighborhood blockout progress
 
+This document records the earlier neighborhood study. Current full-city implementation and release status are in [dakar-city/release-notes.md](dakar-city/release-notes.md).
+
 ## Current revision - 2026-10-20
 
 The opt-in /game/neighborhood implements the revised fictional eight-block neighborhood: 44 plots, 15 homes, genuine shared-wall residential rows with street-facing doors and corner shops, continuous market/balcony shopfronts, and pedestrian music/community plazas with four garden beds and a statue each. Five existing destinations remain home, cafe, market, clothing and music studio.

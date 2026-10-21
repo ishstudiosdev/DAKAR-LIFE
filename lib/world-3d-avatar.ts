@@ -1,8 +1,12 @@
 import * as THREE from "three";
+import { preparePlayerCustomization, applyPlayerCustomization } from "./player-customization";
 import { boubouDesign } from "./boubou-catalog";
 import type { ActionSound } from "./action-presentation";
+import { World3DAvatarAnimator } from "./world-3d-avatar-animator";
+import type { AvatarAnimationId } from "./world-3d-animation-catalog";
 
 export type World3DAppearance = {
+  gender?: string;
   skinTone: string;
   outfitColor: string;
   outfit?: string;
@@ -14,18 +18,28 @@ export type World3DAppearance = {
 };
 
 type RigBone = { bone: THREE.Bone; rest: THREE.Quaternion };
-type PlayerRig = { model: THREE.Group; bones: Map<string, RigBone> };
-const PLAYER_MODEL_URL = "/avatars/dakar-player-browser.glb";
+type PlayerRig = {
+  model: THREE.Group;
+  bones: Map<string, RigBone>;
+  animator: World3DAvatarAnimator;
+};
+const PLAYER_MODEL_URL = "/avatars/Ch03_nonPBR.fbx";
 const playerAxis = new THREE.Vector3(1, 0, 0);
 const playerSwing = new THREE.Quaternion();
 let playerTemplatePromise: Promise<{ model: THREE.Group; clone: (source: THREE.Object3D) => THREE.Object3D }> | null = null;
 
+/** Game movement owns world position; the clip only poses the skeleton in place. */
+export function inPlaceWalkClip(clip: THREE.AnimationClip): THREE.AnimationClip {
+  return new THREE.AnimationClip("female-walk-in-place", clip.duration,
+    clip.tracks.filter((track) => track.name !== "mixamorigHips.position"));
+}
+
 function playerTemplate() {
   if (!playerTemplatePromise) playerTemplatePromise = Promise.all([
-    import("three/addons/loaders/GLTFLoader.js"),
+    import("three/addons/loaders/FBXLoader.js"),
     import("three/addons/utils/SkeletonUtils.js"),
-  ]).then(async ([{ GLTFLoader }, { clone }]) => {
-    const source = (await new GLTFLoader().loadAsync(PLAYER_MODEL_URL)).scene;
+  ]).then(async ([{ FBXLoader }, { clone }]) => {
+    const source = await new FBXLoader().loadAsync(PLAYER_MODEL_URL);
     source.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(source);
     const height = bounds.max.y - bounds.min.y;
@@ -65,14 +79,17 @@ function independentPlayerCopy(source: THREE.Object3D): THREE.Group {
   return model;
 }
 
-/** Browser derivative preserves the supplied character's skeleton and original source. */
-export function createWorld3DPlayerAvatar(appearance: World3DAppearance, onError?: () => void): THREE.Group {
+/** Reuse the player skeleton for a named character while keeping their styling independent. */
+export function createWorld3DCharacterAvatar(appearance: World3DAppearance, character: "player" | "fatou" = "player", onError?: () => void): THREE.Group {
   const group = createWorld3DAvatar(appearance);
-  const ready=playerTemplate().then(({ model, clone }) => {
+  const ready=playerTemplate().then(async ({ model, clone }) => {
     if (group.userData.disposed) return;
-    const character = independentPlayerCopy(clone(model));
+    const figure = independentPlayerCopy(clone(model));
+    await preparePlayerCustomization(figure);
+    if (group.userData.disposed) return;
+    applyPlayerCustomization(figure, appearance.hairStyle, appearance.accessory, appearance.skinTone, appearance.outfit);
     const bones = new Map<string, RigBone>();
-    character.traverse((part) => {
+    figure.traverse((part) => {
       if (part instanceof THREE.Bone) bones.set(part.name, { bone: part, rest: part.quaternion.clone() });
     });
     group.traverse((part) => {
@@ -82,12 +99,40 @@ export function createWorld3DPlayerAvatar(appearance: World3DAppearance, onError
       for (const material of materials) material.dispose();
     });
     group.clear();
-    group.add(character);
-    group.userData.playerRig = { model: character, bones } satisfies PlayerRig;
+    group.add(figure);
+    if (character === "fatou") addFatouMarketLook(group);
+    const rig: PlayerRig = { model: figure, bones, animator: new World3DAvatarAnimator(figure, appearance.gender) };
+    group.userData.playerRig = rig;
+    const pending = group.userData.pendingAnimation as AvatarAnimationId | undefined;
+    if (pending) { rig.animator.trigger(pending); delete group.userData.pendingAnimation; }
+    const pendingPosture = group.userData.pendingPosture as "sit" | "sleep" | undefined;
+    if (pendingPosture) { rig.animator.hold(pendingPosture); delete group.userData.pendingPosture; }
   });
   group.userData.ready=ready;
-  void ready.catch((error) => { console.error("Dakar Life player model failed to load", error); onError?.(); });
+  void ready.catch((error) => { console.error("Dakar Life player FBX failed to load", error); onError?.(); });
   return group;
+}
+
+export function createWorld3DPlayerAvatar(appearance: World3DAppearance, onError?: () => void): THREE.Group {
+  return createWorld3DCharacterAvatar(appearance, "player", onError);
+}
+
+/** Fatou's removable market-vendor silhouette; the common FBX mesh and animation rig remain untouched. */
+function addFatouMarketLook(group: THREE.Group): void {
+  const cloth = new THREE.MeshStandardMaterial({ color: 0xc45533, roughness: 0.95, side: THREE.DoubleSide });
+  const trim = new THREE.MeshStandardMaterial({ color: 0xf1c46f, roughness: 0.85 });
+  const wrap = new THREE.Mesh(new THREE.SphereGeometry(0.23, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.54), cloth);
+  wrap.position.set(0, 1.67, 0); wrap.scale.set(1.13, 0.62, 1.08); group.add(wrap);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), cloth);
+  knot.position.set(0.16, 1.83, -0.11); knot.scale.set(1.2, 0.7, 0.8); group.add(knot);
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(0.57, 0.76), cloth);
+  apron.position.set(0, 0.91, 0.19); group.add(apron);
+  for (const x of [-0.24, 0.24]) {
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.42, 0.025), trim);
+    strap.position.set(x, 1.39, 0.18); strap.rotation.z = x < 0 ? -0.13 : 0.13; group.add(strap);
+  }
+  const hem = new THREE.Mesh(new THREE.BoxGeometry(0.57, 0.035, 0.02), trim);
+  hem.position.set(0, 0.54, 0.2); group.add(hem);
 }
 
 const tint = (value: string | undefined, fallback: number) => {
@@ -170,7 +215,14 @@ function drawAppearance(group: THREE.Group, appearance: World3DAppearance) {
 }
 
 export function syncWorld3DAvatar(group: THREE.Group, appearance: World3DAppearance): void {
-  if (group.userData.playerRig) return;
+  if (group.userData.playerRig) {
+    const key = `${appearance.gender}|${appearance.skinTone}|${appearance.hairStyle}|${appearance.accessory}|${appearance.outfit}`;
+    if (group.userData.rigAppearanceKey !== key) {
+      applyPlayerCustomization(group.userData.playerRig.model, appearance.hairStyle, appearance.accessory, appearance.skinTone, appearance.outfit);
+      group.userData.rigAppearanceKey = key;
+    }
+    return;
+  }
   const key = [appearance.skinTone, appearance.outfitColor, appearance.outfit, appearance.hairStyle,
     appearance.hairColor, appearance.facialHair, appearance.accessory, appearance.bodyBuild].join("|");
   if (group.userData.appearanceKey === key) return;
@@ -191,10 +243,41 @@ export function createWorld3DAvatar(appearance: World3DAppearance): THREE.Group 
   return group;
 }
 
+export function triggerWorld3DAvatarAnimation(group: THREE.Group, id: AvatarAnimationId): boolean {
+  const rig = group.userData.playerRig as PlayerRig | undefined;
+  if (!rig) { group.userData.pendingAnimation = id; return true; }
+  return rig.animator.trigger(id);
+}
+
+export function holdWorld3DAvatarPosture(group: THREE.Group, posture: "sit" | "sleep"): void {
+  const rig = group.userData.playerRig as PlayerRig | undefined;
+  if (rig) rig.animator.hold(posture);
+  else group.userData.pendingPosture = posture;
+}
+
+export function standWorld3DAvatarUp(group: THREE.Group): void {
+  const rig = group.userData.playerRig as PlayerRig | undefined;
+  delete group.userData.pendingPosture;
+  rig?.animator.standUp();
+}
+
+export function world3DAvatarLocked(group: THREE.Group): boolean {
+  return !!group.userData.pendingPosture || !!(group.userData.playerRig as PlayerRig | undefined)?.animator.locked;
+}
+
+export function world3DAvatarRunning(group: THREE.Group): boolean {
+  return !!(group.userData.playerRig as PlayerRig | undefined)?.animator.running;
+}
+
+export function world3DAvatarState(group: THREE.Group): string {
+  return (group.userData.playerRig as PlayerRig | undefined)?.animator.state ?? "loading-model";
+}
+
 /** Animate existing pivots only; appearance changes can rebuild the meshes safely. */
 export function poseWorld3DAvatar(group: THREE.Group, moving: boolean, action: ActionSound | null, time: number): void {
   const rig = group.userData.playerRig as PlayerRig | undefined;
   if (rig) {
+    if (rig.animator.update(moving, action, time)) { rig.model.position.y = 0; return; }
     const stride = moving ? Math.sin(time * 10) * 0.34 : 0;
     const rotate = (name: string, angle: number) => {
       const joint = rig.bones.get(`mixamorig${name}`);

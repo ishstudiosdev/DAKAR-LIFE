@@ -1,7 +1,7 @@
 "use client";
 import { Shell } from "@/components/shell";
 import { useGame, money, levelFor } from "@/components/game-provider";
-import { Avatar, type AvatarAppearance } from "@/components/avatar/avatar";
+import { ModelPreview } from "@/components/model-preview";
 import { getJobSalary } from "@/lib/job-salary";
 import { neighborhood, resolveNeighborhood } from "@/lib/isometric-world";
 import {
@@ -23,15 +23,6 @@ export default function Profile() {
   const homeHood = neighborhood(
     resolveNeighborhood(player.neighborhood, player.location),
   ).name;
-  const appearance = {
-    skinTone: player.skinTone,
-    outfitColor: player.outfitColor,
-    outfit: player.outfit,
-    hairStyle: player.hairStyle,
-    hairColor: player.hairColor,
-    eyeShape: player.eyeShape,
-    accessory: player.accessory,
-  } as AvatarAppearance;
   const facts = [
     [MapPin, player.location, "Quartier actuel"],
     [Briefcase, player.job, `Métier · ${money(getJobSalary(player.job))} / shift`],
@@ -45,7 +36,7 @@ export default function Profile() {
         <div className="px-5 pb-6">
           <div className="-mt-10 flex items-end gap-4">
             <div className="relative grid h-20 w-20 place-items-center rounded-2xl border-4 border-[#2a1810] bg-[#3f4538]">
-              <Avatar appearance={appearance} size={56} />
+              <ModelPreview compact skinTone={player.skinTone} hairStyle={player.hairStyle} accessory={player.accessory} gender={player.gender} outfit={player.outfit} />
               {player.isPresident && (
                 <span className="absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-full border-2 border-[#2a1810] bg-[#e8a045] text-black shadow-lg">
                   <Crown size={16} weight="fill" />

@@ -1,4 +1,6 @@
 {
+  "runtimeEnabled": false,
+  "compatibilityNote": "Retained as an experimental derivative. Runtime uses the original FBX because branch customization masks and animation clips require original local coordinates, Phong materials and hip basis.",
   "source": "public/avatars/Ch03_nonPBR.fbx",
   "output": "public/avatars/dakar-player-browser.glb",
   "generator": "Khronos glTF Blender I/O v5.2.40",

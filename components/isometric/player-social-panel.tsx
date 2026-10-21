@@ -2,7 +2,7 @@
 
 import { ChatCircleDots, Check, Microphone, PaperPlaneTilt, UserPlus, Waveform } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import { Avatar, type AvatarAppearance } from "../avatar/avatar";
+import { ModelPreview } from "../model-preview";
 import { VoiceRoom } from "../voice-room";
 import { luxuryItem } from '@/lib/luxury';
 import {
@@ -77,21 +77,13 @@ export function PlayerSocialPanel({ peer, me, myId, location, isDemo, onGreet }:
     setText("");
   };
 
-  const appearance: AvatarAppearance = {
-    skinTone: peer.skin_tone,
-    hairStyle: peer.hair_style as AvatarAppearance["hairStyle"],
-    hairColor: peer.hair_color,
-    eyeShape: peer.eye_shape as AvatarAppearance["eyeShape"],
-    outfit: peer.outfit as AvatarAppearance["outfit"],
-    outfitColor: peer.outfit_color,
-  };
   const relationLabel = relationship === "friends" ? "Vous êtes amis" : relationship === "outgoing" ? "Demande envoyée" : relationship === "incoming" ? "Accepter sa demande" : "Ajouter comme ami";
   const button = "min-h-11 rounded-xl border border-white/12 px-3 py-3 text-sm font-semibold transition active:scale-[.98] disabled:opacity-45";
 
   return <div className="max-h-[56dvh] overflow-y-auto overscroll-contain pr-1">
     <p className="pr-10 text-xs font-semibold tracking-[.18em] text-[#d7bd78]">RENCONTRE DANS LE QUARTIER</p>
     <div className="mt-3 grid grid-cols-[88px_1fr] items-center gap-4">
-      <div className="flex h-28 items-end justify-center overflow-hidden rounded-2xl border border-white/12 bg-[#d7c4a2]"><Avatar appearance={appearance} size={60} animation="talk" /></div>
+      <div className="h-28 overflow-hidden rounded-2xl border border-white/12 bg-[#d7c4a2]"><ModelPreview compact skinTone={peer.skin_tone} hairStyle={peer.hair_style} outfit={peer.outfit} /></div>
       <div><h2 className="text-2xl font-bold tracking-tight">{peer.username}</h2><p className="mt-1 text-sm text-white/60">{peer.job_name || "Dakarois"}</p><span className="mt-3 inline-flex items-center gap-2 text-xs text-[#79bc91]"><span className="h-2 w-2 animate-pulse rounded-full bg-[#79bc91]" />À quelques pas</span></div>
     </div>
 

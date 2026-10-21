@@ -9,11 +9,12 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {CITY_LAYOUT,cityEntrance,cityWalkable,cityPath,type Point,type CityBuilding} from '@/lib/dakar-city-layout';
+import {CITY_LAYOUT,CITY_WALK_RADIUS,cityEntrance,cityWalkable,cityPath,type Point,type CityBuilding} from '@/lib/dakar-city-layout';
 import {createDakarCityArt,CITY_PERSONAL_CARS_ENABLED,type CityCar} from '@/lib/dakar-city-art';
 import {createDakarMaterials} from '@/lib/dakar-materials';
 import {initialDriveState,stepDriving,findSafeVehicleExit,type DriveState} from '@/lib/dakar-driving';
-import {createWorld3DPlayerAvatar,poseWorld3DAvatar} from '@/lib/world-3d-avatar';
+import {createWorld3DPlayerAvatar,poseWorld3DAvatar,syncWorld3DAvatar,triggerWorld3DAvatarAnimation,world3DAvatarLocked,world3DAvatarRunning,world3DAvatarState} from '@/lib/world-3d-avatar';
+import {AVATAR_EMOTES,AVATAR_ANIMATION_LABELS,type AvatarAnimationId} from '@/lib/world-3d-animation-catalog';
 import {disposeStudy} from '@/lib/city-study-kit';
 import {activitiesAt,quoteCityActivity,finishCityActivity} from '@/lib/city-activities';
 import {venueForPlace} from '@/lib/venues';
@@ -28,7 +29,7 @@ const Home=dynamic(()=>import('./world-3d-home').then(m=>m.World3DHome),{ssr:fal
 const Venue=dynamic(()=>import('./world-3d-venue').then(m=>m.World3DVenue),{ssr:false});
 type View='street'|'overview'|'market'|'coast'|'monument'|'homes'|'vehicles';
 type Quality='performance'|'balanced'|'high';
-type Runtime={view:(v:View,instant?:boolean)=>void;go:(id:string)=>void;interact:()=>void;vehicle:()=>void;camera:()=>void;quality:(q:Quality)=>void;diagnostics:()=>Record<string,unknown>};
+type Runtime={view:(v:View,instant?:boolean)=>void;go:(id:string)=>void;interact:()=>void;vehicle:()=>void;camera:()=>void;animate:(id:AvatarAnimationId)=>void;quality:(q:Quality)=>void;diagnostics:()=>Record<string,unknown>};
 const VIEWS:Record<Exclude<View,'street'>,{target:[number,number,number];camera:[number,number,number]}>= {
   overview:{target:[0,0,0],camera:[113,134,160]},market:{target:[-60,2,8],camera:[-87,15,35]},
   coast:{target:[-88,1,-35],camera:[-118,14,-9]},monument:{target:[0,3,21],camera:[16,9,39]},
@@ -59,6 +60,7 @@ export default function DakarCity(){
   const mount=useRef<HTMLDivElement>(null),runtime=useRef<Runtime|null>(null),touch=useRef<MovementInput>({x:0,y:0});
   const [ready,setReady]=useState(false),[error,setError]=useState(''),[view,setView]=useState<View>('street'),[mapOpen,setMapOpen]=useState(false),[phone,setPhone]=useState(false),[placesOpen,setPlacesOpen]=useState(false);
   const [quality,setQuality]=useState<Quality>('balanced');
+  const [emotesOpen,setEmotesOpen]=useState(false);
   const [inside,setInside]=useState<string|null>(null),insideRef=useRef(inside);insideRef.current=inside;
   const [near,setNear]=useState<string|null>(null),[driving,setDriving]=useState(false),[speed,setSpeed]=useState(0),[position,setPosition]=useState<Point>(CITY_LAYOUT.spawn);
   const [selected,setSelected]=useState('sandaga-market'),[status,setStatus]=useState('WASD to walk · Drag to turn · E to enter · M for the map'),[mission,setMission]=useState('');
@@ -134,11 +136,14 @@ export default function DakarCity(){
     };
     const applyQuality=(q:Quality)=>{qualityMode=q;frames=0;frameTime=0;resolutionAt=performance.now();setQuality(q);renderer.setPixelRatio(Math.min(devicePixelRatio,q==='performance'?.75:q==='high'?1.5:1));renderer.setSize(host.clientWidth,host.clientHeight);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(host.clientWidth,host.clientHeight);sun.shadow.mapSize.set(q==='high'?2048:1024,q==='high'?2048:1024);sun.shadow.map?.dispose();sun.shadow.map=null;shadowAt=0;try{localStorage.setItem('dakarlife-graphics-quality',q);}catch{}};
     const diagnostics=()=>({ready:loaded,view:activeView,quality:qualityMode,driving:!!drive,speed:drive?.speed??0,position:{...(drive??pos)},near:nearId,route:route.length,buildings:CITY_LAYOUT.buildings.length,businesses:40,foliage:city.foliageCount,cars:city.cars.length,npcs:npcActors.length,render:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures},frameMs:frames?frameTime/frames:0,cpuFrameMs:cpuFrame,renderSubmitMs:renderSubmit,materials:materials.materialCount,textureFailures:materials.failures,dpr:renderer.getPixelRatio(),ao:qualityMode==='high'&&!!ao,antialias:qualityMode==='high'?'4x MSAA render target':'native browser MSAA'});
-    runtime.current={view:setCamera,go,interact,vehicle,quality:applyQuality,camera:()=>setCamera(activeView==='overview'?'street':'overview'),diagnostics};
+    const emote=(id:AvatarAnimationId)=>{if(paused.current||drive)return;keys.clear();route=[];v.set(0,0);touch.current={x:0,y:0};triggerWorld3DAvatarAnimation(actor,id);setEmotesOpen(false);};
+    runtime.current={view:setCamera,go,interact,vehicle,animate:emote,quality:applyQuality,camera:()=>setCamera(activeView==='overview'?'street':'overview'),diagnostics};
     try{const savedQuality=localStorage.getItem('dakarlife-graphics-quality');if(savedQuality==='performance'||savedQuality==='balanced'||savedQuality==='high')applyQuality(savedQuality);}catch{}
     const release=()=>{keys.clear();v.set(0,0);touch.current={x:0,y:0};};
     const keydown=(e:KeyboardEvent)=>{
       if((e.target as HTMLElement)?.closest('input,select,textarea,[contenteditable="true"]'))return;const key=e.key.toLowerCase();
+      if(!e.repeat&&key==='v'){emote('victory');return;}
+      if(!e.repeat&&/^[0-9]$/.test(key)){emote(AVATAR_EMOTES[key==='0'?9:Number(key)-1]);return;}
       if(['w','a','s','d','arrowup','arrowleft','arrowdown','arrowright',' '].includes(key)){e.preventDefault();keys.add(key);route=[];}
       if(e.repeat)return;if(key==='e')interact();if(key==='f')vehicle();if(key==='m')setMapOpen(open=>!open);if(key==='o')setCamera(activeView==='overview'?'street':'overview');
     };
@@ -154,16 +159,18 @@ export default function DakarCity(){
       const running=!paused.current&&!freeze;if(running)time+=dt;let moving=false;
       if(transitioning){const a=1-Math.exp(-dt*6);camera.position.lerp(targetCamera,a);controls.target.lerp(targetLook,a);if(camera.position.distanceTo(targetCamera)<.05)transitioning=false;}
       if(running&&loaded){
-        const ix=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+touch.current.x;
-        const iz=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-touch.current.y;
+        syncWorld3DAvatar(actor,gameRef.current.player);
+        const locked=world3DAvatarLocked(actor);if(locked){keys.clear();route=[];v.set(0,0);touch.current={x:0,y:0};}
+        const ix=locked?0:(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+touch.current.x;
+        const iz=locked?0:(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-touch.current.y;
         if(drive&&playerCar){
           drive=stepDriving(drive,{throttle:iz,steer:ix,brake:keys.has(' ')},dt);playerCar.position={x:drive.x,z:drive.z};playerCar.yaw=drive.yaw;playerCar.root.position.set(drive.x,.15,drive.z);playerCar.root.rotation.y=drive.yaw;pos={x:drive.x,z:drive.z};
         }else{
           let dx=0,dz=0;if(ix||iz){const length=Math.max(1,Math.hypot(ix,iz));camera.getWorldDirection(forward);forward.y=0;forward.normalize();right.crossVectors(forward,camera.up).normalize();dx=(right.x*ix+forward.x*iz)/length;dz=(right.z*ix+forward.z*iz)/length;route=[];}
           else if(route.length){const p=route[0],dist=Math.hypot(p.x-pos.x,p.z-pos.z);if(dist<.13)route.shift();else{dx=(p.x-pos.x)/dist;dz=(p.z-pos.z)/dist;}}
-          v.lerp(desiredMotion.set(dx,dz).multiplyScalar(keys.has('shift')?4.6:2.9),Math.min(1,dt*13));
+          v.lerp(desiredMotion.set(dx,dz).multiplyScalar(keys.has('shift')||world3DAvatarRunning(actor)?4.6:2.9),Math.min(1,dt*13));
           const steps=Math.max(1,Math.ceil(v.length()*dt/.09)),before={...pos};
-          const walkable=(p:Point)=>cityWalkable(p,.3)&&!city.cars.some(c=>Math.abs(p.x-c.position.x)<(Math.abs(Math.sin(c.yaw))>.5?c.length/2:c.width/2)+.2&&Math.abs(p.z-c.position.z)<(Math.abs(Math.sin(c.yaw))>.5?c.width/2:c.length/2)+.2);
+          const walkable=(p:Point)=>cityWalkable(p,CITY_WALK_RADIUS)&&!city.cars.some(c=>Math.abs(p.x-c.position.x)<(Math.abs(Math.sin(c.yaw))>.5?c.length/2:c.width/2)+.2&&Math.abs(p.z-c.position.z)<(Math.abs(Math.sin(c.yaw))>.5?c.width/2:c.length/2)+.2);
           for(let i=0;i<steps;i++){const x=pos.x+v.x*dt/steps,z=pos.z+v.y*dt/steps;if(walkable({x,z:pos.z}))pos.x=x;if(walkable({x:pos.x,z}))pos.z=z;}
           moving=Math.hypot(pos.x-before.x,pos.z-before.z)>.001;actor.position.set(pos.x,.19,pos.z);
           if(moving){const targetYaw=Math.atan2(v.x,v.y),delta=THREE.MathUtils.euclideanModulo(targetYaw-actor.rotation.y+Math.PI,Math.PI*2)-Math.PI;actor.rotation.y+=delta*Math.min(1,dt*14);if(now-lastFoot>410){footstep();lastFoot=now;}}
@@ -211,7 +218,7 @@ export default function DakarCity(){
     const pulse=()=>{if(gameRef.current.isDemo||!gameRef.current.supabaseId||insideRef.current)return;void heartbeat(gameRef.current.supabaseId,DISTRICT_NAMES[currentDistrict]??'Dakar',[pos.x,pos.z],'dakar-rebuilt-v1');};const heartbeatTimer=setInterval(pulse,2000);
     const debugWindow=window as unknown as {__dakarCity?:unknown;__THREE_GAME_DIAGNOSTICS__?:unknown;__THREE_GAME_TEST_HOOKS__?:unknown};
     if(new URLSearchParams(location.search).get('inspect')==='1'){
-      debugWindow.__dakarCity={diagnostics,ready:load,view:async(v:View)=>{await load;setCamera(v,true);},go,vehicle,interact};
+      debugWindow.__dakarCity={diagnostics:()=>({...diagnostics(),characterState:world3DAvatarState(actor)}),ready:load,view:async(v:View)=>{await load;setCamera(v,true);},go,vehicle,interact};
       debugWindow.__THREE_GAME_DIAGNOSTICS__={renderer:renderer.info,geometryBudget:()=>scene.children.map(root=>{let triangles=0,meshes=0;root.traverse(o=>{if(o instanceof THREE.Mesh){meshes++;triangles+=(o.geometry.index?.count??o.geometry.getAttribute('position').count)/3*(o instanceof THREE.InstancedMesh?o.count:1);}});return{name:root.name||root.type,triangles,meshes};}),get state(){return diagnostics();}};
       debugWindow.__THREE_GAME_TEST_HOOKS__={async setState(name:string){if(!(name in VIEWS)&&name!=='street')throw new Error('Unknown state');await load;setCamera(name as View,true);return{state:name};},setPausedForScreenshot(on:boolean){freeze=on;}};
     }
@@ -227,6 +234,7 @@ export default function DakarCity(){
     {error&&<div role="alert" className="absolute inset-x-4 top-40 z-30 mx-auto max-w-xl rounded border border-[#d1b196] bg-[#6d4537]/95 p-4 text-sm text-white">{error}</div>}
     <div className="absolute bottom-[96px] left-3 z-10 max-sm:hidden sm:left-6"><CityMap position={position}/></div>
     <World3DControls input={touch} disabled={!!inside||mapOpen||phone||!!mission} className="bottom-28"/>
+    {!inside&&<div className="absolute right-3 top-40 z-20 sm:right-6 sm:top-36"><button className={TOOL} aria-expanded={emotesOpen} onClick={()=>{setPlacesOpen(false);setEmotesOpen(!emotesOpen);}}>Emotes · 1–0</button>{emotesOpen&&<section aria-label="Character animations" className="mt-2 grid max-h-[45dvh] w-64 grid-cols-2 gap-2 overflow-y-auto rounded-lg bg-[#24362c]/95 p-3">{AVATAR_EMOTES.map(id=><button key={id} className={TOOL} onClick={()=>runtime.current?.animate(id)}>{AVATAR_ANIMATION_LABELS[id]??id}</button>)}</section>}</div>}
     {driving&&<div className="pointer-events-none absolute bottom-28 right-6 z-10 text-right text-[#f2ead6]"><p className="text-4xl font-light tabular-nums">{speed}</p><p className="mt-1 text-[10px] uppercase tracking-[.2em]">km/h</p></div>}
     {nearBuilding&&!driving&&!inside&&<button onClick={()=>runtime.current?.interact()} className="absolute bottom-28 left-1/2 z-10 min-h-12 max-w-[calc(100%-160px)] -translate-x-1/2 rounded-md border border-[#d3c19b]/60 bg-[#314536]/95 px-5 py-3 text-sm text-[#f1e7d0] shadow-xl"><span className="mr-3 rounded border border-white/25 px-1.5 py-1 text-xs">E</span>{nearBuilding.home?'Enter home':nearBuilding.outdoor?'Start activity':'Enter '+nearBuilding.name}</button>}
     {mission&&<div role="status" className="absolute left-1/2 top-1/3 z-20 -translate-x-1/2 rounded-lg bg-[#304334]/95 px-7 py-5 text-center text-[#eee4cc]"><p className="text-sm">{mission}</p><p className="mt-2 text-xs opacity-60">Activity in progress…</p></div>}

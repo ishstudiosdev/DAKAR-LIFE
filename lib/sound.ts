@@ -157,7 +157,7 @@ function actionPulse(kind:ActionSound) {
   const t=c.currentTime;
   if(kind==='music'){drums(c,master!);return;}
   const profiles:Record<ActionSound,[number,number,number]>={
-    eat:[1100,.045,.07],water:[4200,.06,.28],sleep:[300,.008,.5],relax:[600,.008,.2],phone:[1550,.02,.05],
+    eat:[1100,.045,.07],drink:[1400,.035,.11],water:[4200,.06,.28],sleep:[300,.008,.5],relax:[600,.008,.2],phone:[1550,.02,.05],
     kitchen:[1700,.045,.11],keyboard:[2800,.023,.025],tools:[800,.04,.07],music:[180,.035,.13],steps:[500,.045,.07],
     surf:[1700,.045,.5],fishing:[900,.035,.13],brush:[2500,.025,.12],camera:[3600,.055,.055],garden:[600,.035,.12],pages:[3600,.025,.12],till:[2600,.04,.055],scissors:[4000,.025,.045],
   };

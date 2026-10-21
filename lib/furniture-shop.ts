@@ -24,10 +24,12 @@ export const SHOP_STOPS: Record<string, Point> = {
   exit: SHOP_EXIT,
 };
 export const DECOR_DESCRIPTIONS: Record<string, string> = {
+  "iso-chair": "Une chaise solide pour s’asseoir à la maison.",
+  "iso-tv": "Place ce téléviseur chez toi pour regarder des programmes depuis un siège.",
   "iso-sofa":
-    "Un canapé aux tons de sable, avec des coussins tissés. Installe-toi pour retrouver 25 points d’humeur en 5 secondes.",
+    "Un canapé aux tons de sable, avec des coussins tissés. Assieds-toi, détends-toi, ou regarde la télé si tu en as installé une.",
   "iso-table":
-    "Une table en bois avec son chemin de table. Chez toi, un encas coûte 500 VCFA et restaure 30 points de faim.",
+    "Une table en bois avec son chemin de table. Prépare un repas au réfrigérateur, puis mange-le ici.",
   "iso-plant":
     "Une touche de verdure pour ton premier appartement. Décoratif, sans entretien ni coût supplémentaire.",
   "iso-lamp":

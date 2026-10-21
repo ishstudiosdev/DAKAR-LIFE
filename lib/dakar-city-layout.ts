@@ -175,7 +175,9 @@ export function cityDriveable(point: Point, radius = .9): boolean {
   return roads.some(r => r.width / 2 >= radius && r.points.some((p, i) => i > 0 && distanceToRoadSegment(point, r.points[i - 1], p) <= r.width / 2 - radius));
 }
 
-const STEP = .5, COLS = 433, ROWS = 289, CELLS = COLS * ROWS, ROUTE_RADIUS = .35;
+/** Manual movement and route planning must agree at building edges. */
+export const CITY_WALK_RADIUS = .35;
+const STEP = .5, COLS = 433, ROWS = 289, CELLS = COLS * ROWS, ROUTE_RADIUS = CITY_WALK_RADIUS;
 let walkingGrid: Uint8Array | null = null;
 let lastStart = -1, lastParents: Int32Array | null = null;
 const gridPoint = (id: number): Point => ({ x: (id % COLS) * STEP - 108, z: Math.floor(id / COLS) * STEP - 72 });

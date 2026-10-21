@@ -35,17 +35,14 @@ function interiorKit(parent: THREE.Object3D) {
 export function addDakarHomeDetails(parent: THREE.Object3D, sleeping = true) {
   const k=interiorKit(parent), {box,cylinder,shape}=k;
   if(sleeping) {
-    box([-3.5,.14,-3.1],[2.42,.2,3.15],'wood','#82705a');
-    for(const x of [-4.55,-2.45])for(const z of [-4.35,-1.85]) cylinder([x,.12,z],.055,.24,'wood','#675642');
-    box([-3.5,.43,-3.07],[2.32,.4,3.02],'fabric','#c3bdae',.09);
-    box([-3.5,.77,-4.56],[2.48,1.38,.18],'fabric','#777a70',.07);
-    for(let i=0;i<8;i++)box([-4.56+i*.3,.84,-4.455],[.012,1.05,.008],'fabric','#8c8f82');
-    box([-3.5,.675,-2.73],[2.34,.1,2.12],'fabric','#a5afa7',.07);
-    box([-3.5,.733,-3.6],[2.34,.095,.35],'fabric','#b7bdb0',.06);
-    for(const x of [-4.09,-2.91]) {const pillow=box([x,.72,-4.02],[.96,.21,.55],'fabric','#dfdace',.15);pillow.rotation.y=x< -3.5?-.06:.06;box([x,.83,-4.07],[.52,.035,.3],'fabric','#c3c0ac',.13);}
-    for(let i=0;i<9;i++)box([-4.5+i*.25,.737,-2.07],[.012,.006,.6],'fabric','#7d8c81');
-    box([-3.5,.51,-1.59],[2.33,.4,.055],'fabric','#a5afa7',.06);
-    box([-4.63,.38,-3.9],[.55,.7,.63],'wood','#9c8466');box([-4.63,.54,-3.57],[.49,.19,.025],'paint','#999f95');box([-4.63,.27,-3.57],[.49,.24,.025],'paint','#999f95');cylinder([-4.63,.55,-3.54],.025,.025,'metal','#b5a17e');k.lamp(-4.63,-3.9,.76);
+    // Dress the interactive branch bed without replacing its picking mesh or
+    // the mattress height used by the sleep/stand animation transitions.
+    box([-3.5,.75,-4.54],[2.6,.56,.06],'fabric','#777a70',.07);
+    box([-3.5,.856,-2.86],[2.45,.06,2.25],'fabric','#a5afa7',.07);
+    box([-3.5,.897,-3.67],[2.45,.055,.3],'fabric','#b7bdb0',.06);
+    for(const x of [-4.09,-2.91]) {const pillow=box([x,.94,-4.15],[1,.16,.58],'fabric','#dfdace',.15);pillow.rotation.y=x< -3.5?-.06:.06;}
+    for(let i=0;i<9;i++)box([-4.5+i*.25,.891,-2.07],[.012,.006,.6],'fabric','#7d8c81');
+    box([-1.78,.38,-4],[.55,.7,.63],'wood','#9c8466');box([-1.78,.54,-3.67],[.49,.19,.025],'paint','#999f95');box([-1.78,.27,-3.67],[.49,.24,.025],'paint','#999f95');cylinder([-1.78,.55,-3.64],.025,.025,'metal','#b5a17e');k.lamp(-1.78,-4,.76);
   }
   // Kitchen worktop, cabinet fronts, sink and breakfast preparation, within fridge zone.
   const kitchenStart=k.group.children.length;

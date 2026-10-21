@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const load = require('./load-ts.cjs');
 const { NEIGHBORHOODS } = load('lib/isometric-world.ts');
-const { CITY_LAYOUT: city, cityEntrance, cityWalkable, cityDriveable, cityPath, distanceToRoadSegment } = load('lib/dakar-city-layout.ts');
+const { CITY_LAYOUT: city, CITY_WALK_RADIUS, cityEntrance, cityWalkable, cityDriveable, cityPath, distanceToRoadSegment } = load('lib/dakar-city-layout.ts');
 
 assert.equal(city.width, 216); assert.equal(city.depth, 144);
 assert.deepEqual(city.originalTiles, { width: 108, depth: 72 });
@@ -90,5 +90,13 @@ for (const r of city.roads) for (const point of r.points) {
 }
 assert.equal(count, drive.reduce((a, b) => a + b, 0), 'every vehicle-safe road cell belongs to one connected network');
 assert.equal(distanceToRoadSegment({ x: 1, z: 0 }, { x: 0, z: 0 }, { x: 0, z: 0 }), 1, 'zero-length road segment is safe');
+// A manual walk stopped here with the old .3m clearance, leaving the .35m
+// route planner unable to start. Both now reject that unsafe edge position.
+assert.equal(cityWalkable({x:-14.669239469466584,z:-18.69691953409016},CITY_WALK_RADIUS),false);
+const fashionDoor=cityEntrance(city.buildings.find(b=>b.id==='fashion'));
+for(const p of [{x:-15,z:-18.64},{x:-15,z:-18.6},{x:-5.6,z:-24}]){
+  assert.ok(cityWalkable(p,CITY_WALK_RADIUS),'edge start fits manual movement');
+  assert.ok(cityPath(p,fashionDoor)?.length,'valid near-wall start can select a destination');
+}
 console.log(`Dakar city layout: ${business.length} original destinations, ${city.buildings.length - business.length} homes, ${city.roads.length} connected streets, ${city.plazas.length} public spaces.`);
 console.log(`All ${city.buildings.length} entrances reachable; ${Math.round(routeMetres)} m of routes sampled continuously; ${count} connected vehicle-safe cells.`);
