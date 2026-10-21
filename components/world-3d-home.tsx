@@ -12,6 +12,9 @@ import { heartbeat } from "@/lib/multiplayer";
 import { home3DBlocked, home3DBuiltIns, home3DFurnitureApproach, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
 import { homeTheme, mansionTheme } from "@/lib/home-theme";
 import { homeFloorVisual } from "@/lib/world-3d-home-floor";
+import { addWorld3DFoliage } from "@/lib/world-3d-foliage";
+import type { FoliagePlacement } from "@/lib/world-3d-foliage-layout";
+import { addWorldAssets, type AssetPlacement } from "@/lib/world-3d-assets";
 import { luxuryItem } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
@@ -20,6 +23,8 @@ import { footstep, startActionSound } from "@/lib/sound";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { eligibleForMealAid, needsWalkMultiplier } from "@/lib/needs-effects";
 import type { QuestEvent } from "@/lib/first-day";
+import { addDakarHomeDetails } from "@/lib/dakar-interior-details";
+import { applyDakarMaterials, createDakarMaterials } from "@/lib/dakar-materials";
 
 type HomeTarget = { id: string; name: string; stand: Point; cost: number; gain: number; effect: "sleep" | "eat" | "wash" | "relax" | "light" };
 const FIXED: HomeTarget[] = HOME_OBJECTS.map((item) => ({ id: item.id, name: item.name, stand: item.stand, cost: item.cost, gain: item.gain, effect: item.effect }));
@@ -153,67 +158,49 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     catch { setError("WebGL unavailable."); return; }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.7; mount.appendChild(renderer.domElement);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; mount.appendChild(renderer.domElement);
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc8bb9e);
-    scene.add(new THREE.HemisphereLight(0xfff5df, 0x777160, 2.5));
-    const sun = new THREE.DirectionalLight(0xffdbac, 3); sun.position.set(-5, 12, 9); sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
+    const materialLibrary = createDakarMaterials();
+    scene.add(new THREE.HemisphereLight(0xf0f1e8, 0x756b5b, 1.55));
+    const sun = new THREE.DirectionalLight(0xffe8cd, 2.4); sun.position.set(-5, 12, 9); sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left=-16; sun.shadow.camera.right=16; sun.shadow.camera.top=16; sun.shadow.camera.bottom=-16; sun.shadow.camera.far=45; sun.shadow.normalBias=.025; sun.shadow.bias=-.00015; scene.add(sun);
     const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 60);
     for (const [index, room] of rooms.entries()) {
       const cx = room.x + room.w / 2 - 5, cz = room.y + room.d / 2 - 5;
-      bx(scene, room.w, 0.18, room.d, cx, -0.11, cz, theme.floorColors[index % theme.floorColors.length]);
-      for (let x = room.x + 1; x < room.x + room.w; x++) bx(scene, 0.018, 0.01, room.d, x - 5, 0.002, cz, theme.grout);
-      for (let y = room.y + 1; y < room.y + room.d; y++) bx(scene, room.w, 0.01, 0.018, cx, 0.002, y - 5, theme.grout);
+      bx(scene, room.w, 0.18, room.d, cx, -0.11, cz, room.name === "Terrasse" ? 0xb7afa0 : 0xb4a38b).userData.materialRole = room.name === "Terrasse" ? "paving" : "wood";
       if (index > 0) {
         bx(scene, room.w, 0.18, 0.16, cx, 0.09, room.y - 5, theme.skirting);
         bx(scene, 0.16, 0.18, room.d, room.x - 5, 0.09, cz, theme.skirting);
       }
     }
+    const plantPlacements: FoliagePlacement[] = [];
+    const furnitureAssets: AssetPlacement[] = [];
     for (const item of home3DBuiltIns(rooms)) {
       const x = item.x + item.w / 2 - 5, z = item.y + item.d / 2 - 5;
-      if (item.kind === "table") {
-        bx(scene, item.w * 0.85, 0.12, item.d * 0.86, x, 0.66, z, 0x9e7148);
-        for (const dx of [-0.33, 0.33]) for (const dz of [-0.65, 0.65]) bx(scene, 0.08, 0.6, 0.08, x + dx, 0.3, z + dz, 0x765337);
-      } else if (item.kind === "bed") {
-        bx(scene, item.w * 0.88, 0.38, item.d * 0.9, x, 0.32, z, 0x987459);
-        bx(scene, item.w * 0.82, 0.2, item.d * 0.83, x, 0.61, z, 0xe8d8bb);
-        bx(scene, item.w * 0.85, 0.55, 0.15, x, 0.67, z - item.d * 0.43, 0x806348);
-      } else if (item.kind === "sofa") {
-        bx(scene, item.w * 0.86, 0.45, item.d * 0.82, x, 0.38, z, 0x547f78);
-        bx(scene, item.w * 0.86, 0.55, 0.15, x, 0.76, z - item.d * 0.38, 0x376962);
+      if (item.kind === "table" || item.kind === "bed" || item.kind === "sofa") {
+        furnitureAssets.push({name:item.kind === "table" ? "Table_RoundLarge" : item.kind === "bed" ? "Bed_King" : "Couch_Medium1",x,z,height:item.kind === "table" ? .78 : 1.05,maxWidth:item.w*.88,maxDepth:item.d*.88});
       } else {
         bx(scene, 0.52, 0.42, 0.52, x, 0.22, z, 0xa36e49);
-        const foliage = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshStandardMaterial({ color: 0x638c55 }));
-        foliage.position.set(x, 0.88, z); scene.add(foliage);
+        plantPlacements.push({ model: "Plant_1", x, y: z, height: 0.72, elevation: 0.43, rotation: x * 1.7 });
       }
     }
-    bx(scene, 10, visual.wallHeight, 0.18, 0, visual.wallHeight / 2, -5.05, theme.wall[0]);
-    bx(scene, 0.18, visual.wallHeight, 10, -5.05, visual.wallHeight / 2, 0, theme.wall[1]);
+    bx(scene, 10, visual.wallHeight, 0.18, 0, visual.wallHeight / 2, -5.05, 0xd8d4c7).userData.materialRole = "plaster";
+    bx(scene, 0.18, visual.wallHeight, 10, -5.05, visual.wallHeight / 2, 0, 0xc9cbbd).userData.materialRole = "plaster";
     if (visual.furniture !== "rooftop") {
       bx(scene, 1.4, 1.2, 0.08, -2.4, 1.55, -4.92, 0x648893);
       bx(scene, 1.4, 1.2, 0.08, 1.6, 1.55, -4.92, 0x648893);
     }
-    if (visual.furniture === "bed") {
-      bx(scene, 2.7, 0.42, 3.3, -3.5, 0.4, -3.1, visual.upholstery);
-      bx(scene, 2.5, 0.23, 3.0, -3.5, 0.73, -3.1, 0xead7b7);
-    } else {
-      bx(scene, 2.7, 0.46, 2.8, -3.5, 0.43, -3.1, visual.upholstery);
-      bx(scene, 2.7, 0.58, 0.25, -3.5, 0.86, -4.32, visual.upholstery);
-      bx(scene, 0.25, 0.58, 2.65, -4.72, 0.86, -3.1, visual.upholstery);
-      if (visual.furniture === "rooftop") {
-        bx(scene, 0.65, 0.52, 0.65, -2.52, 0.28, -4.2, 0xb18457);
-        const greenery = new THREE.Mesh(new THREE.IcosahedronGeometry(0.38, 1), new THREE.MeshStandardMaterial({ color: 0x5b9565 }));
-        greenery.position.set(-2.52, 0.75, -4.2); scene.add(greenery);
-      }
-    }
-    bx(scene, 0.9, 1.6, 0.8, 3.5, 0.8, -3.5, 0xd2cbb4);
-    bx(scene, 0.96, 2.0, 0.96, -3.55, 1, 3.5, 0xa9c9c7);
-    bx(scene, 2.1, 0.08, 1.2, 0.1, 0.02, -0.3, 0xb28d69);
+    if (visual.furniture !== "bed") furnitureAssets.push({name:"Couch_Medium1",x:-3.5,z:-3.1,height:1.05,maxWidth:2.7,maxDepth:3.3});
+    furnitureAssets.push({name:"Kitchen_Fridge",x:3.5,z:-3.5,height:1.8,maxWidth:.9,maxDepth:.8});
+    furnitureAssets.push({name:"Bathroom_Shower1",x:-3.55,z:3.5,height:2.15,maxWidth:.96,maxDepth:.96});
+    bx(scene, 2.1, 0.025, 1.2, 0.1, 0.002, -0.3, 0x969e8e).userData.materialRole = "fabric";
     for (const item of layout) {
       const rect = footprint(item); const x = rect.x + rect.w / 2 - 5, z = rect.y + rect.d / 2 - 5;
-      if (item.id === "iso-sofa") { bx(scene, rect.w * 0.85, 0.5, rect.d * 0.78, x, 0.38, z, 0xbf8c56); bx(scene, rect.w * 0.85, 0.7, 0.24, x, 0.78, z - rect.d * 0.3, 0xc59964); }
-      if (item.id === "iso-table") { bx(scene, 1.7, 0.15, 1.5, x, 0.65, z, 0x9e7148); for (const dx of [-0.65, 0.65]) for (const dz of [-0.55, 0.55]) bx(scene, 0.09, 0.6, 0.09, x + dx, 0.3, z + dz, 0x765337); }
-      if (item.id === "iso-plant") { bx(scene, 0.5, 0.5, 0.5, x, 0.27, z, 0x9b694b); const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), new THREE.MeshStandardMaterial({ color: 0x66824e })); leaf.position.set(x, 0.92, z); scene.add(leaf); }
+      if (item.id === "iso-sofa" || item.id === "iso-table") furnitureAssets.push({name:item.id === "iso-sofa" ? "Couch_Medium1" : "Table_RoundLarge",x,z,height:item.id === "iso-sofa" ? 1.05 : .78,maxWidth:rect.w*.88,maxDepth:rect.d*.88,rotation:item.rotation*Math.PI/2});
+      if (item.id === "iso-plant") {
+        bx(scene, 0.5, 0.5, 0.5, x, 0.27, z, 0x9b694b);
+        plantPlacements.push({ model: "Plant_1", x, y: z, height: 0.85, elevation: 0.52, rotation: x + z });
+      }
       if (item.id === "iso-lamp") {
         bx(scene, 0.08, 1.25, 0.08, x, 0.65, z, 0x9c7851);
         const shade = bx(scene, 0.6, 0.45, 0.6, x, 1.4, z, 0xe5c27e);
@@ -227,6 +214,11 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
         lampGlow.current = glow;
       }
     }
+    if (visual.furniture !== "rooftop") addDakarHomeDetails(scene, visual.furniture === "bed");
+    applyDakarMaterials(scene, materialLibrary);
+    const furnishing = addWorldAssets(scene, "/models/interiors/furniture.glb", furnitureAssets);
+    void furnishing.ready.then(() => { if (!avatar.userData.disposed) applyDakarMaterials(furnishing.group, materialLibrary); });
+    const foliage = addWorld3DFoliage(scene, plantPlacements);
     const preview = new THREE.Mesh(new THREE.BoxGeometry(1, 0.3, 1), new THREE.MeshBasicMaterial({ color: 0x55bd82, transparent: true, opacity: 0.5, depthWrite: false }));
     preview.visible = false; preview.renderOrder = 3; scene.add(preview); candidateMesh.current = preview;
     const avatar = createWorld3DPlayerAvatar(gameRef.current.player, () => gameRef.current.notify("Le personnage 3D n’a pas pu charger.")); scene.add(avatar);
@@ -268,7 +260,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       const focus = avatar.position.clone(); camera.position.set(focus.x + Math.sin(yaw) * distance * 0.7, 11, focus.z + Math.cos(yaw) * distance * 0.7); camera.lookAt(focus.x, 0, focus.z);
       renderer.render(scene, camera);
     }; tick();
-    return () => { avatar.userData.disposed = true; cancelAnimationFrame(frame); candidateMesh.current = null; lampShade.current = null; lampGlow.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) { for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose(); m.dispose(); } } }); renderer.dispose(); renderer.domElement.remove(); };
+    return () => { avatar.userData.disposed = true; furnishing.dispose(); foliage.dispose(); cancelAnimationFrame(frame); candidateMesh.current = null; lampShade.current = null; lampGlow.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) { for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose(); m.dispose(); } } }); materialLibrary.dispose(); renderer.dispose(); renderer.domElement.remove(); };
   }, [layout, rooms, theme.floorColors, theme.grout, theme.skirting, theme.wall, visual.wallHeight, visual.furniture, visual.upholstery]);
   useEffect(() => () => { if (actionTimer.current) clearInterval(actionTimer.current); }, []);
   return <div className="absolute inset-0 z-20 bg-[#c8bb9e] text-white">

@@ -1,0 +1,17 @@
+# Dakar city reconstruction
+
+The user's pinned direction is a playable Dakar-inspired city using the existing female avatar and supplied assets. The design skill's seed selected the sixth grounded reference; its remote challenger catalog was unavailable. The grounded references considered were the Corniche promenade, Sandaga's awnings, Plateau's verandas, painted pirogues, urban music posters, shaded neighborhood courtyards, and contemporary gallery spaces. Courtyard hospitality carries the reconstruction: generous pedestrian space, human-scale thresholds, shade, balconies, social furniture and routes opening onto destinations. This is a game-world rebuild, not a replacement website identity or HUD redesign.
+
+Working assumption: condensed geography. Preserve business identifiers and existing activity routes. Expand the shared map by two so a two-tile street becomes four metres beside the 1.8-metre avatar. Doors clear 2.3 metres; storeys are 3.2 metres. Keep furnishing within collision footprints and preserve interior interaction stops.
+
+Use warm limestone, sand render, dark basalt, muted sea turquoise, timber and selective saturated painted signage. Distinguish neighborhoods through building form as well as color: market canopies, coastal pergolas, urban balconies, civic colonnades, fishing workshops and performance architecture. Avoid making every building a brightly colored box.
+
+Reference: UNESCO's [Dakar city profile](https://www.unesco.org/en/creative-cities/dakar) identifies the city's contemporary art and media-arts culture. The [Dakar urban master plan](https://openjicareport.jica.go.jp/pdf/12250031_01.pdf) provides geographic context. The six-district game map is an interpretation, not a geographic reconstruction or a claim of exact landmark replicas.
+
+Supplied indoor FBX derivatives retain mesh shapes; named materials receive timber, upholstery, ceramic and metal colors suited to the game's lighting. Missing specialist furniture is constructed as reusable Three.js geometry. Houses use the newly supplied Buildings pack - Aug 2017. Supplied vegetation remains the shared foliage library. Sources remain untouched.
+
+Implementation: 216 × 200 metre map, 40 destinations, six home plots, 20 residential infill plots and 24 suburban houses. Cité des Jardins, Cité Atlantique and Cité des Artistes are fictional residential areas extending the south side, each with eight houses, a connected street loop and a shared garden. The 37 enterable businesses receive purpose-specific furnishing. Other residences are exterior scenery with solid collision footprints. Legacy saved city positions are doubled once and tagged with layoutVersion 2. Multiplayer city positions use dakar-city-v2 to avoid mixing coordinates with older clients; the suburb extension preserves those coordinates.
+
+32 businesses use eight supplied facade models and eight original building texture atlases with preserved UVs. Residential models use all four supplied house atlases. Civic and outdoor landmarks retain their custom geometry. Zoom extends from 5 to 240 metres with proportional scrolling and fog that retreats for the city overview.
+
+Validation: city routes, venue interactions, home circulation, exterior bounds, asset budgets and the 3D regression suite. Offline geometry/material previews live under output/. These are diagnostic renders without WebGL lighting, HUD, or gameplay; browser walkthrough remains unverified because the browser connection is unavailable.

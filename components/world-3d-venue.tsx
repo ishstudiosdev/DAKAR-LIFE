@@ -12,7 +12,10 @@ import { actionPresentation, type ActionSound } from "@/lib/action-presentation"
 import { coin, footstep, startActionSound } from "@/lib/sound";
 import { createWorld3DAvatar, createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar } from "@/lib/world-3d-avatar";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
-import { businessInterior, type BusinessId, type InteriorFixture } from "@/lib/business-interiors";
+import { businessInterior, type BusinessId } from "@/lib/business-interiors";
+import { addDakarInterior } from "@/lib/world-3d-interior-art";
+import { addDakarVenueDetails } from "@/lib/dakar-interior-details";
+import { applyDakarMaterials, createDakarMaterials } from "@/lib/dakar-materials";
 import { venue, venueForPlace, venuePath } from "@/lib/venues";
 import { DISTRICTS, type Point } from "@/lib/isometric-world";
 import { THREE_D_SHOPS, World3DShops } from "@/components/world-3d-shops";
@@ -28,37 +31,18 @@ import type { QuestEvent } from "@/lib/first-day";
 
 const VoiceRoom = dynamic(() => import("@/components/voice-room").then((module) => module.VoiceRoom), { ssr: false });
 
-const fixtureColor: Record<string, number> = {
-  counter: 0x9b7350, table: 0xa77b55, shelf: 0x846d56, plant: 0x668a5e,
-  planter: 0x668a5e, lamp: 0xe5bb79, sofa: 0x9c746b, chair: 0x806a58,
-  screen: 0x365c62, arcade: 0x575093, ramp: 0x8a9ea6, bed: 0xe4d7bb,
-  rack: 0x8e785f, car: 0x5a899a, basin: 0xc5d5d3, mirror: 0x93bfc4,
-  grill: 0x494943, pottery: 0xb86b4d, boat: 0x4e8e9d, weights: 0x545963,
-  stage: 0x8b6752, drum: 0xa66044, camera: 0x393d43, art: 0xb98e64,
-  speaker: 0x333844, desk: 0x89745f, produce: 0xb5994b, fish: 0x6e9bb4,
-  parcel: 0xc39767, surf: 0x5ba3ae, mic: 0x6b6b71,
-};
 const cube = (scene: THREE.Scene, w: number, h: number, d: number, x: number, y: number, z: number, color: THREE.ColorRepresentation) => {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
-  mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
+  mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); return mesh;
 };
-function renderFixture(scene: THREE.Scene, f: InteriorFixture, width: number, depth: number) {
-  const x = f.x + f.w / 2 - width / 2, z = f.y + f.d / 2 - depth / 2;
-  const color = f.color ?? fixtureColor[f.kind] ?? 0x9b7858;
-  const low = ["table", "chair", "sofa", "bed", "ramp", "stage", "boat", "car"].includes(f.kind);
-  const tall = ["shelf", "rack", "screen", "arcade", "mirror"].includes(f.kind);
-  const height = low ? 0.55 : tall ? 1.45 : 1.0;
-  cube(scene, f.w * 0.88, height, f.d * 0.88, x, height / 2, z, color);
-  if (f.kind === "table" || f.kind === "desk") for (const sx of [-1, 1]) for (const sz of [-1, 1]) cube(scene, 0.08, 0.38, 0.08, x + sx * f.w * 0.32, 0.19, z + sz * f.d * 0.32, 0x604a39);
-  if (f.kind === "plant" || f.kind === "planter") { const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 1), new THREE.MeshStandardMaterial({ color: 0x527f58 })); leaf.position.set(x, height + 0.2, z); leaf.castShadow = true; scene.add(leaf); }
-  if (f.kind === "screen" || f.kind === "mirror") cube(scene, f.w * 0.76, height * 0.68, 0.06, x, height * 0.63, z + f.d * 0.45, f.kind === "mirror" ? 0xa8cbd0 : 0x252e35);
-  if (f.kind === "car") { for (const dx of [-f.w * 0.28, f.w * 0.28]) for (const dz of [-f.d * 0.42, f.d * 0.42]) { const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.09, 10), new THREE.MeshStandardMaterial({ color: 0x272a2a })); wheel.rotation.z = Math.PI / 2; wheel.position.set(x + dx, 0.16, z + dz); scene.add(wheel); } }
-}
-
 export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { placeId: string; onLeave: () => void; onGoHome: () => void; onQuestEvent: (event: QuestEvent) => void }) {
   const kind = venueForPlace(placeId);
   const config = kind ? venue(kind) : null;
-  const room = useMemo(() => businessInterior(placeId as BusinessId), [placeId]);
+  const room = useMemo(() => {
+    const source = businessInterior(placeId as BusinessId);
+    const muted = (value: string) => { const color = new THREE.Color(value), hsl = {h:0,s:0,l:0}; color.getHSL(hsl); return `#${color.setHSL(hsl.h, Math.min(.25, hsl.s * .6), hsl.l).getHexString()}`; };
+    return {...source, wall: muted(source.wall), floor: muted(source.floor), accent: muted(source.accent), trim: muted(source.trim)};
+  }, [placeId]);
   const place = useMemo(() => DISTRICTS.flatMap((district) => district.places).find((item) => item.id === placeId), [placeId]);
   const mount = useRef<HTMLDivElement>(null);
   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
@@ -178,17 +162,21 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     catch { setError("WebGL unavailable."); return; }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(root.clientWidth, root.clientHeight);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.65;
+    renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     root.appendChild(renderer.domElement);
     const scene = new THREE.Scene(); scene.background = new THREE.Color(room.wall);
-    scene.add(new THREE.HemisphereLight(0xfff3dd, 0x758077, 2.4));
-    const sun = new THREE.DirectionalLight(0xffdcb2, 2.9); sun.position.set(-6, 12, 8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
+    const materialLibrary = createDakarMaterials();
+    scene.add(new THREE.HemisphereLight(0xf0f1e8, 0x70695c, 1.5));
+    const sun = new THREE.DirectionalLight(0xffe7c9, 2.4); sun.position.set(-6, 12, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left=-16; sun.shadow.camera.right=16; sun.shadow.camera.top=16; sun.shadow.camera.bottom=-16; sun.shadow.camera.far=45; sun.shadow.normalBias=.025; sun.shadow.bias=-.00015; scene.add(sun);
     const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 70);
-    cube(scene, room.width, 0.15, room.depth, 0, -0.1, 0, room.floor);
-    cube(scene, room.width, 2.7, 0.17, 0, 1.35, -room.depth / 2, room.wall);
-    cube(scene, 0.17, 2.7, room.depth, -room.width / 2, 1.35, 0, room.wall);
+    cube(scene, room.width, 0.15, room.depth, 0, -0.1, 0, room.floor).userData.materialRole = room.material === "wood" ? "wood" : room.material === "carpet" || room.material === "rubber" ? "fabric" : room.material === "concrete" ? "stone" : "paving";
+    cube(scene, room.width, 2.7, 0.17, 0, 1.35, -room.depth / 2, room.wall).userData.materialRole = "plaster";
+    cube(scene, 0.17, 2.7, room.depth, -room.width / 2, 1.35, 0, room.wall).userData.materialRole = "plaster";
     cube(scene, room.width, 0.13, 0.2, 0, 0.1, -room.depth / 2 + 0.15, room.trim);
-    for (const f of room.fixtures) renderFixture(scene, f, room.width, room.depth);
+    const furnishing = addDakarInterior(scene, room);
+    addDakarVenueDetails(scene, room);
+    applyDakarMaterials(scene, materialLibrary);
+    void furnishing.ready.then(() => { if (!avatar.userData.disposed) applyDakarMaterials(furnishing.group, materialLibrary); });
     const sellerStop = config.stops[config.sellerTarget];
     const hostX = sellerStop.x - room.width / 2;
     const hostZ = sellerStop.y - room.depth / 2 - 0.7;
@@ -247,7 +235,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
       renderer.render(scene, camera);
       if (clock.elapsedTime - hudAt > 0.3) { hudAt = clock.elapsedTime; syncPeers(); const target = config.stops.activity ?? config.stops[config.sellerTarget]; setNearHost(!!target && Math.hypot(target.x - p.x, target.y - p.y) < 2.1); setNearSeller(Math.hypot(sellerStop.x - p.x, sellerStop.y - p.y) < 2.1); const nearPeer = peersRef.current.find((peer) => Math.hypot(peer.position_x - p.x, peer.position_z - p.y) < 2.3); setNearPeerId((prior) => prior === (nearPeer?.id ?? null) ? prior : nearPeer?.id ?? null); }
     }; tick();
-    return () => { avatar.userData.disposed = true; cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) { for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose(); m.dispose(); } } }); renderer.dispose(); renderer.domElement.remove(); };
+    return () => { avatar.userData.disposed = true; furnishing.dispose(); cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) { for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose(); m.dispose(); } } }); materialLibrary.dispose(); renderer.dispose(); renderer.domElement.remove(); };
   }, [config, room]);
   useEffect(() => () => { if (actionRef.current) clearInterval(actionRef.current.timer); }, []);
   if (!config) return null;

@@ -1,0 +1,41 @@
+{
+  "name": "PlazaBaobab",
+  "source": "Original authored Blender Python geometry",
+  "blender_file": "artifacts\\blender\\plaza-baobab.blend",
+  "glb_file": "public\\models\\neighborhood\\plaza-baobab.glb",
+  "preview": "output\\plaza-baobab-preview.png",
+  "triangles": 5999,
+  "meshes": 1,
+  "materials": 3,
+  "textures": 0,
+  "blender_bounds": {
+    "min": [
+      -0.6243593096733093,
+      -0.6351236701011658,
+      0.0
+    ],
+    "max": [
+      0.6243593096733093,
+      0.6351236701011658,
+      2.0
+    ]
+  },
+  "gltf_bounds": {
+    "min": [
+      -0.6243593096733093,
+      0.0,
+      -0.6351236701011658
+    ],
+    "max": [
+      0.6243593096733093,
+      2.0,
+      0.6351236701011658
+    ]
+  },
+  "gltf_size": [
+    1.2487186193466187,
+    2.0,
+    1.2702473402023315
+  ],
+  "glb_bytes": 137444
+}

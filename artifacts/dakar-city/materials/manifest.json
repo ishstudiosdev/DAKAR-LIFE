@@ -1,0 +1,170 @@
+[
+  {
+    "role": "plaster",
+    "asset": "plastered_wall_02",
+    "source": "https://polyhaven.com/a/plastered_wall_02",
+    "license": "CC0",
+    "tileMetres": 2.2,
+    "maps": {
+      "color": {
+        "file": "/materials/dakar/plaster-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_02/plastered_wall_02_diff_1k.jpg",
+        "bytes": 88894
+      },
+      "normal": {
+        "file": "/materials/dakar/plaster-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_02/plastered_wall_02_nor_gl_1k.jpg",
+        "bytes": 305461
+      },
+      "roughness": {
+        "file": "/materials/dakar/plaster-roughness.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_02/plastered_wall_02_rough_1k.jpg",
+        "bytes": 12564
+      }
+    }
+  },
+  {
+    "role": "roof",
+    "asset": "clay_roof_tiles_02",
+    "source": "https://polyhaven.com/a/clay_roof_tiles_02",
+    "license": "CC0",
+    "tileMetres": 2.0,
+    "maps": {
+      "color": {
+        "file": "/materials/dakar/roof-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_diff_1k.jpg",
+        "bytes": 287059
+      },
+      "normal": {
+        "file": "/materials/dakar/roof-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_nor_gl_1k.jpg",
+        "bytes": 345409
+      },
+      "roughness": {
+        "file": "/materials/dakar/roof-roughness.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_rough_1k.jpg",
+        "bytes": 82367
+      }
+    }
+  },
+  {
+    "role": "asphalt",
+    "asset": "clean_asphalt",
+    "source": "https://polyhaven.com/a/clean_asphalt",
+    "license": "CC0",
+    "tileMetres": 3.0,
+    "maps": {
+      "color": {
+        "file": "/materials/dakar/asphalt-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clean_asphalt/clean_asphalt_diff_1k.jpg",
+        "bytes": 217833
+      },
+      "normal": {
+        "file": "/materials/dakar/asphalt-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clean_asphalt/clean_asphalt_nor_gl_1k.jpg",
+        "bytes": 210463
+      },
+      "roughness": {
+        "file": "/materials/dakar/asphalt-roughness.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clean_asphalt/clean_asphalt_rough_1k.jpg",
+        "bytes": 215442
+      }
+    }
+  },
+  {
+    "role": "paving",
+    "asset": "concrete_pavement",
+    "source": "https://polyhaven.com/a/concrete_pavement",
+    "license": "CC0",
+    "tileMetres": 2.0,
+    "maps": {
+      "color": {
+        "file": "/materials/dakar/paving-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement/concrete_pavement_diff_1k.jpg",
+        "bytes": 318791
+      },
+      "normal": {
+        "file": "/materials/dakar/paving-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement/concrete_pavement_nor_gl_1k.jpg",
+        "bytes": 442598
+      },
+      "roughness": {
+        "file": "/materials/dakar/paving-roughness.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement/concrete_pavement_rough_1k.jpg",
+        "bytes": 109627
+      }
+    }
+  },
+  {
+    "role": "wood",
+    "asset": "oak_wood_planks",
+    "source": "https://polyhaven.com/a/oak_wood_planks",
+    "license": "CC0",
+    "tileMetres": 2.0,
+    "maps": {
+      "color": {
+        "file": "/materials/dakar/wood-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_wood_planks/oak_wood_planks_diff_1k.jpg",
+        "bytes": 206381
+      },
+      "normal": {
+        "file": "/materials/dakar/wood-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_wood_planks/oak_wood_planks_nor_gl_1k.jpg",
+        "bytes": 59165
+      },
+      "roughness": {
+        "file": "/materials/dakar/wood-roughness.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_wood_planks/oak_wood_planks_rough_1k.jpg",
+        "bytes": 366221
+      }
+    }
+  },
+  {
+    "role": "fabric",
+    "asset": "fabric_pattern_05",
+    "source": "https://polyhaven.com/a/fabric_pattern_05",
+    "license": "CC0",
+    "tileMetres": 0.7,
+    "maps": {
+      "color": {
+        "file": "/materials/dakar/fabric-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fabric_pattern_05/fabric_pattern_05_col_01_1k.jpg",
+        "bytes": 493311
+      },
+      "normal": {
+        "file": "/materials/dakar/fabric-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fabric_pattern_05/fabric_pattern_05_nor_gl_1k.jpg",
+        "bytes": 383646
+      },
+      "roughness": {
+        "file": "/materials/dakar/fabric-roughness.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fabric_pattern_05/fabric_pattern_05_rough_1k.jpg",
+        "bytes": 258498
+      }
+    }
+  },
+  {
+    "role": "stone",
+    "asset": "sandstone_cracks",
+    "source": "https://polyhaven.com/a/sandstone_cracks",
+    "license": "CC0",
+    "tileMetres": 2.0,
+    "maps": {
+      "color": {
+        "file": "/materials/dakar/stone-color.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sandstone_cracks/sandstone_cracks_diff_1k.jpg",
+        "bytes": 343162
+      },
+      "normal": {
+        "file": "/materials/dakar/stone-normal.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sandstone_cracks/sandstone_cracks_nor_gl_1k.jpg",
+        "bytes": 540397
+      },
+      "roughness": {
+        "file": "/materials/dakar/stone-roughness.jpg",
+        "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sandstone_cracks/sandstone_cracks_rough_1k.jpg",
+        "bytes": 189229
+      }
+    }
+  }
+]

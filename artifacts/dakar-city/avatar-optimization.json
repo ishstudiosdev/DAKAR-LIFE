@@ -1,0 +1,130 @@
+{
+  "source": "public/avatars/Ch03_nonPBR.fbx",
+  "output": "public/avatars/dakar-player-browser.glb",
+  "generator": "Khronos glTF Blender I/O v5.2.40",
+  "sourceBytes": 20974352,
+  "outputBytes": 3337568,
+  "bytesReduction": 0.8408738443981487,
+  "sourceTriangles": 28106,
+  "outputTriangles": 28106,
+  "sourceBones": 65,
+  "outputJoints": 65,
+  "sourceGeometryAttributeBytes": 4721808,
+  "requiredBoneNames": [
+    "mixamorigHips",
+    "mixamorigHead",
+    "mixamorigLeftArm",
+    "mixamorigRightArm",
+    "mixamorigLeftUpLeg",
+    "mixamorigRightUpLeg"
+  ],
+  "sourceBoundsYUp": {
+    "min": [
+      -72.7910089677081,
+      -0.278610861493117,
+      -18.057653248585268
+    ],
+    "max": [
+      72.79104503044029,
+      166.16319270064758,
+      20.6478255363893
+    ]
+  },
+  "outputBoundsYUp": {
+    "min": [
+      -0.787205731166754,
+      8.251647331137396e-8,
+      -0.2092918482960165
+    ],
+    "max": [
+      0.7872058799138552,
+      1.8000006188000348,
+      0.20929218927631116
+    ],
+    "size": [
+      1.5744116110806092,
+      1.8000005362835616,
+      0.41858403757232765
+    ]
+  },
+  "images": [
+    {
+      "name": "Ch03_1001_Specular",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 15961
+    },
+    {
+      "name": "Ch03_1001_Normal",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1053248
+    },
+    {
+      "name": "Ch03_1001_Diffuse",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 859249
+    },
+    {
+      "name": "Ch03_1001_Glossiness",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 367171
+    }
+  ],
+  "sourceEmbeddedTextureSize": "four 4096 x 4096 PNGs",
+  "outputEmbeddedTextureSize": "four 1024 x 1024 PNGs",
+  "sourceDecodedRGBABytes": 268435456,
+  "outputDecodedRGBABytes": 16777216,
+  "materials": [
+    {
+      "name": "Ch03_Body",
+      "baseColorTexture": true,
+      "normalTexture": true,
+      "extensions": [
+        "KHR_materials_specular"
+      ]
+    }
+  ],
+  "animations": 0,
+  "sourcePreserved": true,
+  "normalization": "Already 1.8 m high, Y-up, centered X/Z and grounded; no runtime renormalization needed.",
+  "validation": {
+    "actualThreeGLTFLoader": true,
+    "headlessImagesOmittedInMemoryOnly": true,
+    "skinningUVAndBoneNames": true,
+    "sourceProportionsPreserved": true
+  },
+  "headlessParseTimesMs": {
+    "fbx": 7019.206,
+    "gltf": 236.12699999999995,
+    "note": "One isolated CPU parse; image decode excluded, not a browser FPS claim."
+  },
+  "localPoseAxisAngles": [
+    {
+      "name": "mixamorigHips",
+      "radians": 1.5707963610234383
+    },
+    {
+      "name": "mixamorigHead",
+      "radians": 0
+    },
+    {
+      "name": "mixamorigLeftArm",
+      "radians": 0
+    },
+    {
+      "name": "mixamorigRightArm",
+      "radians": 0.00047964689201441174
+    },
+    {
+      "name": "mixamorigLeftUpLeg",
+      "radians": 0
+    },
+    {
+      "name": "mixamorigRightUpLeg",
+      "radians": 0.0005643934325961045
+    }
+  ]
+}

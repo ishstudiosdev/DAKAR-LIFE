@@ -1,0 +1,253 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { CITY_LAYOUT, cityEntrance, cityWalkable, distanceToRoadSegment, type CityBuilding, type Point } from './dakar-city-layout';
+import { StudyKit, bakeStudyGroup, disposeStudy, type V3 } from './city-study-kit';
+import { makeBuilding, windowFrame, hipRoof, rail, pot, bench, lamp, terraceTable, poster } from './city-study-scene';
+import type { StudyBuilding } from './city-study-layout';
+import { applyDakarMaterials, type DakarMaterialLibrary, type MaterialRole } from './dakar-materials';
+import { addWorld3DFoliage } from './world-3d-foliage';
+import type { FoliagePlacement, FoliageModel } from './world-3d-foliage-layout';
+
+const WOOD=new Set(['#936b48','#604b37','#b78a5b','#c8a778','#b17d56','#78553e','#b78a5b','#ac9a77','#bfae86']);
+const METAL=new Set(['#34494a','#59665a','#414f4b','#325d64','#40544e','#5a6861']);
+const GLASS=new Set(['#88aeb5','#89b4bd','#bdd4ce']);
+class CityKit extends StudyKit {
+  override mat(color:string,roughness=.78,metalness=0){
+    const mat=super.mat(color,roughness,metalness);
+    if(WOOD.has(color))mat.userData.materialRole='wood';
+    else if(METAL.has(color))mat.userData.materialRole='metal';
+    else if(GLASS.has(color)||roughness<.3)mat.userData.materialRole='glass';
+    else if(['#62834d','#8ca45b','#725844','#658344','#81964d','#94a660','#587847','#73914d','#cf738b'].includes(color))mat.userData.materialRole='paint';
+    return mat;
+  }
+}
+function surface(k:StudyKit,g:THREE.Object3D,pos:V3,size:V3,color:string,role:MaterialRole,bevel=.02){const m=k.box(g,pos,size,color,bevel);m.userData.materialRole=role;return m;}
+const BROWN='#897052',CREAM='#d9cfb9',DARK='#34413e';
+function ribbon(k:StudyKit,g:THREE.Group,a:Point,b:Point,width:number,y:number,color:string,role:MaterialRole){
+  const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+  const m=surface(k,g,[(a.x+b.x)/2,y,(a.z+b.z)/2],[width,.035,len+.03],color,role,0);m.rotation.y=Math.atan2(dx,dz);return m;
+}
+function roundSurface(k:StudyKit,g:THREE.Group,p:Point,r:number,y:number,color:string,role:MaterialRole){const m=k.cylinder(g,[p.x,y,p.z],r,r,.035,color,32);m.userData.materialRole=role;return m;}
+function utilityPole(k:StudyKit,g:THREE.Group,x:number,z:number){
+  surface(k,g,[x,3.8,z],[.18,7.6,.18],'#83654b','wood');
+  for(const y of [6.4,7]){
+    surface(k,g,[x,y,z],[2.2,.13,.14],'#83654b','wood');
+    for(const side of [-1,1]){k.cylinder(g,[x+side*.84,y+.16,z],.06,.07,.22,'#87978f');}
+  }
+  surface(k,g,[x+.25,5.3,z],[.42,.85,.4],'#78837e','metal',.07);
+}
+function busStop(k:StudyKit,g:THREE.Group,x:number,z:number,yaw=0){
+  const root=new THREE.Group();root.position.set(x,0,z);root.rotation.y=yaw;g.add(root);
+  for(const side of [-1,1])surface(k,root,[side*2.35,1.55,0],[.07,2.7,.07],DARK,'metal');
+  surface(k,root,[0,2.9,.05],[5.3,.13,1.9],'#696e65','metal',.06);
+  surface(k,root,[0,1.65,-.6],[4.6,1.9,.045],'#9caaa1','glass',.01);
+  for(let i=0;i<4;i++)surface(k,root,[-1.7+i*1.1,1.65,-.57],[.035,1.9,.045],DARK,'metal');
+  bench(k,root,0,-.1);
+  surface(k,root,[-2.9,1.6,.3],[.05,2.8,.05],DARK,'metal');
+  k.label(root,'DAKAR · 221',[-2.9,2.95,.35],1.25,.65,{bg:'#4a6765',sub:'CAR RAPIDE'});
+}
+function streetArt(k:StudyKit,g:THREE.Group,x:number,z:number,yaw=0){
+  const root=new THREE.Group();root.position.set(x,0,z);root.rotation.y=yaw;g.add(root);
+  for(let i=0;i<4;i++)poster(k,root,(i-1.5)*1.12,0,0,['MBALAX','SABAR','LAMB','DAKAR ART'][i],['SOIRÉE LIVE · 221','DANSE & PERCUSSIONS','DIMANCHE · YOFF','ATELIERS OUVERTS'][i],['#865248','#496b62','#9b804e','#5f6b7b'][i]);
+}
+function storefrontType(b:CityBuilding):StudyBuilding['type']{
+  if(b.home)return 'home';
+  if(['fashion','design-studio'].includes(b.id))return 'fashion';
+  if(['sandaga-market','fish-market','fishing-coop','delivery-hub'].includes(b.id))return 'market';
+  if(b.id==='car'||b.id==='boat-workshop')return 'garage';
+  if(b.id==='salon')return 'salon';
+  if(['recording-studio','rooftop-radio','tech-campus','ocean-photo'].includes(b.id))return 'studio';
+  if(['dance-school','grand-theatre','arene-yoff','coast-fitness'].includes(b.id))return 'dance';
+  if(['record-shop','book-cafe','art-gallery','arcade','cinema','craft-house','furniture','tour-diallo','city-hall'].includes(b.id))return 'records';
+  return 'cafe';
+}
+function buildShell(k:CityKit,district:THREE.Group,b:CityBuilding){
+  if(b.outdoor)return;
+  const root=new THREE.Group();root.name=b.name;root.position.set(b.x,0,b.z);root.rotation.y=b.facing*Math.PI/2;district.add(root);
+  const fixed=new THREE.Group(),upper=new THREE.Group();root.add(fixed,upper);
+  const w=b.facing%2?b.d:b.w,d=b.facing%2?b.w:b.d;
+  const spec:StudyBuilding={id:b.id,name:b.name,owner:b.seller,activity:b.activity,block:b.home?'garden':'market',x:0,z:0,w,d,floors:Math.min(2,b.floors),facing:1,wall:b.wall,trim:b.trim,roof:b.floors>2?'terrace':b.roof,type:storefrontType(b)};
+  makeBuilding(k,fixed,upper,spec,[],false);
+  // Real facade articulation repeats in the vertical extension, not just a solid tall box.
+  if(b.floors>2){
+    for(let floor=2;floor<b.floors;floor++){
+      const y=3.5+floor*3.2;
+      surface(k,upper,[0,y-1.6,0],[w,3.2,d],b.wall,'plaster',.045);
+      surface(k,upper,[0,y,0],[w+.24,.16,d+.24],CREAM,'stone');
+      for(const side of [-1,1]){
+        const face=new THREE.Group();face.rotation.y=side===1?0:Math.PI;face.position.z=side*d/2;upper.add(face);
+        for(let i=0;i<Math.floor(w/2.7);i++)windowFrame(k,face,(i-(Math.floor(w/2.7)-1)/2)*2.7,y-1.65,.05,1.35,1.8,b.trim,false);
+      }
+    }
+    const h=3.5+(b.floors-1)*3.2;
+    surface(k,upper,[0,h+.14,0],[w+.5,.3,d+.5],CREAM,'stone');
+    for(const side of [-1,1])surface(k,upper,[0,h+.6,side*d/2],[w,.8,.22],b.wall,'plaster');
+  }
+  // Ground-level side windows, garden gates and service detailing.
+  if(b.home){
+    for(const side of [-1,1]){
+      const face=new THREE.Group();face.position.x=side*w/2;face.rotation.y=side*Math.PI/2;root.add(face);
+      for(const x of [-d*.22,d*.22])windowFrame(k,face,x,1.85,.14,1.25,1.65,b.trim,false);
+    }
+    const porch=new THREE.Group();porch.position.z=d/2+.8;root.add(porch);
+    for(const side of [-1,1]){surface(k,porch,[side*w*.36,1.7,0],[.18,3,.18],CREAM,'stone');}
+    surface(k,porch,[0,3.2,0],[w*.82,.17,2.1],CREAM,'wood');
+    rail(k,porch,-w*.28,.2,.85,w*.23,b.trim);rail(k,porch,w*.28,.2,.85,w*.23,b.trim);
+    surface(k,porch,[0,.12,1],[1.7,.16,1],CREAM,'stone');
+    surface(k,porch,[0,.05,1.5],[2,.08,.6],CREAM,'stone');
+    // Photovoltaic panel is physical roof furniture, not a flat colored square.
+    if(b.roof==='hip'){
+      const panel=new THREE.Group();panel.position.set(w*.22,b.floors>1?7.9:4.6,-d*.2);panel.rotation.x=-.25;root.add(panel);
+      surface(k,panel,[0,0,0],[2.6,.06,1.55],'#586569','metal');
+      for(let ix=0;ix<6;ix++)for(let iz=0;iz<3;iz++)surface(k,panel,[-1.1+ix*.44,.041,-.5+iz*.5],[.41,.012,.46],'#526277','glass',0);
+    }
+  }
+  if(['cafe','la-pointe','business-cafe','book-cafe','juice-bar','street-kitchen','dibiterie'].includes(b.id)){
+    for(const side of [-1,1])terraceTable(k,root,side*w*.31,d/2+2.1,b.id==='la-pointe'||b.id==='cafe');
+  }
+  if(b.id==='grand-theatre'||b.id==='city-hall'){
+    const facade=new THREE.Group();facade.position.z=d/2+.5;root.add(facade);
+    for(let i=0;i<7;i++){
+      const x=(i-3)*w*.12;
+      const col=k.cylinder(facade,[x,2.25,0],.26,.29,4.1,CREAM,16);col.userData.materialRole='stone';
+      surface(k,facade,[x,.3,0],[.72,.23,.72],CREAM,'stone');
+      surface(k,facade,[x,4.38,0],[.72,.2,.72],CREAM,'stone');
+    }
+    surface(k,facade,[0,4.68,0],[w*.95,.4,1.2],b.trim,'plaster');
+    k.label(facade,b.id==='grand-theatre'?'GRAND THÉÂTRE DE DAKAR':'MAISON DE LA VILLE',[0,4.68,.61],w*.83,.37,{bg:b.trim});
+  }
+  if(b.id==='cinema'){
+    const marquee=surface(k,root,[0,3.6,d/2+1.1],[w*.8,.6,2.3],'#a38b63','metal',.1);
+    for(let i=0;i<15;i++)k.ellipsoid(root,[-w*.35+i*w*.7/14,3.38,d/2+2.27],[.055,.055,.055],'#e0d2a4',8);
+    k.label(root,'CINÉ DAKAR',[0,3.7,d/2+2.28],w*.64,.45,{bg:'#5d6254',sub:'LE CINÉMA DU QUARTIER'});marquee.name='cinema-marquee';
+  }
+  const acZ=-d/2-.19;
+  surface(k,root,[w*.32,2.6,acZ],[.9,.48,.35],'#b7b4a5','metal');
+  for(let i=0;i<6;i++)surface(k,root,[w*.32-.35+i*.14,2.6,acZ-.18],[.035,.34,.015],'#787d72','metal',0);
+  if(b.id==='recording-studio'||b.id==='record-shop')streetArt(k,root,-w*.35,d/2+.23);
+}
+
+export type CityCar={root:THREE.Group;kind:'sedan'|'taxi'|'rapide';position:Point;yaw:number;length:number;width:number;traffic?:boolean};
+// The user will supply replacement car references; the supplied car rapide remains.
+export const CITY_PERSONAL_CARS_ENABLED=false;
+export function createDakarCityArt(materials:DakarMaterialLibrary){
+  const kit=new CityKit(),root=new THREE.Group(),ground=new THREE.Group(),districts=new Map<string,THREE.Group>(),streetProps=new THREE.Group(),dynamic=new THREE.Group();
+  root.name='Dakar Life · rebuilt original city';root.add(ground,streetProps,dynamic);
+  ground.name='Textured roads, pavements and ground';streetProps.name='Street furniture, utility lines and plazas';
+  surface(kit,ground,[0,-.15,0],[216,.27,144],'#c3baa6','paving',0);
+  // Ocean and coastline stay outside the land collider; tiled normals carry a restrained surface sheen.
+  const sea=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:'#527f83',roughness:.32,metalness:.18}));sea.rotation.x=-Math.PI/2;sea.position.set(-230,-.28,0);sea.receiveShadow=true;root.add(sea);
+  surface(kit,ground,[-98,-.04,0],[12,.06,144],'#cabf9b','stone',0);
+  for(const r of CITY_LAYOUT.roads){
+    for(let i=1;i<r.points.length;i++){
+      const a=r.points[i-1],b=r.points[i];ribbon(kit,ground,a,b,r.width+4.4,.08,'#c9c5b5','paving');
+      for(const p of [a,b])roundSurface(kit,ground,p,(r.width+4.4)/2,.08,'#c9c5b5','paving');
+    }
+  }
+  // Asphalt sits above all sidewalk ribbons, so connected junctions have no seams or overlaps.
+  for(const r of CITY_LAYOUT.roads)for(let i=1;i<r.points.length;i++){
+    const a=r.points[i-1],b=r.points[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
+    ribbon(kit,ground,a,b,r.width,.114,'#d7d9d2','asphalt');
+    for(const p of [a,b])roundSurface(kit,ground,p,r.width/2,.114,'#d7d9d2','asphalt');
+    if(len>7&&r.id!=='independence-ring')for(let distance=3;distance<len-3;distance+=5.5){
+      const x=a.x+dx*distance/len,z=a.z+dz*distance/len;
+      const mark=surface(kit,streetProps,[x,.14,z],[.1,.012,2.4],'#d2cdb5','paint',0);mark.rotation.y=Math.atan2(dx,dz);
+    }
+    for(const side of [-1,1])for(let distance=1.5;distance<len;distance+=2.5){
+      const x=a.x+dx*distance/len+nx*(r.width/2+.12)*side,z=a.z+dz*distance/len+nz*(r.width/2+.12)*side;
+      // Keep kerbs out of junction throats.
+      const insideOther=CITY_LAYOUT.roads.some(other=>other.id!==r.id&&other.points.slice(1).some((p,j)=>distanceToRoadSegment({x,z},other.points[j],p)<other.width/2+.2));
+      if(!insideOther){const curb=surface(kit,streetProps,[x,.18,z],[.22,.18,2.38],'#bcb7a6','stone',.015);curb.rotation.y=Math.atan2(dx,dz);}
+    }
+  }
+  for(const p of CITY_LAYOUT.plazas){
+    if(p.kind==='beach'){surface(kit,ground,[p.x,.04,p.z],[p.w,.05,p.d],'#c7b68f','stone',0);continue;}
+    if(p.radius)roundSurface(kit,ground,{x:p.x,z:p.z},p.radius,.19,'#c7c1ae','paving');
+    else surface(kit,ground,[p.x,.19,p.z],[p.w,.06,p.d],p.kind==='park'?'#acb193':'#d3c8ad',p.kind==='park'?'grass':'paving',.2);
+    if(p.statue){
+      const plinth=kit.cylinder(streetProps,[p.x,.74,p.z],2.05,2.2,1.16,'#bbb6a6',48);plinth.userData.materialRole='stone';
+      kit.cylinder(streetProps,[p.x,1.36,p.z],1.9,2.05,.16,'#c9c3b1',48).userData.materialRole='stone';
+      kPlaque(kit,streetProps,p.x,p.z);
+    }
+    if(p.kind==='park'||p.kind==='courtyard'){
+      for(const side of [-1,1])bench(kit,streetProps,p.x+side*p.w*.31,p.z,side>0?Math.PI/2:-Math.PI/2);
+      for(const x of [-p.w*.35,p.w*.35])for(const z of [-p.d*.35,p.d*.35])pot(kit,streetProps,p.x+x,p.z+z,1.4,.2,true);
+    }
+  }
+  for(const b of CITY_LAYOUT.buildings){let group=districts.get(b.district);if(!group){group=new THREE.Group();group.name=b.district;districts.set(b.district,group);root.add(group);}buildShell(kit,group,b);}
+  // The coastline promenade: an actual seawall, rail, benches and palms.
+  surface(kit,streetProps,[-102,.45,0],[.55,1,144],'#a9a99a','stone');
+  for(let z=-64;z<69;z+=8){
+    const rg=new THREE.Group();rg.position.set(-101.6,0,z);rg.rotation.y=Math.PI/2;streetProps.add(rg);rail(kit,rg,0,.4,0,7.8,'#596e6a');
+    if(z%16===0)bench(kit,streetProps,-97.5,z,Math.PI/2);
+  }
+  const foliage:FoliagePlacement[]=[];
+  const tree=(model:FoliageModel,x:number,z:number,height:number)=>{foliage.push({model,x,y:z,height,rotation:(Math.sin(x*37+z*17)*.5+.5)*Math.PI*2,elevation:.18});};
+  for(let z=-60;z<=60;z+=12)tree('PalmTree_2',-94,z,6.3+(z%3)*.2);
+  for(const r of CITY_LAYOUT.roads)for(let i=1;i<r.points.length;i++){
+    const a=r.points[i-1],b=r.points[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
+    for(let t=7;t<len-4;t+=15)for(const side of [-1,1]){
+      const x=a.x+dx*t/len+nx*(r.width/2+1.55)*side,z=a.z+dz*t/len+nz*(r.width/2+1.55)*side;
+      if(!cityWalkable({x,z},1.0)||CITY_LAYOUT.buildings.some(q=>Math.hypot(cityEntrance(q).x-x,cityEntrance(q).z-z)<2))continue;
+      if(t%30<15)tree(r.id.includes('corniche')?'PalmTree_1':'NormalTree_3',x,z,r.kind==='arterial'?5.8:4.7);
+      else lamp(kit,streetProps,x,z);
+    }
+  }
+  for(const b of CITY_LAYOUT.buildings){
+    const forward=new THREE.Vector2(Math.sin(b.facing*Math.PI/2),Math.cos(b.facing*Math.PI/2)),right=new THREE.Vector2(forward.y,-forward.x);
+    const frontage=b.facing%2?b.d:b.w,depth=b.facing%2?b.w:b.d;
+    for(const side of [-1,1]){
+      const x=b.x+right.x*frontage*.34*side+forward.x*(depth/2+.5),z=b.z+right.y*frontage*.34*side+forward.y*(depth/2+.5);
+      if(cityWalkable({x,z},.3))tree('Bush_Flowers',x,z,.6);
+    }
+    if(b.home){
+      for(let n=0;n<5;n++){
+        const x=b.x+right.x*(n-2)*frontage*.17-forward.x*(depth/2+.8),z=b.z+right.y*(n-2)*frontage*.17-forward.y*(depth/2+.8);
+        if(cityWalkable({x,z},.35))tree(n%3?'Bush':'Plant_1',x,z,n%3?1:1.3);
+      }
+    }
+  }
+  for(const p of CITY_LAYOUT.plazas.filter(p=>p.kind==='park'||p.kind==='courtyard'))for(const side of [-1,1]){
+    tree('NormalTree_5',p.x+side*p.w*.3,p.z-p.d*.28,5.5);
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;tree('Bush_Flowers',p.x+Math.cos(a)*p.w*.35,p.z+Math.sin(a)*p.d*.35,.7);}
+  }
+  // Cables, insulators and street infrastructure at a human-scaled frequency.
+  for(const z of [-50,-17,54]){
+    for(const x of [-32,0,32,64,96])if(cityWalkable({x:x+4,z:z+6},.3))utilityPole(kit,streetProps,x+4,z+6);
+    for(const x of [-32,0,32,64])for(const offset of [-.7,.7])kit.tube(streetProps,[[x+4+offset,7,z+6],[x+20+offset,6.4,z+6],[x+36+offset,7,z+6]],.014,'#41483f',12);
+  }
+  busStop(kit,streetProps,-38,-51,0);busStop(kit,streetProps,69,58,Math.PI);
+  for(const [x,z]of[[-67,12.75],[17.5,-53.5],[70,13.2]]){
+    streetArt(kit,streetProps,x,z);const drum=kit.cylinder(streetProps,[x+3,.63,z],.29,.29,.9,'#65706a',16);drum.userData.materialRole='metal';
+    surface(kit,streetProps,[x+3,1.13,z],[.68,.06,.68],'#3e4e47','metal');
+  }
+  // Zebra crossings and manholes, authored independently from asphalt granularity.
+  for(const [x,z,yaw]of[[-33,-17,0],[33,-17,0],[-33,21,0],[33,21,0],[-61,54,Math.PI/2],[65,-50,Math.PI/2]]){
+    const crossing=new THREE.Group();crossing.position.set(x,0,z);crossing.rotation.y=yaw;streetProps.add(crossing);
+    for(let i=-3;i<=3;i++)surface(kit,crossing,[i*.85,.146,0],[.46,.014,2.4],'#d0ccbc','paint',0);
+  }
+  for(const [x,z]of[[-20,-17],[20,21],[-61,54],[65,-50]]){kit.cylinder(streetProps,[x,.145,z],.37,.37,.018,'#555c53',24).userData.materialRole='metal';for(let n=-2;n<=2;n++)surface(kit,streetProps,[x+n*.1,.159,z],[.035,.008,.45],'#343e39','metal',0);}
+  applyDakarMaterials(ground,materials,'paving');applyDakarMaterials(streetProps,materials,'paint');bakeStudyGroup(ground,32,true);bakeStudyGroup(streetProps,24,true);
+  for(const group of districts.values()){applyDakarMaterials(group,materials,'plaster');bakeStudyGroup(group,24,true);}
+  const plants=addWorld3DFoliage(root as unknown as THREE.Scene,foliage,0,0,{cellSize:24,url:'/models/foliage/outdoor-browser.glb',castShadows:true,naturalColors:true});
+  let disposed=false;const carTemplates=new Map<string,THREE.Group>(),cars:CityCar[]=[];
+  const carUrls:Partial<Record<CityCar['kind'],string>>={rapide:'/models/city-study/vehicles/dakar-car-rapide.glb',...(CITY_PERSONAL_CARS_ENABLED?{sedan:'/models/city-study/vehicles/teranga-sedan.glb',taxi:'/models/city-study/vehicles/dakar-taxi.glb'}:{})};
+  const carsReady=Promise.all(Object.entries(carUrls).map(async([kind,url])=>{
+    const asset=await new GLTFLoader().loadAsync(url);if(disposed){disposeStudy(asset.scene);return;}carTemplates.set(kind,asset.scene);
+    asset.scene.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
+  }));
+  const monumentReady=new GLTFLoader().loadAsync('/models/dakar-city/monument.glb').then(asset=>{
+    if(disposed){disposeStudy(asset.scene);return;}
+    const model=asset.scene;model.position.set(0,1.45,21);model.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});dynamic.add(model);
+  });
+  const addCar=(kind:CityCar['kind'],p:Point,yaw:number,traffic=false)=>{
+    const template=carTemplates.get(kind);if(!template)throw new Error('Vehicle not ready: '+kind);
+    const group=template.clone(true);group.position.set(p.x,.15,p.z);group.rotation.y=yaw;dynamic.add(group);
+    const car:CityCar={root:group,kind,position:{...p},yaw,length:kind==='rapide'?5.7:4.5,width:kind==='rapide'?2.5:2.22,traffic};cars.push(car);return car;
+  };
+  const ready=Promise.all([materials.ready,plants.ready,carsReady,monumentReady]).then(()=>undefined);void ready.catch(()=>{});
+  return {root,cars,ready,addCar,foliageCount:foliage.length,districts,
+    setOverview(on:boolean){for(const g of districts.values())g.visible=true;root.userData.overview=on;},
+    dispose(){disposed=true;plants.dispose();disposeStudy(root);carTemplates.forEach(c=>disposeStudy(c));kit.dispose();root.removeFromParent();}};
+}
+function kPlaque(k:StudyKit,g:THREE.Group,x:number,z:number){k.label(g,'TERANGA',[x,.8,z+2.12],1.1,.42,{bg:'#514a39',sub:'DAKAR · SÉNÉGAL'});}

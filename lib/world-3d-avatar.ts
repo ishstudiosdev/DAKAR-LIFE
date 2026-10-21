@@ -15,17 +15,17 @@ export type World3DAppearance = {
 
 type RigBone = { bone: THREE.Bone; rest: THREE.Quaternion };
 type PlayerRig = { model: THREE.Group; bones: Map<string, RigBone> };
-const PLAYER_MODEL_URL = "/avatars/Ch03_nonPBR.fbx";
+const PLAYER_MODEL_URL = "/avatars/dakar-player-browser.glb";
 const playerAxis = new THREE.Vector3(1, 0, 0);
 const playerSwing = new THREE.Quaternion();
 let playerTemplatePromise: Promise<{ model: THREE.Group; clone: (source: THREE.Object3D) => THREE.Object3D }> | null = null;
 
 function playerTemplate() {
   if (!playerTemplatePromise) playerTemplatePromise = Promise.all([
-    import("three/addons/loaders/FBXLoader.js"),
+    import("three/addons/loaders/GLTFLoader.js"),
     import("three/addons/utils/SkeletonUtils.js"),
-  ]).then(async ([{ FBXLoader }, { clone }]) => {
-    const source = await new FBXLoader().loadAsync(PLAYER_MODEL_URL);
+  ]).then(async ([{ GLTFLoader }, { clone }]) => {
+    const source = (await new GLTFLoader().loadAsync(PLAYER_MODEL_URL)).scene;
     source.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(source);
     const height = bounds.max.y - bounds.min.y;
@@ -65,10 +65,10 @@ function independentPlayerCopy(source: THREE.Object3D): THREE.Group {
   return model;
 }
 
-/** Replace only the local player's temporary block avatar; NPCs retain their own appearances. */
+/** Browser derivative preserves the supplied character's skeleton and original source. */
 export function createWorld3DPlayerAvatar(appearance: World3DAppearance, onError?: () => void): THREE.Group {
   const group = createWorld3DAvatar(appearance);
-  void playerTemplate().then(({ model, clone }) => {
+  const ready=playerTemplate().then(({ model, clone }) => {
     if (group.userData.disposed) return;
     const character = independentPlayerCopy(clone(model));
     const bones = new Map<string, RigBone>();
@@ -84,7 +84,9 @@ export function createWorld3DPlayerAvatar(appearance: World3DAppearance, onError
     group.clear();
     group.add(character);
     group.userData.playerRig = { model: character, bones } satisfies PlayerRig;
-  }).catch((error) => { console.error("Dakar Life player FBX failed to load", error); onError?.(); });
+  });
+  group.userData.ready=ready;
+  void ready.catch((error) => { console.error("Dakar Life player model failed to load", error); onError?.(); });
   return group;
 }
 

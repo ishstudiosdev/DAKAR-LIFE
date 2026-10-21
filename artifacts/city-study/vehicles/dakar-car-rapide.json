@@ -1,0 +1,34 @@
+{
+  "name": "dakar-car-rapide",
+  "authorship": "Original custom modeled Dakar Life study",
+  "units": "metres",
+  "gltfUp": "+Y",
+  "gltfForward": "+Z",
+  "ground": 0,
+  "bounds": {
+    "min": [
+      -1.25,
+      0.0,
+      -2.890000104904175
+    ],
+    "max": [
+      1.25,
+      2.6716506481170654,
+      2.7916998863220215
+    ]
+  },
+  "dimensions": {
+    "width": 2.5,
+    "height": 2.6716506481170654,
+    "length": 5.681699991226196
+  },
+  "triangles": 26040,
+  "editableMeshes": 342,
+  "materials": 14,
+  "textureCount": 10,
+  "animationClips": 0,
+  "collisionProxyRecommendation": "Box matching body width/length; ground origin; wheels are visual only",
+  "exportMeshes": 14,
+  "glbBytes": 1122604,
+  "imageCount": 2
+}

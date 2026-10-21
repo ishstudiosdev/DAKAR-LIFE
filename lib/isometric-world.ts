@@ -37,7 +37,7 @@ export type Neighborhood = {
   color: string;
   ground: [string, string];
   road: string;
-  /** Two-tile-wide road bands; walkable, purely visual. */
+  /** Street center bands; expanded into four-metre road footprints. */
   roads: { axis: "x" | "y"; at: number }[];
   /** Walkable ground patches drawn over the base tiles (parks, sand, plazas). */
   zones: (Footprint & { colors: [string, string] })[];
@@ -49,7 +49,9 @@ export type Neighborhood = {
   labels: [string, number, number][];
   spawn: Point;
 };
-export const DISTRICT_SIZE = 36;
+/** One map tile is one metre. Authoring coordinates below are doubled once. */
+export const CITY_LAYOUT_VERSION = 2;
+export const DISTRICT_SIZE = 72;
 // Compact street blocks frame generous public spaces. Destinations and collision
 // footprints share this data; decorative buildings are real, navigable businesses.
 const shop = (id:string,name:string,seller:string,role:string,x:number,y:number,w:number,d:number,color:string,
@@ -160,6 +162,18 @@ export const NEIGHBORHOODS: Neighborhood[] = [
     labels:[["Parvis des artistes",18,12],["Rue du rythme",17,30]],spawn:{x:10,y:22},
   },
 ];
+// Reconstruct the branch's connected blocks at human scale: four-metre local
+// streets, generous plots and pedestrian passages beside the 1.8m player.
+const expand = <T extends Footprint>(p: T): T => ({...p,x:p.x*2,y:p.y*2,w:p.w*2,d:p.d*2});
+for (const n of NEIGHBORHOODS) {
+  n.places=n.places.map(expand); n.home=expand(n.home); n.props=n.props.map(expand);
+  n.zones=n.zones.map(expand); n.roads=n.roads.map(r=>({...r,at:r.at*2}));
+  n.trees=n.trees.map(([x,y,p])=>[x*2,y*2,p]);
+  n.labels=n.labels.map(([text,x,y])=>[text,x*2,y*2]);
+  n.spawn={x:n.spawn.x*2,y:n.spawn.y*2};
+  n.road="#535b5c";
+  n.ground=n.id==='yoff'?["#d9c5a2","#e2d0af"]:n.id==='sandaga'?["#cbb795","#dbc7a6"]:["#d8cdb6","#e3d7c1"];
+}
 export const DEFAULT_NEIGHBORHOOD: NeighborhoodId = "centre-ville";
 export function neighborhood(id: string): Neighborhood {
   return (
@@ -204,7 +218,7 @@ const GRID: Record<NeighborhoodId, [number, number]> = {
   "grand-theatre": [2, 1],
 };
 export const CITY_W = DISTRICT_SIZE * 3;
-export const CITY_H = DISTRICT_SIZE * 2;
+export const CITY_H = DISTRICT_SIZE * 2 + 56;
 export const origin = (id: NeighborhoodId): Point => ({
   x: GRID[id][0] * DISTRICT_SIZE,
   y: GRID[id][1] * DISTRICT_SIZE,
@@ -226,8 +240,8 @@ export const DISTRICTS: District[] = NEIGHBORHOODS.map((n) => {
     bounds: { ...o, w: DISTRICT_SIZE, d: DISTRICT_SIZE },
     roads: n.roads.map((r) =>
       r.axis === "x"
-        ? { x: o.x + r.at, y: o.y, w: 2, d: DISTRICT_SIZE }
-        : { x: o.x, y: o.y + r.at, w: DISTRICT_SIZE, d: 2 },
+        ? { x: o.x + r.at, y: o.y, w: 4, d: DISTRICT_SIZE }
+        : { x: o.x, y: o.y + r.at, w: DISTRICT_SIZE, d: 4 },
     ),
     zones: n.zones.map((z) => offset(z, o)),
     places: n.places.map((p) => offset(p, o)),
@@ -240,9 +254,9 @@ export const DISTRICTS: District[] = NEIGHBORHOODS.map((n) => {
 });
 /** Seam boulevards between districts. */
 export const BOULEVARDS: Footprint[] = [
-  { x: DISTRICT_SIZE - 1, y: 0, w: 2, d: CITY_H },
-  { x: DISTRICT_SIZE * 2 - 1, y: 0, w: 2, d: CITY_H },
-  { x: 0, y: DISTRICT_SIZE - 1, w: CITY_W, d: 2 },
+  { x: DISTRICT_SIZE - 2, y: 0, w: 4, d: CITY_H },
+  { x: DISTRICT_SIZE * 2 - 2, y: 0, w: 4, d: CITY_H },
+  { x: 0, y: DISTRICT_SIZE - 2, w: CITY_W, d: 4 },
 ];
 export const district = (id: NeighborhoodId) =>
   DISTRICTS.find((d) => d.id === id)!;
@@ -282,15 +296,15 @@ export const entrance = (p: Place): Point => ({
 const within = (r: Footprint, x: number, y: number) =>
   x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d;
 // One continuous coastline around the outer west, north and east edges.
-export const COAST_NORTH = 4;
-export const COAST_WEST = 1;
-export const COAST_EAST = CITY_W - 4;
+export const COAST_NORTH = 8;
+export const COAST_WEST = 2;
+export const COAST_EAST = CITY_W - 8;
 export const BEACH_SECTIONS = [
-  {id:'beach-ngor',side:'west',x:COAST_WEST,y:9,w:4,d:8},
-  {id:'beach-yoff',side:'north',x:86,y:COAST_NORTH,w:10,d:2},
-  {id:'beach-sport',side:'east',x:COAST_EAST-2,y:60,w:2,d:7},
+  {id:'beach-ngor',side:'west',x:COAST_WEST,y:18,w:8,d:16},
+  {id:'beach-yoff',side:'north',x:172,y:COAST_NORTH,w:20,d:4},
+  {id:'beach-sport',side:'east',x:COAST_EAST-4,y:120,w:4,d:14},
 ] as const;
-const COAST_CORNER = 7;
+const COAST_CORNER = 14;
 export function isWater(x: number, y: number) {
   if (x < COAST_WEST || y < COAST_NORTH || x >= COAST_EAST) return true;
   const cx = COAST_EAST - COAST_CORNER,
@@ -300,6 +314,49 @@ export function isWater(x: number, y: number) {
 /** Sand is confined to the three named beaches on the outer coastline. */
 export function isBeach(x: number, y: number) {
   return x>=0&&y>=0&&x<CITY_W&&y<CITY_H&&!isWater(x,y)&&BEACH_SECTIONS.some(r=>within(r,x,y));
+}
+
+/** Residential infill occupies unused blocks, keeping parks and two-metre lanes open. */
+export const SUBURBS = ([
+  { hood: 'sandaga', name: 'Cité des Jardins' },
+  { hood: 'plateau', name: 'Cité Atlantique' },
+  { hood: 'grand-theatre', name: 'Cité des Artistes' },
+] as const).map(spec => {
+  const owner=district(spec.hood), y=DISTRICT_SIZE*2, x=owner.bounds.x;
+  const park={x:x+28,y:y+20,w:12,d:12};
+  const extensions=owner.roads.filter(r=>r.d>r.w).map(r=>({x:r.x,y,w:r.w,d:56}));
+  owner.bounds.d+=56;
+  owner.roads.push(...extensions,...[12,34,52].map(offset=>({x,y:y+offset,w:DISTRICT_SIZE,d:4})));
+  owner.zones.push({...park,colors:['#83a56b','#91b47c']},
+    {x:park.x+5,y:park.y,w:2,d:12,colors:['#d9c8a5','#d9c8a5']},
+    {x:park.x,y:park.y+5,w:12,d:2,colors:['#d9c8a5','#d9c8a5']});
+  owner.trees.push([park.x+2,park.y+2,false],[park.x+9,park.y+9,true]);
+  return {...spec,bounds:{x,y,w:DISTRICT_SIZE,d:56},park};
+});
+export const RESIDENTIAL_LOTS: (Footprint & { hood: NeighborhoodId; variant: number; suburb?: string })[] = [];
+const overlaps = (a:Footprint,b:Footprint,gap=0) => a.x < b.x+b.w+gap && a.x+a.w+gap>b.x && a.y<b.y+b.d+gap && a.y+a.d+gap>b.y;
+for(const d of DISTRICTS){
+  let count=0;
+  const protectedPlots=[...d.places,d.home,...d.props,...d.zones,...d.roads,...BOULEVARDS];
+  for(let y=d.bounds.y+10;y<d.bounds.y+DISTRICT_SIZE-9&&count<8;y+=2)for(let x=d.bounds.x+5;x<d.bounds.x+DISTRICT_SIZE-8&&count<8;x+=2){
+    const lot={x,y,w:6,d:7,hood:d.id,variant:count};
+    if(protectedPlots.some(p=>overlaps(lot,p,1))||RESIDENTIAL_LOTS.some(p=>overlaps(lot,p,2)))continue;
+    if(d.places.some(p=>overlaps(lot,{...entrance(p),w:2,d:3},1)))continue;
+    if(d.trees.some(([tx,ty])=>within({x:x-1,y:y-1,w:8,d:9},tx,ty)))continue;
+    if([ [x,y],[x+5,y],[x,y+6],[x+5,y+6] ].some(([px,py])=>isWater(px,py)||isBeach(px,py)))continue;
+    RESIDENTIAL_LOTS.push(lot);count++;
+  }
+}
+
+for(const suburb of SUBURBS){
+  const owner=district(suburb.hood);
+  let variant=0;
+  for(const row of [1,19,41])for(const col of [4,16,28,40,52]){
+    const lot={x:suburb.bounds.x+col,y:suburb.bounds.y+row,w:10,d:10,hood:suburb.hood,variant:variant++,suburb:suburb.name};
+    if([...owner.roads,...BOULEVARDS,suburb.park].some(p=>overlaps(lot,p)))continue;
+    if(isWater(lot.x,lot.y)||isWater(lot.x+lot.w-1,lot.y+lot.d-1))continue;
+    RESIDENTIAL_LOTS.push(lot);
+  }
 }
 
 /** Precomputed walkability for fast pathfinding over the whole city. */
@@ -323,19 +380,22 @@ export function buildCity(homeHood: NeighborhoodId): CityMap {
       if (x < 1 || y < 1 || x >= CITY_W - 1 || y >= CITY_H - 1)
         solid[at(x, y)] = 1;
   for (const d of DISTRICTS) {
+    fill(d.home, solid);
     d.places.forEach((p) => fill(p, solid));
     d.props.forEach((p) => fill(p, solid));
     d.roads.forEach((r) => fill(r, road));
   }
   fill(homePlace(homeHood), solid);
+  RESIDENTIAL_LOTS.forEach(lot=>fill(lot,solid));
   for (let x = 0; x < CITY_W; x++)
     for (let y = 0; y < CITY_H; y++) if (isWater(x, y)) solid[at(x, y)] = 1;
   BOULEVARDS.forEach((r) => fill(r, road));
   const crosswalk = new Uint8Array(CITY_W * CITY_H);
   const roadAt=(x:number,y:number)=>x>=0&&y>=0&&x<CITY_W&&y<CITY_H&&!!road[at(x,y)]&&!solid[at(x,y)];
-  for(let x=1;x<CITY_W-1;x++)for(let y=1;y<CITY_H-1;y++) {
-    if(!roadAt(x,y)||!roadAt(x-1,y)||!roadAt(x+1,y)||!roadAt(x,y-1)||!roadAt(x,y+1))continue;
-    for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(roadAt(x+dx,y+dy))crosswalk[at(x+dx,y+dy)]=1;
+  const streets=[...DISTRICTS.flatMap(d=>d.roads),...BOULEVARDS];
+  for(const v of streets.filter(r=>r.d>r.w))for(const h of streets.filter(r=>r.w>r.d)){
+    if(!overlaps(v,h))continue;
+    for(let x=v.x-1;x<v.x+v.w+1;x++)for(let y=h.y-1;y<h.y+h.d+1;y++)if(roadAt(x,y))crosswalk[at(x,y)]=1;
   }
   return { homeHood, solid, road, crosswalk };
 }

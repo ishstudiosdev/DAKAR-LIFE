@@ -1,0 +1,130 @@
+[
+  {
+    "name": "1Story",
+    "width": 1.2881839682566334,
+    "depth": 1.3004284943565598,
+    "height": 1,
+    "atlases": [
+      "Texture_Blue",
+      "Texture_DarkBlue",
+      "Texture_Green",
+      "Texture_Red",
+      "Texture_Yellow",
+      "Texture_Light",
+      "Texture_Light2",
+      "Texture_DarkPurple"
+    ]
+  },
+  {
+    "name": "2Story_Balcony",
+    "width": 0.7332179759910713,
+    "depth": 0.8600931453769948,
+    "height": 1,
+    "atlases": [
+      "Texture_Blue",
+      "Texture_DarkBlue",
+      "Texture_Green",
+      "Texture_Red",
+      "Texture_Yellow",
+      "Texture_Light",
+      "Texture_Light2",
+      "Texture_DarkPurple"
+    ]
+  },
+  {
+    "name": "2Story_Columns",
+    "width": 0.7796560140177008,
+    "depth": 0.8989020639733882,
+    "height": 1,
+    "atlases": [
+      "Texture_Blue",
+      "Texture_DarkBlue",
+      "Texture_Green",
+      "Texture_Red",
+      "Texture_Yellow",
+      "Texture_Light",
+      "Texture_Light2",
+      "Texture_DarkPurple"
+    ]
+  },
+  {
+    "name": "2Story_Sidehouse",
+    "width": 1.2578405164868067,
+    "depth": 0.9183594741928792,
+    "height": 1,
+    "atlases": [
+      "Texture_Blue",
+      "Texture_DarkBlue",
+      "Texture_Green",
+      "Texture_Red",
+      "Texture_Yellow",
+      "Texture_Light",
+      "Texture_Light2",
+      "Texture_DarkPurple"
+    ]
+  },
+  {
+    "name": "2Story_Stairs",
+    "width": 0.7862963281083772,
+    "depth": 0.922356112623937,
+    "height": 1,
+    "atlases": [
+      "Texture_Blue",
+      "Texture_DarkBlue",
+      "Texture_Green",
+      "Texture_Red",
+      "Texture_Yellow",
+      "Texture_Light",
+      "Texture_Light2",
+      "Texture_DarkPurple"
+    ]
+  },
+  {
+    "name": "3Story_Small",
+    "width": 0.4960008412883673,
+    "depth": 0.5131393494392373,
+    "height": 1,
+    "atlases": [
+      "Texture_Blue",
+      "Texture_DarkBlue",
+      "Texture_Green",
+      "Texture_Red",
+      "Texture_Yellow",
+      "Texture_Light",
+      "Texture_Light2",
+      "Texture_DarkPurple"
+    ]
+  },
+  {
+    "name": "4Story_Center",
+    "width": 0.47549610386558977,
+    "depth": 0.4973009536435073,
+    "height": 1,
+    "atlases": [
+      "Texture_Blue",
+      "Texture_DarkBlue",
+      "Texture_Green",
+      "Texture_Red",
+      "Texture_Yellow",
+      "Texture_Light",
+      "Texture_Light2",
+      "Texture_DarkPurple"
+    ]
+  },
+  {
+    "name": "4Story_Wide_2Doors",
+    "width": 1.3254364711782667,
+    "depth": 0.5234179607044305,
+    "height": 1,
+    "atlases": [
+      "Texture_Blue",
+      "Texture_DarkBlue",
+      "Texture_Green",
+      "Texture_Red",
+      "Texture_Yellow",
+      "Texture_Light",
+      "Texture_Light2",
+      "Texture_DarkPurple"
+    ]
+  }
+]

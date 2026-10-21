@@ -1,0 +1,33 @@
+{
+  "name": "teranga-sedan",
+  "authorship": "Original custom modeled Dakar Life study",
+  "units": "metres",
+  "gltfUp": "+Y",
+  "gltfForward": "+Z",
+  "ground": 0,
+  "bounds": {
+    "min": [
+      -1.1100000143051147,
+      -0.00010766135528683662,
+      -2.2407000064849854
+    ],
+    "max": [
+      1.1100000143051147,
+      1.5396898984909058,
+      2.2316999435424805
+    ]
+  },
+  "dimensions": {
+    "width": 2.2200000286102295,
+    "height": 1.5397975598461926,
+    "length": 4.472399950027466
+  },
+  "triangles": 17520,
+  "editableMeshes": 164,
+  "materials": 11,
+  "textureCount": 0,
+  "animationClips": 0,
+  "collisionProxyRecommendation": "Box matching body width/length; ground origin; wheels are visual only",
+  "exportMeshes": 11,
+  "glbBytes": 522288
+}

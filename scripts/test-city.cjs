@@ -53,7 +53,7 @@ for(const hood of w.DISTRICTS.map(d=>d.id)){
   const paving=sidewalkTiles(city);
   assert.ok(paving.length>100,`${hood} has visible pedestrian paving`);
   const lamps=streetLampSites(city);
-  assert.ok(lamps.length>=20&&lamps.length<=150,`${hood} has sparse street lighting`);
+  assert.ok(lamps.length>=20&&lamps.length<=Math.ceil(w.CITY_W*w.CITY_H/200),`${hood} has sparse street lighting proportional to map area`);
   for(const lamp of lamps){
     const tile={x:Math.floor(lamp.x),y:Math.floor(lamp.y)};
     assert.ok(paving.some(p=>p.x===tile.x&&p.y===tile.y),`${hood} lamp stands on a sidewalk`);

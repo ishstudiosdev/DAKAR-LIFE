@@ -1,0 +1,31 @@
+{
+  "source": "User-supplied outdoor FBX and texture packs",
+  "model": "outdoor.glb",
+  "models": [
+    "PalmTree_1",
+    "PalmTree_2",
+    "PalmTree_3",
+    "NormalTree_3",
+    "NormalTree_5",
+    "Bush",
+    "Bush_Small",
+    "Bush_Flowers",
+    "Grass_Large",
+    "Grass_Small",
+    "Grass_Large_Extruded",
+    "Plant_1",
+    "Flower_1_Clump",
+    "Flower_2_Clump"
+  ],
+  "materials": [
+    "PalmTree_Trunk",
+    "PalmTree_Leaves",
+    "NormalTree_Bark",
+    "NormalTree_Leaves",
+    "Bush_Leaves",
+    "Flowers",
+    "Grass"
+  ],
+  "bytes": 2528080,
+  "normalization": "Each model has unit height, is centered on X/Z, and rests at Y=0."
+}

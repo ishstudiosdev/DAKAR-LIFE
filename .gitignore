@@ -7,6 +7,8 @@ output/
 *.log
 .superpowers/
 tsconfig.tsbuildinfo
+*.blend1
+artifacts/tooling/*-smoke.glb
 docs/*.png
 .local-data/
 supabase/.temp/

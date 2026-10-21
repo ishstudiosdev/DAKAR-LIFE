@@ -1,0 +1,86 @@
+[
+  {
+    "name": "House",
+    "width": 0.86362603149128,
+    "depth": 1.2124895392583617,
+    "height": 1,
+    "atlases": [
+      "HouseTexture1",
+      "HouseTexture2",
+      "HouseTexture3",
+      "HouseTexture4"
+    ]
+  },
+  {
+    "name": "House2",
+    "width": 0.934575322618553,
+    "depth": 1.0745157185367415,
+    "height": 1,
+    "atlases": [
+      "HouseTexture1",
+      "HouseTexture2",
+      "HouseTexture3",
+      "HouseTexture4"
+    ]
+  },
+  {
+    "name": "House3",
+    "width": 0.6316688061008404,
+    "depth": 0.7223004516242479,
+    "height": 1,
+    "atlases": [
+      "HouseTexture1",
+      "HouseTexture2",
+      "HouseTexture3",
+      "HouseTexture4"
+    ]
+  },
+  {
+    "name": "House4",
+    "width": 1.6112367864633617,
+    "depth": 1.069716917706206,
+    "height": 1,
+    "atlases": [
+      "HouseTexture1",
+      "HouseTexture2",
+      "HouseTexture3",
+      "HouseTexture4"
+    ]
+  },
+  {
+    "name": "House5",
+    "width": 1.6112364001538075,
+    "depth": 1.6311500213508228,
+    "height": 1,
+    "atlases": [
+      "HouseTexture1",
+      "HouseTexture2",
+      "HouseTexture3",
+      "HouseTexture4"
+    ]
+  },
+  {
+    "name": "Flat",
+    "width": 0.6846666143216843,
+    "depth": 0.6768850371027353,
+    "height": 1,
+    "atlases": [
+      "HouseTexture1",
+      "HouseTexture2",
+      "HouseTexture3",
+      "HouseTexture4"
+    ]
+  },
+  {
+    "name": "Flat2",
+    "width": 0.6847651737795705,
+    "depth": 0.5974477533297414,
+    "height": 1,
+    "atlases": [
+      "HouseTexture1",
+      "HouseTexture2",
+      "HouseTexture3",
+      "HouseTexture4"
+    ]
+  }
+]

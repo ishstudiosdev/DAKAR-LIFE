@@ -27,6 +27,9 @@ import { needsWalkMultiplier } from "@/lib/needs-effects";
 import { actionPresentation, type ActionSound } from "@/lib/action-presentation";
 import { beachTiles, crossingMarkers, sidewalkTiles, streetLampSites, waterTiles } from "@/lib/world-3d-streets";
 import { batchStaticCityBoxes } from "@/lib/world-3d-batching";
+import { addDakarBuilding, addDakarHomes, addDakarCommercial, addDakarStreets, addDakarCoast, addPirogue } from "@/lib/world-3d-dakar";
+import { addWorld3DFoliage, addWorld3DGroundCover } from "@/lib/world-3d-foliage";
+import { world3DFoliageLayout } from "@/lib/world-3d-foliage-layout";
 import { fitBuildingToLot } from "@/lib/world-3d-building-fit";
 import { world3DBuildingStyle } from "@/lib/world-3d-building-style";
 import { outdoorMarker } from "@/lib/world-3d-outdoor";
@@ -56,122 +59,6 @@ function block(parent: THREE.Object3D, w: number, h: number, d: number, x: numbe
   mesh.userData.cityStaticBox = true;
   mesh.position.set(x, y, z); mesh.castShadow = cast; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 }
-function label(parent: THREE.Object3D, title: string, width: number, at: [number, number, number]) {
-  const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 128;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#233e39"; ctx.fillRect(0, 0, 512, 128);
-  ctx.fillStyle = "#fff0d5"; ctx.font = "bold 45px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(title.toUpperCase(), 256, 65, 485);
-  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(width, 0.45), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
-  face.position.set(...at); parent.add(face);
-}
-function addOutdoorLandmark(scene: THREE.Scene, place: Place) {
-  const marker = outdoorMarker(place);
-  if (!marker) return;
-  const g = new THREE.Group();
-  g.position.set(X(place.x + place.w / 2), 0, Z(place.y + place.d / 2));
-  scene.add(g);
-  const accent = C(place.color);
-  block(g, Math.min(place.w * 0.82, 2.3), 0.12, Math.min(place.d * 0.7, 1.1), 0, 0.06, 0, 0xd3b783, false);
-  for (const side of [-1, 1]) block(g, 0.07, 1.65, 0.07, side * Math.min(0.62, place.w * 0.3), 0.88, -0.15, 0x795f45);
-  block(g, Math.min(1.45, place.w * 0.75), 0.1, 0.12, 0, 1.69, -0.15, accent);
-  label(g, place.name, Math.min(1.55, place.w * 0.78), [0, 1.34, 0.01]);
-  if (marker === "surf") {
-    block(g, 0.22, 1.28, 0.1, -0.43, 0.7, 0.12, 0x3aa5a8);
-    block(g, 0.07, 1.03, 0.11, -0.43, 0.7, 0.18, 0xf3ddb0, false);
-  } else if (marker === "fishing") {
-    block(g, Math.min(1.7, place.w * 0.38), 0.27, 0.42, -0.37, 0.23, 0.19, 0x527f8d);
-    for (const x of [-0.1, 0.22]) block(g, 0.22, 0.25, 0.22, x, 0.26, 0.27, 0xb38451);
-  } else if (marker === "training") {
-    for (const x of [-0.42, 0.42]) block(g, 0.07, 0.93, 0.07, x, 0.49, 0.2, 0x8a6750);
-    block(g, 0.91, 0.07, 0.07, 0, 0.94, 0.2, 0xc57454);
-  } else block(g, 0.7, 0.35, 0.45, 0, 0.23, 0.2, accent);
-  fitBuildingToLot(g, place.w, place.d);
-}
-function addBuilding(scene: THREE.Scene, place: Place) {
-  if (place.outdoor) { addOutdoorLandmark(scene, place); return; }
-  const g = new THREE.Group(); g.position.set(X(place.x + place.w / 2), 0, Z(place.y + place.d / 2)); scene.add(g);
-  const h = Math.max(1.35, Math.min(7.8, (place.h ?? 72) / 25));
-  const identity = world3DBuildingStyle(place);
-  const body = C(place.color); body.lerp(C(identity.wall), 0.52);
-  const w = place.w - 0.22, d = place.d - 0.22;
-  const style = place.architecture ?? "terrace";
-  const glass = style === "glass";
-  const civic = style === "civic";
-  const market = style === "market";
-  const terrace = style === "terrace";
-  block(g, w + 0.18, 0.12, d + 0.18, 0, 0.02, 0, 0xb9ac91, false);
-  block(g, w, h, d, 0, h / 2, 0, body);
-  const roofColor = glass ? 0x879994 : civic ? C(identity.trim) : C(identity.roof);
-  block(g, w + (style === "pavilion" ? 0.62 : 0.25), 0.18, d + (style === "pavilion" ? 0.62 : 0.24), 0, h + 0.09, 0, roofColor);
-  if (terrace || civic) {
-    for (const side of [-1, 1]) {
-      block(g, w + 0.28, 0.35, 0.12, 0, h + 0.3, side * d / 2, roofColor, false);
-      block(g, 0.12, 0.35, d + 0.28, side * w / 2, h + 0.3, 0, roofColor, false);
-    }
-  } else if (glass) {
-    block(g, w * 0.3, 0.35, d * 0.28, w * 0.18, h + 0.36, -d * 0.16, 0x738a88);
-  }
-  const accent = glass ? C(identity.glass) : C(identity.accent);
-  const floors = Math.max(1, Math.floor(h / (glass ? 1.35 : 1.5)));
-  const columns = Math.max(1, Math.floor(w / (glass ? 1.05 : 1.2)));
-  for (let floor = 1; floor < floors; floor++) {
-    const wy = floor * h / floors + 0.25;
-    if (glass) block(g, w * 0.9, 0.055, 0.1, 0, wy - 0.53, d / 2 + 0.075, 0xc4c6b3, false);
-    for (let col = 0; col < columns; col++) {
-      const wx = -w / 2 + (col + 0.5) * w / columns;
-      const windowWidth = Math.max(0.24, Math.min(glass ? 0.83 : 0.68, w / columns - 0.18));
-      block(g, windowWidth, glass ? 0.86 : 0.62, 0.06, wx, wy, d / 2 + 0.05, accent, false);
-      if (!glass) block(g, windowWidth + 0.08, 0.07, 0.17, wx, wy - 0.35, d / 2 + 0.12, C(identity.trim), false);
-    }
-    if (terrace && floor > 1) {
-      block(g, w * 0.74, 0.07, 0.54, 0, wy - 0.63, d / 2 + 0.28, 0xc4a47d, false);
-      block(g, w * 0.74, 0.14, 0.04, 0, wy - 0.28, d / 2 + 0.54, 0x786e5e, false);
-    }
-  }
-  const sideRows = Math.max(1, Math.floor(d / 1.6));
-  for (let floor = 1; floor < floors; floor++) for (let row = 0; row < sideRows; row++) {
-    block(g, 0.06, glass ? 0.83 : 0.55, Math.min(0.65, d / sideRows - 0.2), w / 2 + 0.045, floor * h / floors + 0.25, -d / 2 + (row + 0.5) * d / sideRows, accent, false);
-  }
-  block(g, Math.min(1.35, w * 0.34), 1.45, 0.08, 0, 0.76, d / 2 + 0.06, glass ? 0x496f77 : 0x273d3c);
-  if (market) {
-    for (let i = 0; i < Math.min(7, Math.floor(w)); i++) {
-      const stripeW = w * 0.82 / Math.min(7, Math.floor(w));
-      block(g, stripeW, 0.08, 0.82, -w * 0.41 + stripeW * (i + 0.5), 1.72, d / 2 + 0.4, i % 2 ? 0xf0d5ac : 0x9c503c, false);
-    }
-  } else {
-    block(g, w * 0.8, 0.12, style === "pavilion" ? 1.0 : 0.75, 0, 1.66, d / 2 + 0.34, civic ? 0xd4bc96 : glass ? 0x779a9c : 0x466f64);
-  }
-  const signY = Math.min(h - 0.45, 1.96);
-  label(g, place.name, Math.min(w * 0.82, 4.6), [0, signY, d / 2 + 0.11]);
-  if (civic) {
-    const count = Math.max(3, Math.min(7, Math.floor(w / 1.2)));
-    for (let i = 0; i < count; i++) block(g, 0.19, 1.68, 0.18, -w * 0.4 + i * w * 0.8 / (count - 1), 0.9, d / 2 + 0.35, 0xe5ceb0);
-    block(g, w * 0.9, 0.2, 0.9, 0, 1.79, d / 2 + 0.36, 0xd9bd91);
-  } else if (style === "arena") {
-    block(g, w * 0.7, 0.32, 0.9, 0, 0.16, d / 2 + 0.42, 0xba9b73);
-    block(g, w * 0.48, 0.22, 0.7, 0, 0.4, d / 2 + 0.55, 0xd6bd92);
-  }
-  if (identity.district === "plateau" && glass) {
-    const bays = Math.max(3, Math.floor(w / 1.1));
-    for (let i = 1; i < bays; i++) block(g, 0.055, h * 0.78, 0.08, -w / 2 + i * w / bays, h * 0.57, d / 2 + 0.09, C(identity.trim), false);
-  } else if (identity.district === "almadies" && style === "pavilion") {
-    for (let i = 0; i < 5; i++) block(g, 0.09, 0.08, d * 0.62, -w * 0.35 + i * w * 0.175, h + 0.34, 0, C(identity.trim), false);
-  } else if (identity.district === "yoff" && market) {
-    for (let i = 0; i < 4; i++) block(g, w * 0.82, 0.035, 0.07, 0, h + 0.2, -d * 0.3 + i * d * 0.2, i % 2 ? C(identity.trim) : C(identity.accent), false);
-  } else if (identity.district === "grand-theatre" && civic) {
-    for (const side of [-1, 1]) block(g, Math.min(0.42, w * 0.07), Math.min(2.4, h * 0.45), 0.06, side * w * 0.32, h * 0.58, d / 2 + 0.1, C(identity.accent), false);
-  }
-  fitBuildingToLot(g, place.w, place.d);
-}
-function addTree(scene: THREE.Scene, x: number, z: number, palm: boolean) {
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, palm ? 2 : 1.45, 7), new THREE.MeshStandardMaterial({ color: 0x775d42 }));
-  trunk.position.set(x, palm ? 1 : 0.72, z); trunk.castShadow = true; scene.add(trunk);
-  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(palm ? 0.95 : 0.85, 1), new THREE.MeshStandardMaterial({ color: palm ? 0x48764d : 0x628050, roughness: 1 }));
-  crown.scale.set(palm ? 1.1 : 1, palm ? 0.32 : 0.9, 1);
-  crown.position.set(x, palm ? 2.35 : 1.8, z); crown.castShadow = true; scene.add(crown);
-}
 function addCityProp(scene: THREE.Scene, prop: Prop) {
   const group = new THREE.Group();
   group.position.set(X(prop.x + prop.w / 2), 0, Z(prop.y + prop.d / 2));
@@ -183,8 +70,8 @@ function addCityProp(scene: THREE.Scene, prop: Prop) {
   };
   if (prop.kind === "stall") {
     block(group, 0.85, 0.46, 0.65, 0, 0.32, 0, 0x936c43);
-    block(group, 1.1, 0.08, 0.9, 0, 1.23, 0, C(prop.color ?? "#bd784c"));
-    for (const x of [-0.43, 0.43]) block(group, 0.06, 0.78, 0.06, x, 0.82, 0, 0x755037);
+    block(group, 1.7, 0.08, 1.5, 0, 2.3, 0, C(prop.color ?? "#bd784c"));
+    for (const x of [-0.43, 0.43]) block(group, 0.06, 1.8, 0.06, x, 1.35, 0, 0x755037);
   } else if (prop.kind === "fountain") {
     const radius = Math.min(prop.w, prop.d) * 0.38;
     cylinder(radius, radius, 0.26, 0.13, 0x9b9f94, 20);
@@ -210,18 +97,14 @@ function addCityProp(scene: THREE.Scene, prop: Prop) {
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), new THREE.MeshStandardMaterial({ color: 0x926f50 }));
     head.position.y = 2.13; head.castShadow = true; group.add(head);
   } else if (prop.kind === "boat") {
-    block(group, 0.78, 0.24, Math.max(1.7, prop.d * 0.82), 0, 0.13, 0, C(prop.color ?? "#c97a55"));
-    block(group, 0.58, 0.07, prop.d * 0.62, 0, 0.29, 0, 0xe6d0a7);
-    cylinder(0.025, 0.035, 1.3, 0.96, 0x7b644a, 7);
-    const sail = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.88), new THREE.MeshStandardMaterial({ color: 0xf4e4c7, side: THREE.DoubleSide }));
-    sail.position.set(0.38, 1.23, 0); sail.rotation.y = Math.PI / 2; group.add(sail);
+    addPirogue(group, Math.max(3, prop.d * .85), prop.color ?? "#c97a55");
   }
 }
 export default function World3D() {
   const rootRef = useRef<HTMLDivElement>(null);
   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
   const peersRef = useRef<OnlinePlayer[]>([]);
-  peersRef.current = game.onlinePlayers.filter((peer) => peer.id !== game.supabaseId && peer.space_name === "dakar-city-v1");
+  peersRef.current = game.onlinePlayers.filter((peer) => peer.id !== game.supabaseId && peer.space_name === "dakar-city-v2");
   const initialHomeHood = useRef(resolveNeighborhood(game.player.neighborhood, game.player.location));
   const homeHood = game.player.neighborhood ? resolveNeighborhood(game.player.neighborhood) : initialHomeHood.current;
   const map = useMemo(() => buildCity(homeHood), [homeHood]);
@@ -306,7 +189,7 @@ export default function World3D() {
   useEffect(() => {
     if (game.isDemo || !game.supabaseId || homeOpen || venueId) return;
     const id = game.supabaseId;
-    const pulse = () => { const point = positionRef.current; void heartbeat(id, districtAt(point).name, [point.x, point.y], "dakar-city-v1"); };
+    const pulse = () => { const point = positionRef.current; void heartbeat(id, districtAt(point).name, [point.x, point.y], "dakar-city-v2"); };
     pulse(); const timer = setInterval(pulse, 1000);
     return () => clearInterval(timer);
   }, [game.isDemo, game.supabaseId, homeOpen, venueId]);
@@ -422,7 +305,8 @@ export default function World3D() {
   const interactRef = useRef(interact); interactRef.current = interact;
 
   useEffect(() => {
-    const saved = gameRef.current.player.world3DPosition;
+    const stored = gameRef.current.player.world3DPosition;
+    const saved = stored && stored.layoutVersion !== 2 ? { x: stored.x * 2, y: stored.y * 2 } : stored;
     positionRef.current = saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) && pedestrianWalkable(map, Math.round(saved.x), Math.round(saved.y)) ? { x: saved.x, y: saved.y } : entrance(homePlace(homeHood));
     routeRef.current = [];
   }, [homeHood, map]);
@@ -438,20 +322,19 @@ export default function World3D() {
     root.appendChild(renderer.domElement);
     const initialLight = world3DLighting(currentHour());
     const scene = new THREE.Scene(); scene.background = initialLight.background.clone(); scene.fog = new THREE.Fog(initialLight.background.clone(), 25, 72);
-    const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 180);
+    const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 900);
     const ambient = new THREE.HemisphereLight(initialLight.hemisphereColor, 0x728075, initialLight.hemisphereIntensity); scene.add(ambient);
     const sun = new THREE.DirectionalLight(initialLight.sunColor, initialLight.sunIntensity); sun.position.set(-12, 22, 16); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -20; sun.shadow.camera.right = 20;
     sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20; scene.add(sun);
     for (const d of DISTRICTS) {
       block(scene, d.bounds.w, 0.12, d.bounds.d, X(d.bounds.x + d.bounds.w / 2), -0.11, Z(d.bounds.y + d.bounds.d / 2), C(d.ground[0]), false);
-      for (const road of d.roads) block(scene, road.w, 0.025, road.d, X(road.x + road.w / 2), -0.022, Z(road.y + road.d / 2), C(d.road), false);
-      for (const zone of d.zones) block(scene, zone.w, 0.018, zone.d, X(zone.x + zone.w / 2), -0.025, Z(zone.y + zone.d / 2), C(zone.colors[0]), false);
-      for (const p of d.places) addBuilding(scene, p);
-      for (const [x, y, palm] of d.trees) addTree(scene, X(x + 0.5), Z(y + 0.5), palm);
+      for (const p of d.places) addDakarBuilding(scene, p);
       for (const prop of d.props) addCityProp(scene, prop);
     }
-    for (const road of BOULEVARDS) block(scene, road.w, 0.028, road.d, X(road.x + road.w / 2), -0.02, Z(road.y + road.d / 2), 0x5b6669, false);
+    addWorld3DGroundCover(scene, map, -CITY_W / 2, -CITY_H / 2);
+    const foliage = addWorld3DFoliage(scene, world3DFoliageLayout(map), -CITY_W / 2, -CITY_H / 2);
+    addDakarCoast(scene);
     const crossings = crossingMarkers(map);
     if (crossings.length) {
       const marks = new THREE.InstancedMesh(
@@ -490,7 +373,9 @@ export default function World3D() {
       sidewalk.receiveShadow = true;
       scene.add(sidewalk);
     }
-    addBuilding(scene, homePlace(homeHood));
+    const houses = addDakarHomes(scene);
+    const buildings = addDakarCommercial(scene);
+    addDakarStreets(scene, map);
     batchStaticCityBoxes(scene);
     const seaTiles = waterTiles();
     const sea = new THREE.InstancedMesh(
@@ -565,7 +450,7 @@ export default function World3D() {
       const point = { x: Math.round(positionRef.current.x), y: Math.round(positionRef.current.y) };
       if (lastSaved?.x === point.x && lastSaved?.y === point.y) return;
       lastSaved = point;
-      gameRef.current.update({ world3DPosition: point, location: districtAt(point).name });
+      gameRef.current.update({ world3DPosition: { ...point, layoutVersion: 2 }, location: districtAt(point).name });
     };
     const down = (e: KeyboardEvent) => { const k = e.key.toLowerCase(); if (shopOpenRef.current) return; if (["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault(); keys.add(k); if (k === "e" && !e.repeat) interactRef.current(); };
     const up = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
@@ -583,7 +468,7 @@ export default function World3D() {
       if (!destination) return;
       routeRef.current = cityPath(map, { x: Math.round(positionRef.current.x), y: Math.round(positionRef.current.y) }, destination);
     };
-    const wheel = (e: WheelEvent) => { e.preventDefault(); distance = THREE.MathUtils.clamp(distance + e.deltaY * 0.014, 5, 30); };
+    const wheel = (e: WheelEvent) => { e.preventDefault(); distance = THREE.MathUtils.clamp(distance * Math.exp(e.deltaY * 0.0015), 5, 240); };
     const resize = () => { camera.aspect = root.clientWidth / Math.max(1, root.clientHeight); camera.updateProjectionMatrix(); renderer.setSize(root.clientWidth, root.clientHeight); };
     window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("resize", resize); window.addEventListener("pagehide", savePosition);
     renderer.domElement.addEventListener("pointerdown", pdown); renderer.domElement.addEventListener("pointermove", pmove);
@@ -656,6 +541,9 @@ export default function World3D() {
       character.position.set(X(pos.x + 0.5), 0, Z(pos.y + 0.5));
       const target = character.position.clone().add(new THREE.Vector3(0, 1.2, 0));
       camera.position.set(target.x + Math.sin(yaw) * Math.cos(pitch) * distance, target.y + Math.sin(pitch) * distance, target.z + Math.cos(yaw) * Math.cos(pitch) * distance);
+      const fog = scene.fog as THREE.Fog;
+      fog.near = Math.max(25, distance * 1.1);
+      fog.far = Math.max(72, distance * 3.5);
       camera.lookAt(target); renderer.render(scene, camera);
       if (clock.elapsedTime - lastHud > 0.25) {
         lastHud = clock.elapsedTime;
@@ -679,6 +567,9 @@ export default function World3D() {
       // Next.js client navigation does not emit pagehide; keep the last street tile.
       savePosition();
       character.userData.disposed = true;
+      foliage.dispose();
+      houses.dispose();
+      buildings.dispose();
       cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); window.removeEventListener("pagehide", savePosition);
       renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove);
       renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel);
@@ -691,7 +582,7 @@ export default function World3D() {
   const nearbyMission = nearPlace && THREE_D_SHOPS.has(nearPlace.id) ? activitiesAt(nearPlace.id)[0] : undefined;
   const nearbyMissionQuote = nearbyMission ? quoteCityActivity(game.player, nearbyMission, missionNow) : null;
   const reputation = statusProgress(game.player.reputation);
-  const nearPeer = game.onlinePlayers.find((peer) => peer.id === nearPeerId && peer.space_name === "dakar-city-v1");
+  const nearPeer = game.onlinePlayers.find((peer) => peer.id === nearPeerId && peer.space_name === "dakar-city-v2");
   const ownedCars = ownedVehicles(game.player.inventory);
   const activeCar = ownedCars.find((car) => car.id === game.player.activeVehicle) ?? ownedCars[0];
   const day = game.player.firstDay;
@@ -716,7 +607,7 @@ export default function World3D() {
     <div ref={rootRef} className="h-full w-full cursor-grab active:cursor-grabbing">{error && <div className="grid h-full place-items-center text-black">{error}</div>}</div>
     <World3DControls input={touchRef} disabled={shopOpenRef.current} />
     <div className="absolute right-4 top-[264px] flex max-w-[calc(100vw-2rem)] flex-wrap justify-end gap-2 sm:right-6 sm:top-32"><button aria-label={soundOff ? "Activer le son" : "Couper le son"} aria-pressed={soundOff} onClick={() => setMuted(!soundOff)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">{soundOff ? "🔇" : "🔊"}</button><button aria-label="Open Mango phone" onClick={() => setPhoneOpen(true)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl">▣ Mango phone</button><button aria-expanded={voiceOpen} onClick={() => setVoiceOpen((open) => !open)} className="rounded-xl border border-white/15 bg-[#16201c]/90 px-3 py-3 text-xs font-semibold shadow-xl">🎙 Vocal</button><button onClick={() => setLuxuryOpen(true)} className="rounded-xl border border-[#dfc577]/40 bg-[#1b403a]/95 px-3 py-3 text-xs font-semibold text-[#efd184] shadow-xl">✦ La belle vie</button><CulturalEventsHud onOpenChange={setEventsOpen} /></div>
-    {voiceOpen && !venueId && !homeOpen && <div className="absolute right-4 top-[330px] z-10 w-[min(92vw,340px)] rounded-xl border border-white/15 bg-[#16201c]/95 p-3 text-white shadow-xl sm:right-6 sm:top-48"><div className="mb-2 flex items-center justify-between text-xs font-semibold"><span>Vocal de proximité · {districtName || "Dakar"}</span><button onClick={() => setVoiceOpen(false)} aria-label="Fermer le vocal" className="rounded-lg bg-white/10 px-2 py-1">×</button></div><VoiceRoom key={districtName} location={districtName || districtAt(positionRef.current).name} peopleHere={game.onlinePlayers.filter((peer) => peer.id !== game.supabaseId && peer.space_name === "dakar-city-v1").length + 1} /></div>}
+    {voiceOpen && !venueId && !homeOpen && <div className="absolute right-4 top-[330px] z-10 w-[min(92vw,340px)] rounded-xl border border-white/15 bg-[#16201c]/95 p-3 text-white shadow-xl sm:right-6 sm:top-48"><div className="mb-2 flex items-center justify-between text-xs font-semibold"><span>Vocal de proximité · {districtName || "Dakar"}</span><button onClick={() => setVoiceOpen(false)} aria-label="Fermer le vocal" className="rounded-lg bg-white/10 px-2 py-1">×</button></div><VoiceRoom key={districtName} location={districtName || districtAt(positionRef.current).name} peopleHere={game.onlinePlayers.filter((peer) => peer.id !== game.supabaseId && peer.space_name === "dakar-city-v2").length + 1} /></div>}
     <aside className="absolute left-4 top-32 max-h-[40vh] w-[min(88vw,320px)] overflow-y-auto rounded-xl border border-white/15 bg-[#16201c]/85 p-3 text-xs shadow-xl backdrop-blur-md sm:left-6">
       <div className="mb-2 font-semibold text-[#efc291]">{districtName || "Dakar"} · {places.length} places · {clockLabel}</div>
       <div className="mb-2 text-[11px] text-[#8debd0]">★ {reputation.score} · {reputation.title}{reputation.next ? ` · prochain rang ${reputation.next}` : ""}</div>

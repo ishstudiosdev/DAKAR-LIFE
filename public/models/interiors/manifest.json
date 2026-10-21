@@ -1,0 +1,98 @@
+[
+  {
+    "name": "Chair_1",
+    "width": 0.4308932799970954,
+    "depth": 0.46693415658163034,
+    "height": 1
+  },
+  {
+    "name": "Chair_3",
+    "width": 0.4496483947574575,
+    "depth": 0.4943854136266277,
+    "height": 1
+  },
+  {
+    "name": "Stool",
+    "width": 0.49212465500600455,
+    "depth": 0.5174505269454466,
+    "height": 1
+  },
+  {
+    "name": "Table_RoundLarge",
+    "width": 3.3119694096384427,
+    "depth": 1.7311762015996395,
+    "height": 1
+  },
+  {
+    "name": "Table_RoundSmall",
+    "width": 1.6917416714179119,
+    "depth": 1.691741687777145,
+    "height": 1
+  },
+  {
+    "name": "Bookshelf",
+    "width": 0.5223710824105989,
+    "depth": 0.1703438736619668,
+    "height": 1
+  },
+  {
+    "name": "Shelf_Large",
+    "width": 0.7617926951389896,
+    "depth": 0.1703438736619668,
+    "height": 1
+  },
+  {
+    "name": "Couch_Medium1",
+    "width": 2.4544879633836967,
+    "depth": 1.1536275392219095,
+    "height": 1
+  },
+  {
+    "name": "Bed_King",
+    "width": 2.5227836422117536,
+    "depth": 3.254488885874101,
+    "height": 1
+  },
+  {
+    "name": "Bathroom_Sink",
+    "width": 0.9603747162924418,
+    "depth": 0.5634824769504468,
+    "height": 1
+  },
+  {
+    "name": "Bathroom_Shower1",
+    "width": 0.5343263895275083,
+    "depth": 0.5334773195299095,
+    "height": 1
+  },
+  {
+    "name": "Bathroom_Mirror1",
+    "width": 0.6971090518110383,
+    "depth": 0.10968476510008439,
+    "height": 1
+  },
+  {
+    "name": "Kitchen_Oven",
+    "width": 0.6250429416404972,
+    "depth": 0.6928242122669008,
+    "height": 1
+  },
+  {
+    "name": "Kitchen_Fridge",
+    "width": 0.3922062939511,
+    "depth": 0.3934962298017195,
+    "height": 1
+  },
+  {
+    "name": "Kitchen_Cabinet1",
+    "width": 0.64501144308226,
+    "depth": 0.6837149548143033,
+    "height": 1
+  },
+  {
+    "name": "Light_Floor1",
+    "width": 0.1752006316534867,
+    "depth": 0.18421683621128285,
+    "height": 1
+  }
+]

@@ -1,0 +1,346 @@
+﻿[
+    {
+        "name":  "ai-behavior-trees-utility-ai",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\ai-behavior-trees-utility-ai"
+    },
+    {
+        "name":  "audio-design",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\audio-design"
+    },
+    {
+        "name":  "bevy-ecs",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\bevy-ecs"
+    },
+    {
+        "name":  "camera-systems",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\camera-systems"
+    },
+    {
+        "name":  "card-game",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\card-game"
+    },
+    {
+        "name":  "create-game-assets",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\create-game-assets"
+    },
+    {
+        "name":  "dialogue-systems",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\dialogue-systems"
+    },
+    {
+        "name":  "fps-shooter",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\fps-shooter"
+    },
+    {
+        "name":  "game-ai",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\game-ai"
+    },
+    {
+        "name":  "game-feel",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\game-feel"
+    },
+    {
+        "name":  "game-jam",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\game-jam"
+    },
+    {
+        "name":  "game-ui-ux",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\game-ui-ux"
+    },
+    {
+        "name":  "godot-2d-movement",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-2d-movement"
+    },
+    {
+        "name":  "godot-3d-essentials",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-3d-essentials"
+    },
+    {
+        "name":  "godot-animation",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-animation"
+    },
+    {
+        "name":  "godot-audio",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-audio"
+    },
+    {
+        "name":  "godot-csharp",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-csharp"
+    },
+    {
+        "name":  "godot-export",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-export"
+    },
+    {
+        "name":  "godot-gdscript",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-gdscript"
+    },
+    {
+        "name":  "godot-gdscript-headless-testing",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-gdscript-headless-testing"
+    },
+    {
+        "name":  "godot-multiplayer",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-multiplayer"
+    },
+    {
+        "name":  "godot-nodes-scenes",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-nodes-scenes"
+    },
+    {
+        "name":  "godot-physics",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-physics"
+    },
+    {
+        "name":  "godot-resources",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-resources"
+    },
+    {
+        "name":  "godot-shaders",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-shaders"
+    },
+    {
+        "name":  "godot-signals-groups",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-signals-groups"
+    },
+    {
+        "name":  "godot-tilemap",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-tilemap"
+    },
+    {
+        "name":  "godot-ui-control",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\godot-ui-control"
+    },
+    {
+        "name":  "input-systems",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\input-systems"
+    },
+    {
+        "name":  "itch-publish",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\itch-publish"
+    },
+    {
+        "name":  "level-design",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\level-design"
+    },
+    {
+        "name":  "love2d-core",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\love2d-core"
+    },
+    {
+        "name":  "performance-optimization",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\performance-optimization"
+    },
+    {
+        "name":  "phaser-arcade-physics",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\phaser-arcade-physics"
+    },
+    {
+        "name":  "phaser-core",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\phaser-core"
+    },
+    {
+        "name":  "physics-tuning",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\physics-tuning"
+    },
+    {
+        "name":  "pixijs-rendering",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\pixijs-rendering"
+    },
+    {
+        "name":  "platformer",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\platformer"
+    },
+    {
+        "name":  "procedural-gen",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\procedural-gen"
+    },
+    {
+        "name":  "prototype-fast",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\prototype-fast"
+    },
+    {
+        "name":  "puzzle",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\puzzle"
+    },
+    {
+        "name":  "pygame-core",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\pygame-core"
+    },
+    {
+        "name":  "roblox-characters",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\roblox-characters"
+    },
+    {
+        "name":  "roblox-datastores",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\roblox-datastores"
+    },
+    {
+        "name":  "roblox-luau",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\roblox-luau"
+    },
+    {
+        "name":  "roblox-networking",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\roblox-networking"
+    },
+    {
+        "name":  "roblox-physics",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\roblox-physics"
+    },
+    {
+        "name":  "roblox-studio-workflow",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\roblox-studio-workflow"
+    },
+    {
+        "name":  "roblox-ui",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\roblox-ui"
+    },
+    {
+        "name":  "roguelike",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\roguelike"
+    },
+    {
+        "name":  "router",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\router"
+    },
+    {
+        "name":  "rpg",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\rpg"
+    },
+    {
+        "name":  "save-systems",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\save-systems"
+    },
+    {
+        "name":  "shader-programming",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\shader-programming"
+    },
+    {
+        "name":  "steam-publish",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\steam-publish"
+    },
+    {
+        "name":  "supabase",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\supabase"
+    },
+    {
+        "name":  "supabase-postgres-best-practices",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\supabase-postgres-best-practices"
+    },
+    {
+        "name":  "survival-crafting",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\survival-crafting"
+    },
+    {
+        "name":  "threejs-3d-generator",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\threejs-3d-generator"
+    },
+    {
+        "name":  "threejs-aaa-graphics-builder",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\threejs-aaa-graphics-builder"
+    },
+    {
+        "name":  "threejs-audio-generator",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\threejs-audio-generator"
+    },
+    {
+        "name":  "threejs-debug-profiler",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\threejs-debug-profiler"
+    },
+    {
+        "name":  "threejs-game-director",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\threejs-game-director"
+    },
+    {
+        "name":  "threejs-game-ui-designer",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\threejs-game-ui-designer"
+    },
+    {
+        "name":  "threejs-gameplay-systems",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\threejs-gameplay-systems"
+    },
+    {
+        "name":  "threejs-gltf-loading",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\threejs-gltf-loading"
+    },
+    {
+        "name":  "threejs-image-generator",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\threejs-image-generator"
+    },
+    {
+        "name":  "threejs-materials-lighting",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\threejs-materials-lighting"
+    },
+    {
+        "name":  "threejs-qa-release",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\threejs-qa-release"
+    },
+    {
+        "name":  "threejs-scene-setup",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\threejs-scene-setup"
+    },
+    {
+        "name":  "tower-defense",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\tower-defense"
+    },
+    {
+        "name":  "unity-animation",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unity-animation"
+    },
+    {
+        "name":  "unity-build-pipeline",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unity-build-pipeline"
+    },
+    {
+        "name":  "unity-csharp-scripting",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unity-csharp-scripting"
+    },
+    {
+        "name":  "unity-input-system",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unity-input-system"
+    },
+    {
+        "name":  "unity-navmesh",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unity-navmesh"
+    },
+    {
+        "name":  "unity-physics",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unity-physics"
+    },
+    {
+        "name":  "unity-scriptableobjects",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unity-scriptableobjects"
+    },
+    {
+        "name":  "unity-tilemap-2d",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unity-tilemap-2d"
+    },
+    {
+        "name":  "unreal-behavior-trees",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unreal-behavior-trees"
+    },
+    {
+        "name":  "unreal-blueprints",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unreal-blueprints"
+    },
+    {
+        "name":  "unreal-cpp-gameplay",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unreal-cpp-gameplay"
+    },
+    {
+        "name":  "unreal-enhanced-input",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unreal-enhanced-input"
+    },
+    {
+        "name":  "unreal-niagara",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unreal-niagara"
+    },
+    {
+        "name":  "unreal-packaging",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\unreal-packaging"
+    },
+    {
+        "name":  "visual-novel",
+        "path":  "C:\\Users\\mabaj\\.agents\\skills\\visual-novel"
+    }
+]
