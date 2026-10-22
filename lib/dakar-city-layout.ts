@@ -1,4 +1,7 @@
 import { NEIGHBORHOODS, type NeighborhoodId } from "./isometric-world";
+import { editorMapBounds, parseEditorDocument, type EditorDocument } from "./dakar-editor-data";
+import { createDefaultEnvironmentObjects } from "./dakar-editor-environment";
+export { duplicateEditorMap, appendEditorArea, editorMapBounds } from "./dakar-editor-data";
 
 export type Point = { x: number; z: number };
 export type CityFacing = 0 | 1 | 2 | 3;
@@ -147,6 +150,76 @@ export const CITY_LAYOUT = {
   land: { minX: -102, maxX: 108, minZ: -72, maxZ: 72 },
 };
 
+/** Immutable authored templates: scene edits must never progressively rescale these. */
+export const CITY_BASE_BUILDINGS: readonly CityBuilding[] = CITY_LAYOUT.buildings.map(b => Object.freeze({ ...b }));
+export const CITY_BASE_ROADS: readonly CityRoad[] = roads.map(r => ({ ...r, points: r.points.map(p => ({ ...p })) }));
+export const CITY_BASE_PLAZAS: readonly CityPlaza[] = plazas.map(p => ({ ...p }));
+let activeEditorDocument: EditorDocument | null = null;
+export function createDefaultEditorDocument(): EditorDocument {
+  const objects: EditorDocument["objects"] = CITY_BASE_BUILDINGS.map(b => ({ id: b.id, sourceId: b.id,
+    position: [b.x, 0, b.z], rotation: [0, b.facing * Math.PI / 2, 0], scale: [1, 1, 1] }));
+  objects.push({ id: "city-monument", sourceId: "prop:monument", position: [0, 1.45, 21], rotation: [0, 0, 0], scale: [1, 1, 1] });
+  objects.push(...createDefaultEnvironmentObjects({ buildings: CITY_BASE_BUILDINGS.map(b => ({ ...b })), roads: CITY_BASE_ROADS.map(r => ({ ...r, points: r.points.map(p => ({ ...p })) })), plazas: CITY_BASE_PLAZAS.map(p => ({ ...p })) }));
+  return { version: 1, environmentVersion: 1, objects, areas: [{ id: "dakar-original", name: "Original Dakar", minX: -108, maxX: 108, minZ: -72, maxZ: 72, kind: "city" }],
+    roads: CITY_BASE_ROADS.map(r => ({ ...r, points: r.points.map(p => ({ ...p })) })) };
+}
+/** Migrate old editor scenes once; the version marker keeps deleted scenery deleted. */
+export function normalizeEditorDocument(input: EditorDocument): EditorDocument {
+  const document = parseEditorDocument(input), defaults = createDefaultEditorDocument();
+  if (document.environmentVersion !== 1) {
+    const existing = new Set(document.objects.map(o => o.id));
+    document.objects.push(...defaults.objects.filter(o => (o.id.startsWith("environment-") && !existing.has(o.id))));
+    document.environmentVersion = 1;
+  }
+  return { ...document, roads: document.roads ?? defaults.roads, areas: document.areas ?? defaults.areas };
+}
+export function getActiveCityEditorDocument(): EditorDocument | null { return activeEditorDocument; }
+
+/** Rebuild destination footprints and invalidate the route graph after authoring edits. */
+export function applyCityEditorDocument(input: EditorDocument): void {
+  const document = normalizeEditorDocument(input);
+  const templates = new Map(CITY_BASE_BUILDINGS.map(b => [b.id, b]));
+  const buildings: CityBuilding[] = [];
+  for (const object of document.objects) {
+    const base = templates.get(object.sourceId) ?? templates.get(object.id);
+    if (!base) {
+      if (object.sourceId.startsWith("prop:") || object.sourceId.startsWith("foliage:") || object.assetUrl) continue;
+      throw new Error(`Unknown building template: ${object.sourceId}`);
+    }
+    if (object.hidden) continue;
+    const yaw = object.rotation[1], identity = templates.get(object.id) ?? base;
+    const localWidth = base.facing % 2 ? base.d : base.w, localDepth = base.facing % 2 ? base.w : base.d;
+    const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw));
+    // Arbitrary yaw retains conservative world-space collision bounds.
+    buildings.push({ ...base, name: identity.name, seller: identity.seller, activity: identity.activity,
+      district: identity.district, home: identity.home, outdoor: identity.outdoor,
+      id: object.id, x: object.position[0], z: object.position[2],
+      w: c * localWidth * object.scale[0] + s * localDepth * object.scale[2],
+      d: s * localWidth * object.scale[0] + c * localDepth * object.scale[2],
+      facing: ((Math.round(yaw / (Math.PI / 2)) % 4 + 4) % 4) as CityFacing,
+      ...(object.color ? { wall: object.color } : {}),
+      ...(!templates.has(object.id) ? { home: true, name: `${base.name} (copy)` } : {}) });
+  }
+  CITY_LAYOUT.buildings.splice(0, CITY_LAYOUT.buildings.length, ...buildings);
+  const bounds = document.areas?.length ? editorMapBounds(document) : { minX: -102, maxX: 108, minZ: -72, maxZ: 72 };
+  Object.assign(CITY_LAYOUT.land, bounds);
+  CITY_LAYOUT.width = document.areas?.length ? bounds.maxX - bounds.minX : 216;
+  CITY_LAYOUT.depth = bounds.maxZ - bounds.minZ;
+  roads.splice(0, roads.length, ...(document.roads ?? CITY_BASE_ROADS).map(r => ({ ...r, points: r.points.map(p => ({ ...p })) })));
+  const cityAreas = document.areas?.filter(a => a.kind !== "blank");
+  plazas.splice(0, plazas.length, ...(cityAreas ? cityAreas.flatMap(a => CITY_BASE_PLAZAS.map(p => ({ ...p,
+    id: `${a.id}-${p.id}`, x: p.x + (a.minX + a.maxX) / 2, z: p.z + (a.minZ + a.maxZ) / 2 }))) : CITY_BASE_PLAZAS.map(p => ({ ...p }))));
+  obstacles.splice(0, obstacles.length, ...document.objects.filter(o => !o.hidden && o.sourceId === "prop:monument").map(o => ({
+    id: o.id, x: o.position[0] - 2.2 * o.scale[0], z: o.position[2] - 2.2 * o.scale[2], w: 4.4 * o.scale[0], d: 4.4 * o.scale[2] })));
+  solids.splice(0, solids.length, ...buildings.filter(b => !b.outdoor).map(b => ({ id: b.id,
+    x: b.x - b.w / 2, z: b.z - b.d / 2, w: b.w, d: b.d })), ...obstacles);
+  walkingGrid = null; lastStart = -1; lastParents = null;
+  COLS = Math.ceil((bounds.maxX - bounds.minX) / STEP) + 1;
+  ROWS = Math.ceil((bounds.maxZ - bounds.minZ) / STEP) + 1;
+  CELLS = COLS * ROWS;
+  activeEditorDocument = document;
+}
+
 /** Exterior destination, 1.15 m beyond the midpoint of the street-facing wall. */
 export function cityEntrance(building: CityBuilding): Point {
   const { x, z, w, d, facing } = building, gap = 1.15;
@@ -158,8 +231,16 @@ const solids: CityObstacle[] = [
   ...obstacles,
 ];
 const finite = (p: Point, radius: number) => Number.isFinite(p.x) && Number.isFinite(p.z) && Number.isFinite(radius) && radius >= 0;
-const onLand = (p: Point, radius: number) => p.x >= CITY_LAYOUT.land.minX + radius && p.x <= CITY_LAYOUT.land.maxX - radius &&
-  p.z >= CITY_LAYOUT.land.minZ + radius && p.z <= CITY_LAYOUT.land.maxZ - radius;
+const onLand = (p: Point, radius: number) => {
+  if (!(p.x >= CITY_LAYOUT.land.minX + radius && p.x <= CITY_LAYOUT.land.maxX - radius &&
+    p.z >= CITY_LAYOUT.land.minZ + radius && p.z <= CITY_LAYOUT.land.maxZ - radius)) return false;
+  const areas = activeEditorDocument?.areas;
+  if (!areas?.length) return true;
+  // Check the union, so adjacent area seams remain walkable and L-shaped gaps stay water.
+  return [-radius, radius].every(dx => [-radius, radius].every(dz => areas.some(a =>
+    p.x + dx >= a.minX && p.x + dx <= a.maxX && p.z + dz >= a.minZ && p.z + dz <= a.maxZ)));
+};
+
 export function cityWalkable(point: Point, radius = .3): boolean {
   if (!finite(point, radius) || !onLand(point, radius)) return false;
   return !solids.some(o => point.x + radius > o.x && point.x - radius < o.x + o.w && point.z + radius > o.z && point.z - radius < o.z + o.d);
@@ -177,11 +258,13 @@ export function cityDriveable(point: Point, radius = .9): boolean {
 
 /** Manual movement and route planning must agree at building edges. */
 export const CITY_WALK_RADIUS = .35;
-const STEP = .5, COLS = 433, ROWS = 289, CELLS = COLS * ROWS, ROUTE_RADIUS = CITY_WALK_RADIUS;
+const STEP = .5, ROUTE_RADIUS = CITY_WALK_RADIUS;
+let COLS = Math.ceil((CITY_LAYOUT.land.maxX - CITY_LAYOUT.land.minX) / STEP) + 1;
+let ROWS = Math.ceil((CITY_LAYOUT.land.maxZ - CITY_LAYOUT.land.minZ) / STEP) + 1, CELLS = COLS * ROWS;
 let walkingGrid: Uint8Array | null = null;
 let lastStart = -1, lastParents: Int32Array | null = null;
-const gridPoint = (id: number): Point => ({ x: (id % COLS) * STEP - 108, z: Math.floor(id / COLS) * STEP - 72 });
-const cellId = (point: Point) => Math.round((point.z + 72) / STEP) * COLS + Math.round((point.x + 108) / STEP);
+const gridPoint = (id: number): Point => ({ x: (id % COLS) * STEP + CITY_LAYOUT.land.minX, z: Math.floor(id / COLS) * STEP + CITY_LAYOUT.land.minZ });
+const cellId = (point: Point) => Math.round((point.z - CITY_LAYOUT.land.minZ) / STEP) * COLS + Math.round((point.x - CITY_LAYOUT.land.minX) / STEP);
 function clearSegment(a: Point, b: Point, radius = ROUTE_RADIUS): boolean {
   const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / .12));
   for (let i = 0; i <= steps; i++) if (!cityWalkable({ x: a.x + (b.x - a.x) * i / steps, z: a.z + (b.z - a.z) * i / steps }, radius)) return false;

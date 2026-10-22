@@ -9,8 +9,9 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {CITY_LAYOUT,CITY_WALK_RADIUS,cityEntrance,cityWalkable,cityPath,type Point,type CityBuilding} from '@/lib/dakar-city-layout';
+import {CITY_LAYOUT,applyCityEditorDocument,createDefaultEditorDocument,CITY_WALK_RADIUS,cityEntrance,cityWalkable,cityPath,type Point,type CityBuilding} from '@/lib/dakar-city-layout';
 import {createDakarCityArt,CITY_PERSONAL_CARS_ENABLED,type CityCar} from '@/lib/dakar-city-art';
+import {loadEditorDocument,parseEditorDocument} from '@/lib/dakar-editor-data';
 import {createDakarMaterials} from '@/lib/dakar-materials';
 import {initialDriveState,stepDriving,findSafeVehicleExit,type DriveState} from '@/lib/dakar-driving';
 import {createWorld3DPlayerAvatar,poseWorld3DAvatar,syncWorld3DAvatar,triggerWorld3DAvatarAnimation,world3DAvatarLocked,world3DAvatarRunning,world3DAvatarState} from '@/lib/world-3d-avatar';
@@ -43,8 +44,8 @@ function CityMap({position,full=false,onChoose,onClose}:{position:Point;full?:bo
   return <div className={full?'absolute inset-0 z-40 grid place-items-center bg-[#15261f]/95 p-4 backdrop-blur-md':'pointer-events-none h-[110px] w-[166px] overflow-hidden rounded-md border border-[#d4c8ab]/40 bg-[#c2beac]/90 sm:h-[126px] sm:w-[190px]'}>
     <div className={full?'relative w-full max-w-5xl':''}>
       {full&&<div className="mb-4 flex items-end justify-between"><div><p className="text-xs uppercase tracking-[.22em] text-[#c1ad86]">Dakar Life</p><h2 className="mt-1 text-2xl text-[#eee5d2]">Choose your destination</h2></div><button onClick={onClose} className={TOOL}>Close · M</button></div>}
-      <svg viewBox="-108 -72 216 144" className={full?'max-h-[65dvh] w-full rounded-lg bg-[#b8b8a4]':'h-full w-full'} aria-label={full?'City map with all original destinations':'Minimap'}>
-        <rect x="-108" y="-72" width="216" height="144" fill="#bfb9a5"/><rect x="-108" y="-72" width="8" height="144" fill="#6e9998"/>
+      <svg viewBox={`${CITY_LAYOUT.land.minX} ${CITY_LAYOUT.land.minZ} ${CITY_LAYOUT.land.maxX-CITY_LAYOUT.land.minX} ${CITY_LAYOUT.land.maxZ-CITY_LAYOUT.land.minZ}`} className={full?'max-h-[65dvh] w-full rounded-lg bg-[#b8b8a4]':'h-full w-full'} aria-label={full?'City map with all original destinations':'Minimap'}>
+        <rect x={CITY_LAYOUT.land.minX} y={CITY_LAYOUT.land.minZ} width={CITY_LAYOUT.land.maxX-CITY_LAYOUT.land.minX} height={CITY_LAYOUT.land.maxZ-CITY_LAYOUT.land.minZ} fill="#bfb9a5"/><rect x="-108" y="-72" width="8" height="144" fill="#6e9998"/>
         {CITY_LAYOUT.plazas.map(p=>p.radius?<circle key={p.id} cx={p.x} cy={p.z} r={p.radius} fill="#aaa58b"/>:<rect key={p.id} x={p.x-p.w/2} y={p.z-p.d/2} width={p.w} height={p.d} fill={p.kind==='park'?'#84946b':'#b0aa91'}/>)}
         {CITY_LAYOUT.roads.map(r=><polyline key={r.id} points={r.points.map(p=>`${p.x},${p.z}`).join(' ')} fill="none" stroke="#636a5f" strokeWidth={r.width} strokeLinejoin="round" strokeLinecap="round"/>)}
         {CITY_LAYOUT.buildings.map(b=><g key={b.id} onClick={()=>onChoose?.(b.id)} role={full?'button':undefined} tabIndex={full?0:undefined} onKeyDown={e=>{if(e.key==='Enter')onChoose?.(b.id);}} className={full?'cursor-pointer outline-none hover:opacity-70 focus:opacity-60':''}><rect x={b.x-b.w/2} y={b.z-b.d/2} width={b.w} height={b.d} rx=".4" fill={b.home?'#92937f':b.outdoor?'#aca785':'#c0b291'} stroke="#77776a" strokeWidth=".35"/>{full&&!b.home&&<text x={b.x} y={b.z+.3} textAnchor="middle" fill="#293d32" fontSize="2.4" fontWeight="600">{b.name.length>20?b.name.slice(0,18)+'…':b.name}</text>}<title>{b.name}</title></g>)}
@@ -56,6 +57,17 @@ function CityMap({position,full=false,onChoose,onClose}:{position:Point;full?:bo
 }
 
 export default function DakarCity(){
+  const [loaded,setLoaded]=useState(false);
+  useEffect(()=>{let cancelled=false;void (async()=>{
+    let document=loadEditorDocument();
+    if(!document){try{const response=await fetch('/maps/dakar-editor.json',{cache:'no-store'});if(response.ok)document=parseEditorDocument(await response.json());}catch{}}
+    if(cancelled)return;
+    try{if(document)applyCityEditorDocument(document);}catch{applyCityEditorDocument(createDefaultEditorDocument());}
+    setLoaded(true);
+  })();return()=>{cancelled=true;};},[]);
+  return loaded?<DakarCityRuntime/>:<div className="grid h-full place-items-center">Loading city layout?</div>;
+}
+function DakarCityRuntime(){
   const game=useGame(),gameRef=useRef(game);gameRef.current=game;const {emit}=useWorld3DQuest(),emitRef=useRef(emit);emitRef.current=emit;
   const mount=useRef<HTMLDivElement>(null),runtime=useRef<Runtime|null>(null),touch=useRef<MovementInput>({x:0,y:0});
   const [ready,setReady]=useState(false),[error,setError]=useState(''),[view,setView]=useState<View>('street'),[mapOpen,setMapOpen]=useState(false),[phone,setPhone]=useState(false),[placesOpen,setPlacesOpen]=useState(false);
@@ -65,7 +77,7 @@ export default function DakarCity(){
   const [near,setNear]=useState<string|null>(null),[driving,setDriving]=useState(false),[speed,setSpeed]=useState(0),[position,setPosition]=useState<Point>(CITY_LAYOUT.spawn);
   const [selected,setSelected]=useState('sandaga-market'),[status,setStatus]=useState('WASD to walk · Drag to turn · E to enter · M for the map'),[mission,setMission]=useState('');
   const missionRef=useRef<{timer:ReturnType<typeof setTimeout>}|null>(null),paused=useRef(false);paused.current=!!inside||mapOpen||phone||!!mission;
-  const nearBuilding=CITY_LAYOUT.buildings.find(b=>b.id===near),currentDistrict=CITY_LAYOUT.buildings.reduce((best,b)=>Math.hypot(b.x-position.x,b.z-position.z)<Math.hypot(best.x-position.x,best.z-position.z)?b:best,CITY_LAYOUT.buildings[0]).district;
+  const nearBuilding=CITY_LAYOUT.buildings.find(b=>b.id===near),currentDistrict=CITY_LAYOUT.buildings.reduce((best,b)=>Math.hypot(b.x-position.x,b.z-position.z)<Math.hypot(best.x-position.x,best.z-position.z)?b:best,CITY_LAYOUT.buildings[0]??{district:'centre-ville',x:0,z:0}).district;
   const startActivity=(b:CityBuilding)=>{
     if(missionRef.current)return;const activity=activitiesAt(b.id)[0];if(!activity)return;
     const quote=quoteCityActivity(gameRef.current.player,activity,Date.now());if(!quote.allowed){gameRef.current.notify(quote.reason??'Activity unavailable');return;}

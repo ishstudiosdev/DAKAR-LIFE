@@ -65,7 +65,7 @@ export function bakeStudyGroup(root: THREE.Group, cellSize = Infinity, unifyColo
   const origin=new THREE.Vector3();
   const unified=new Map<string,THREE.MeshStandardMaterial>();
   root.traverse(o => {
-    if (!(o instanceof THREE.Mesh) || Array.isArray(o.material)) return;
+    if (!(o instanceof THREE.Mesh) || Array.isArray(o.material) || o instanceof THREE.SkinnedMesh || o.userData.preventStaticBake) return;
     const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     for (const key of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(key)) g.deleteAttribute(key);
     if (!g.attributes.uv) g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
@@ -74,9 +74,9 @@ export function bakeStudyGroup(root: THREE.Group, cellSize = Infinity, unifyColo
     if(unifyColors&&material instanceof THREE.MeshStandardMaterial){
       // Preserve each authored tint as a vertex attribute. All objects using
       // the same PBR maps can then share one material within each spatial cell.
-      const source=material,signature=[source.type,source.map?.uuid,source.normalMap?.uuid,source.roughnessMap?.uuid,source.roughness,source.metalness,source.normalScale.x,source.normalScale.y,source.side,source.transparent,source.opacity,source.alphaTest].join(':');
+      const source=material,signature=[source.type,source.map?.uuid,source.normalMap?.uuid,source.roughnessMap?.uuid,source.roughness,source.metalness,source.normalScale.x,source.normalScale.y,source.side,source.transparent,source.opacity,source.alphaTest,source.customProgramCacheKey()].join(':');
       let shared=unified.get(signature);
-      if(!shared){shared=source.clone();shared.color.setHex(0xffffff);shared.vertexColors=true;unified.set(signature,shared);}
+      if(!shared){shared=source.clone();shared.onBeforeCompile=source.onBeforeCompile;shared.customProgramCacheKey=source.customProgramCacheKey;shared.color.setHex(0xffffff);shared.vertexColors=true;unified.set(signature,shared);}
       const colors=new Float32Array(g.getAttribute('position').count*3);
       for(let i=0;i<colors.length;i+=3){colors[i]=source.color.r;colors[i+1]=source.color.g;colors[i+2]=source.color.b;}
       g.setAttribute('color',new THREE.BufferAttribute(colors,3));material=shared;

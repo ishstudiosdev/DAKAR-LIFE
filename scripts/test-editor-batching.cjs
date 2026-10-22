@@ -1,0 +1,6 @@
+﻿const assert=require('node:assert/strict');const THREE=require('three');const load=require('./load-ts.cjs');const {bakeStudyGroup}=load('lib/city-study-kit.ts');
+const root=new THREE.Group(),shader=()=>{};const first=new THREE.MeshStandardMaterial({color:'#447755'});first.onBeforeCompile=shader;first.customProgramCacheKey=()=> 'natural-test';const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),first);root.add(mesh);
+bakeStudyGroup(root,24,true);const batch=root.children.find(o=>o.isMesh);assert.equal(batch.material.onBeforeCompile,shader);assert.equal(batch.material.customProgramCacheKey(),'natural-test');assert.ok(batch.geometry.attributes.color);
+const native=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial());native.userData.preventStaticBake=true;const group=new THREE.Group();group.add(native);bakeStudyGroup(group,24,true);assert.equal(group.children[0],native);
+const different=new THREE.Group();for(const key of ['first-shader','second-shader']){const material=new THREE.MeshStandardMaterial();material.customProgramCacheKey=()=>key;different.add(new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material));}bakeStudyGroup(different,24,true);assert.equal(different.children.filter(o=>o.isMesh).length,2);
+console.log('Static batching preserves foliage shaders, separates shader variants and keeps native imported meshes intact.');

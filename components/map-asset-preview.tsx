@@ -1,0 +1,18 @@
+"use client";
+import {useEffect,useRef} from 'react';
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+export default function MapAssetPreview({file,onError}:{file:File;onError:(message:string)=>void}){
+ const host=useRef<HTMLDivElement>(null),errorRef=useRef(onError);errorRef.current=onError;
+ useEffect(()=>{if(!host.current)return;const container=host.current;let disposed=false,root:THREE.Group|undefined,renderer:THREE.WebGLRenderer;try{renderer=new THREE.WebGLRenderer({antialias:true});}catch{errorRef.current('Could not start the asset preview.');return;}
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;container.appendChild(renderer.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color('#c8cdc4');scene.add(new THREE.HemisphereLight('#fff8ec','#626d66',2.8));const sun=new THREE.DirectionalLight('#fff1d9',3);sun.position.set(3,6,4);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.02;scene.add(sun);
+ const camera=new THREE.PerspectiveCamera(40,1,.01,10000),orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShadowMaterial({opacity:.22}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ const release=(object:THREE.Object3D)=>{const textures=new Set<THREE.Texture>();object.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){for(const t of Object.values(m))if(t instanceof THREE.Texture)textures.add(t);m.dispose();}}});textures.forEach(t=>t.dispose());};
+ file.arrayBuffer().then(bytes=>new GLTFLoader().parseAsync(bytes,'')).then(g=>{if(disposed){release(g.scene);return;}root=g.scene;scene.add(root);root.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});const bounds=new THREE.Box3().setFromObject(root,true),c=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),distance=Math.max(size.length(),.1);camera.near=distance/1000;camera.far=distance*100;camera.updateProjectionMatrix();camera.position.copy(c).add(new THREE.Vector3(.8,.6,1.2).multiplyScalar(distance));orbit.target.copy(c);ground.scale.setScalar(distance*5);ground.position.y=bounds.min.y-.001;sun.position.copy(c).add(new THREE.Vector3(1,2,1).multiplyScalar(distance));sun.target.position.copy(c);scene.add(sun.target);sun.shadow.camera.left=sun.shadow.camera.bottom=-distance;sun.shadow.camera.right=sun.shadow.camera.top=distance;sun.shadow.camera.far=distance*6;sun.shadow.camera.updateProjectionMatrix();orbit.update();container.dataset.ready='true';}).catch(e=>{if(!disposed)errorRef.current('Preview failed: '+(e instanceof Error?e.message:String(e)));});
+ const resize=new ResizeObserver(()=>{const w=container.clientWidth,h=container.clientHeight;if(w&&h){renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}});resize.observe(container);renderer.setAnimationLoop(()=>{orbit.update();renderer.render(scene,camera);});
+ return()=>{disposed=true;renderer.setAnimationLoop(null);resize.disconnect();orbit.dispose();if(root)release(root);ground.geometry.dispose();ground.material.dispose();renderer.dispose();renderer.domElement.remove();};},[file]);
+ return <div ref={host} style={{height:260,width:'100%',touchAction:'none'}} aria-label="Imported asset 3D preview" data-testid="asset-preview"/>;
+}
