@@ -216,11 +216,11 @@ function DakarCityRuntime(){
     raf=requestAnimationFrame(animate);
     const load=city.ready.then(async()=>{
       if(disposed)return;if(CITY_PERSONAL_CARS_ENABLED){city.addCar('sedan',carPosition,0);city.addCar('sedan',{x:34,z:40},Math.PI);}
-      const ring=CITY_LAYOUT.roads.find(r=>r.id==='rond-point-independance')!.points;
-      for(let i=0;i<2;i++){const at=i*15,car=city.addCar('rapide',ring[at],0,true);traffic.push({car,path:ring,at,t:0,speed:3.1+i*.4});contact(car.root,3.2,6.4);}
+      const ring=CITY_LAYOUT.roads.find(r=>r.id==='rond-point-independance')?.points;
+      if(ring&&ring.length>15)for(let i=0;i<2;i++){const at=i*15,car=city.addCar('rapide',ring[at],0,true);traffic.push({car,path:ring,at,t:0,speed:3.1+i*.4});contact(car.root,3.2,6.4);}
       contact(city.addCar('rapide',carPosition,0).root,3.2,6.4);
       for(const [i,id]of['cafe','fashion','recording-studio','furniture'].entries()){
-        const b=CITY_LAYOUT.buildings.find(q=>q.id===id)!,p=cityEntrance(b),end={x:p.x+(b.facing%2?0:1.8),z:p.z+(b.facing%2?1.8:0)};
+        const b=CITY_LAYOUT.buildings.find(q=>q.id===id);if(!b)continue;const p=cityEntrance(b),end={x:p.x+(b.facing%2?0:1.8),z:p.z+(b.facing%2?1.8:0)};
         if(!cityWalkable(end,.3))continue;const npc=createWorld3DPlayerAvatar({...gameRef.current.player,outfitColor:['#6e7c68','#8d6656','#4c6c74','#a08760'][i]});npc.position.set(p.x,.19,p.z);scene.add(npc);npcActors.push(npc);npcRoutes.push([p,end]);contact(npc,1.1,.85);
       }
       await Promise.all([actor,...npcActors].map(n=>n.userData.ready));
