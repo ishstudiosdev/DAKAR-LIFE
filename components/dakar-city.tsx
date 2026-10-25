@@ -73,7 +73,7 @@ function DakarCityRuntime(){
   const [ready,setReady]=useState(false),[error,setError]=useState(''),[view,setView]=useState<View>('street'),[mapOpen,setMapOpen]=useState(false),[phone,setPhone]=useState(false),[placesOpen,setPlacesOpen]=useState(false);
   const [quality,setQuality]=useState<Quality>('balanced');
   const [emotesOpen,setEmotesOpen]=useState(false);
-  const [inside,setInside]=useState<string|null>(null),insideRef=useRef(inside);insideRef.current=inside;
+  const [inside,setInside]=useState<string|null>(null),[houseName,setHouseName]=useState<string|undefined>(),insideRef=useRef(inside);insideRef.current=inside;
   const [near,setNear]=useState<string|null>(null),[driving,setDriving]=useState(false),[speed,setSpeed]=useState(0),[position,setPosition]=useState<Point>(CITY_LAYOUT.spawn);
   const [selected,setSelected]=useState('sandaga-market'),[status,setStatus]=useState('WASD to walk · Drag to turn · E to enter · M for the map'),[mission,setMission]=useState('');
   const missionRef=useRef<{timer:ReturnType<typeof setTimeout>}|null>(null),paused=useRef(false);paused.current=!!inside||mapOpen||phone||!!mission;
@@ -135,7 +135,7 @@ function DakarCityRuntime(){
     };
     const interact=()=>{
       if(paused.current||drive||!nearId)return;const b=CITY_LAYOUT.buildings.find(q=>q.id===nearId);if(!b)return;route=[];keys.clear();touch.current={x:0,y:0};
-      if(b.home){gameRef.current.update({homeVisited:true});setInside('home');}
+      if(b.home){gameRef.current.update({homeVisited:true});setHouseName(b.name);setInside('home');}
       else if(venueForPlace(b.id))setInside(b.id);else startActivityRef.current(b);
     };
     const vehicle=()=>{
@@ -253,7 +253,7 @@ function DakarCityRuntime(){
     <footer className="absolute bottom-3 left-3 right-3 z-10 flex min-h-14 items-center gap-3 rounded-md border border-white/10 bg-[#26382e]/95 px-4 text-[#d8d2be] sm:bottom-5 sm:left-6 sm:right-6"><p className="hidden flex-1 text-xs sm:block">{status}</p><button className={`${TOOL} sm:hidden`} onClick={()=>setMapOpen(true)}>Destinations</button><button className={TOOL} onClick={()=>runtime.current?.interact()} disabled={!near||driving}>Interact</button><span className="ml-auto text-[10px] uppercase tracking-[.15em] text-[#b4a17b]">Dakar, Sénégal</span></footer>
     {mapOpen&&<CityMap position={position} full onChoose={choose} onClose={()=>setMapOpen(false)}/>}
     {phone&&<World3DPhone onClose={()=>setPhone(false)}/>}
-    {inside==='home'&&<div className="absolute inset-0 z-50"><Home onLeave={()=>{setInside(null);emit({type:'went-outside'});}} onQuestEvent={emit}/></div>}
+    {inside==='home'&&<div className="absolute inset-0 z-50"><Home houseName={houseName} onLeave={()=>{setInside(null);emit({type:'went-outside'});}} onQuestEvent={emit}/></div>}
     {inside&&inside!=='home'&&<div className="absolute inset-0 z-50"><Venue placeId={inside} onLeave={()=>setInside(null)} onGoHome={()=>setInside('home')} onQuestEvent={emit}/></div>}
   </>;
 }

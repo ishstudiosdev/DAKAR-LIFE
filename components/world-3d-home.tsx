@@ -6,15 +6,12 @@ import { useGame } from "@/components/game-provider";
 import { HomeEditor } from "@/components/isometric/home-editor";
 import { World3DControls, type MovementInput } from "@/components/world-3d-controls";
 import { HOME_OBJECTS } from "@/lib/home-objects";
-import { DECOR, footprint, placementError, savedLayout, type FurniturePlacement } from "@/lib/home-layout";
+import { DECOR, footprint, savedLayout, type FurniturePlacement } from "@/lib/home-layout";
 import { district, resolveNeighborhood, type Point } from "@/lib/isometric-world";
 import { heartbeat } from "@/lib/multiplayer";
-import { home3DBlocked, home3DBuiltIns, home3DFurnitureApproach, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
+import { home3DBlocked, home3DBuiltIns, home3DCanMove, home3DFurnitureApproach, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
 import { homeTheme, mansionTheme } from "@/lib/home-theme";
 import { homeFloorVisual } from "@/lib/world-3d-home-floor";
-import { addWorld3DFoliage } from "@/lib/world-3d-foliage";
-import type { FoliagePlacement } from "@/lib/world-3d-foliage-layout";
-import { addWorldAssets, type AssetPlacement } from "@/lib/world-3d-assets";
 import { luxuryItem } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar, triggerWorld3DAvatarAnimation, holdWorld3DAvatarPosture, standWorld3DAvatarUp, world3DAvatarLocked, world3DAvatarRunning } from "@/lib/world-3d-avatar";
@@ -24,8 +21,11 @@ import { footstep, startActionSound } from "@/lib/sound";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { eligibleForMealAid, needsWalkMultiplier } from "@/lib/needs-effects";
 import type { QuestEvent } from "@/lib/first-day";
-import { addDakarHomeDetails } from "@/lib/dakar-interior-details";
-import { applyDakarMaterials, createDakarMaterials } from "@/lib/dakar-materials";
+import { createDakarMaterials } from "@/lib/dakar-materials";
+
+import { addHomeRoomArt } from '@/lib/home-room-art';
+import { createDakarFurniture } from '@/lib/dakar-furniture-art';
+import { home3DPlacementError, home3DSavedLayout } from '@/lib/home-3d-furnishing';
 
 type HomeEffect = "sleep" | "nap" | "prepare" | "eat" | "drink" | "wash" | "sit" | "relax" | "watch" | "light";
 type HomeTarget = { id: string; objectId: string; name: string; stand: Point; cost: number; gain: number; effect: HomeEffect; durationMs?: number; requiresMeal?: boolean };
@@ -43,24 +43,28 @@ const bx = (parent: THREE.Object3D, w: number, h: number, d: number, x: number, 
   mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 };
 
-export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; onQuestEvent: (event: QuestEvent) => void }) {
+export function World3DHome({ onLeave, onQuestEvent, houseName }: { onLeave: () => void; onQuestEvent: (event: QuestEvent) => void; houseName?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
-  const saved = useMemo(() => savedLayout(game.player.homeLayout, game.player.inventory), [game.player.homeLayout, game.player.inventory]);
+  const parsedSaved = useMemo(() => savedLayout(game.player.homeLayout, game.player.inventory), [game.player.homeLayout, game.player.inventory]);
   const [draft, setDraft] = useState<FurniturePlacement[] | null>(null);
   const [candidate, setCandidate] = useState<FurniturePlacement | null>(null);
-  const layout = draft ?? saved;
+
   const mansion = game.player.luxury?.mansion ? luxuryItem(game.player.luxury.mansion) : undefined;
-  const floors = mansion?.kind === "mansion" ? mansion.floors ?? 1 : 1;
-  const [floor, setFloor] = useState(0);
+  const floors = 1;
+  const floor = 0;
   const rooms = useMemo(() => home3DPlan(game.player.home, mansion ? floors : 0), [game.player.home, mansion, floors]);
   const theme = useMemo(() => mansion ? mansionTheme(floor) : homeTheme(game.player.home), [mansion, floor, game.player.home]);
-  const visual = homeFloorVisual(!!mansion, floor);
+  const visual = homeFloorVisual(false, 0);
+  const saved = useMemo(()=>home3DSavedLayout(parsedSaved,rooms),[parsedSaved,rooms]);
+  const layout = draft ?? saved;
+  const [followCharacter,setFollowCharacter]=useState(false),[wallsRaised,setWallsRaised]=useState(false);
+  const cameraControl=useRef({follow:false,walls:false,reset:0});cameraControl.current.follow=followCharacter;cameraControl.current.walls=wallsRaised;
   const [mealReady, setMealReady] = useState(false);
   const [selectedObject, setSelectedObject] = useState<string | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<{ x: number; y: number } | null>(null);
   const targets = useMemo<HomeTarget[]>(() => [
-    ...FIXED,
+    ...FIXED.filter(target=>target.objectId!=="fridge"),
     ...home3DBuiltIns(rooms).flatMap((item, index): HomeTarget[] => {
       const objectId = `built-in-${index}`;
       const stand = { x: item.x - 1, y: item.y };
@@ -127,7 +131,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     if (lampGlow.current) lampGlow.current.intensity = lampOn ? 0.85 : 0;
   }, [lampOn, layout]);
   const editorPosition = { x: Math.min(9, Math.round(posRef.current.x)), y: Math.min(9, Math.round(posRef.current.y)) };
-  const placementIssue = candidate && draft ? placementError(draft, candidate, editorPosition) : null;
+  const placementIssue = candidate && draft ? home3DPlacementError(draft, candidate, rooms, editorPosition) : null;
   useEffect(() => {
     const mesh = candidateMesh.current;
     if (!mesh) return;
@@ -188,7 +192,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
         object.y + object.d / 2 - 5 + (sleeping ? -(isMainBed ? 0.55 : 0.1) : table ? tableSide * (object.d / 2 + 0.5) : 0));
       furnitureMotion.current = {
         from: new THREE.Vector3(posRef.current.x - 5, 0, posRef.current.y - 5), to: destination,
-        fromYaw: avatar.rotation.y, toYaw: sleeping ? -Math.PI / 2 : table && tableSide > 0 ? Math.PI : 0, startedAt: performance.now(), phase: "enter", posture: sleeping ? "sleep" : "sit",
+        fromYaw: avatar.rotation.y, toYaw: sleeping ? -Math.PI / 2 : target.objectId==='built-in-0' ? -Math.PI/2 : table && tableSide > 0 ? Math.PI : 0, startedAt: performance.now(), phase: "enter", posture: sleeping ? "sleep" : "sit",
       };
       if (sleepTimer.current) clearTimeout(sleepTimer.current);
       sleepTimer.current = setTimeout(() => {
@@ -228,7 +232,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
   const choose = (target: HomeTarget) => {
     if (busy || postureActive) return;
     const obstacles = layout.map(footprint);
-    const from = { x: Math.round(posRef.current.x), y: Math.round(posRef.current.y) };
+    const from = { ...posRef.current };
     const furniture = layout.find((item) => item.id === target.objectId);
     const builtInIndex = target.objectId.startsWith("built-in-") ? Number(target.objectId.slice(9)) : -1;
     const builtIn = home3DBuiltIns(rooms)[builtInIndex];
@@ -250,128 +254,32 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; mount.appendChild(renderer.domElement);
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc8bb9e);
-    const materialLibrary = createDakarMaterials();
+    const materialLibrary = createDakarMaterials({surfaces:['plaster'],grass:false});
     scene.add(new THREE.HemisphereLight(0xf0f1e8, 0x756b5b, 1.55));
     const sun = new THREE.DirectionalLight(0xffe8cd, 2.4); sun.position.set(-5, 12, 9); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left=-16; sun.shadow.camera.right=16; sun.shadow.camera.top=16; sun.shadow.camera.bottom=-16; sun.shadow.camera.far=45; sun.shadow.normalBias=.025; sun.shadow.bias=-.00015; scene.add(sun);
     const ceilingGlow = new THREE.PointLight(0xffd6a1, 1.25, 11, 2);
     ceilingGlow.position.set(0, 2.35, 0); scene.add(ceilingGlow);
-    const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 60);
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
     const pickMeshes: THREE.Mesh[] = [];
     const pickable = (mesh: THREE.Mesh, id: string) => { mesh.userData.homeObjectId = id; pickMeshes.push(mesh); return mesh; };
-    const drawTable = (x: number, z: number, w: number, d: number, id: string) => {
-      pickable(bx(scene, w, 0.1, d, x, 0.72, z, 0xa77648), id);
-      bx(scene, w * 0.91, 0.06, d * 0.91, x, 0.645, z, 0x4f3526);
-      bx(scene, w * 0.35, 0.008, d * 0.9, x, 0.777, z, 0xd7b586);
-      for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
-        bx(scene, 0.095, 0.64, 0.095, x + dx * (w / 2 - 0.16), 0.32, z + dz * (d / 2 - 0.16), 0x68452c);
-      }
-      for (const dz of [-0.22, 0.22]) bx(scene, w * 0.9, 0.007, 0.012, x, 0.778, z + dz, 0x8a5c37);
-    };
-    const drawChair = (x: number, z: number, id: string, backSide = -1) => {
-      pickable(bx(scene, 0.7, 0.11, 0.68, x, 0.48, z, 0x986840), id);
-      for (const dx of [-0.26, 0.26]) for (const dz of [-0.23, 0.23]) bx(scene, 0.075, 0.45, 0.075, x + dx, 0.225, z + dz, 0x62432e);
-      for (const dx of [-0.27, 0.27]) bx(scene, 0.07, 0.76, 0.08, x + dx, 0.78, z + backSide * 0.26, 0x62432e);
-      for (const y of [0.78, 0.99]) pickable(bx(scene, 0.56, 0.1, 0.065, x, y, z + backSide * 0.26, 0xae8053), id);
-      bx(scene, 0.57, 0.055, 0.055, x, 0.25, z, 0x6c4a31);
-    };
-    for (const [index, room] of rooms.entries()) {
-      const cx = room.x + room.w / 2 - 5, cz = room.y + room.d / 2 - 5;
-      bx(scene, room.w, 0.18, room.d, cx, -0.11, cz, room.name === "Terrasse" ? 0xb7afa0 : 0xb4a38b).userData.materialRole = room.name === "Terrasse" ? "paving" : "wood";
-      if (index > 0) {
-        bx(scene, room.w, 0.18, 0.16, cx, 0.09, room.y - 5, theme.skirting);
-        bx(scene, 0.16, 0.18, room.d, room.x - 5, 0.09, cz, theme.skirting);
+    const art=addHomeRoomArt(scene,materialLibrary,rooms,theme);pickMeshes.push(...art.pickMeshes);
+    for(const item of layout){
+      const rect=footprint(item),x=rect.x+rect.w/2-5,z=rect.y+rect.d/2-5;
+      const ids:Record<string,string>={'iso-sofa':'teranga-family-sofa','iso-table':'square-apartment-dining-table','iso-chair':'everyday-timber-desk-chair','iso-plant':'living-room-rubber-plant','iso-lamp':'cotton-shade-floor-lamp','iso-tv':'teranga-media-sideboard'};
+      const group=createDakarFurniture(ids[item.id],materialLibrary);group.rotation.y=item.rotation*Math.PI/2+(item.id==='iso-sofa'?Math.PI/2:0);
+      const size=new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3());group.scale.setScalar(Math.min(1,(rect.w-.12)/size.x,(rect.d-.12)/size.z));group.position.set(x,0,z);scene.add(group);
+      group.traverse(o=>{if(o instanceof THREE.Mesh)pickable(o,item.id);});
+      if(item.id==='iso-tv'){pickable(bx(scene,1.1,.68,.06,x,.95,z,0x263a3d),item.id);}
+      if(item.id==='iso-lamp'){
+        const glow=new THREE.PointLight(0xffc77b,gameRef.current.player.homeLights?.['iso-lamp']?.85:0,4,2);glow.position.set(x,1.45,z);scene.add(glow);lampGlow.current=glow;
       }
     }
-    const plantPlacements: FoliagePlacement[] = [];
-    const furnitureAssets: AssetPlacement[] = [];
-    for (const item of home3DBuiltIns(rooms)) {
-      const x = item.x + item.w / 2 - 5, z = item.y + item.d / 2 - 5;
-      if (item.kind === "table") {
-        drawTable(x, z, item.w * 0.85, item.d * 0.86, `built-in-${home3DBuiltIns(rooms).indexOf(item)}`);
-        drawChair(x, z + item.d * 0.5 + 0.5, `built-in-${home3DBuiltIns(rooms).indexOf(item)}`, 1);
-      } else if (item.kind === "bed") {
-        pickable(bx(scene, item.w * 0.88, 0.38, item.d * 0.9, x, 0.32, z, 0x987459), `built-in-${home3DBuiltIns(rooms).indexOf(item)}`);
-        bx(scene, item.w * 0.82, 0.2, item.d * 0.83, x, 0.61, z, 0xe8d8bb);
-        bx(scene, item.w * 0.85, 0.55, 0.15, x, 0.67, z - item.d * 0.43, 0x806348);
-      } else if (item.kind === "sofa") {
-        pickable(bx(scene, item.w * 0.86, 0.45, item.d * 0.82, x, 0.38, z, 0x547f78), `built-in-${home3DBuiltIns(rooms).indexOf(item)}`);
-        bx(scene, item.w * 0.86, 0.55, 0.15, x, 0.76, z - item.d * 0.38, 0x376962);
-      } else {
-        bx(scene, 0.52, 0.42, 0.52, x, 0.22, z, 0xa36e49);
-        plantPlacements.push({ model: "Plant_1", x, y: z, height: 0.72, elevation: 0.43, rotation: x * 1.7 });
-      }
-    }
-    const backWall = bx(scene, 10, visual.wallHeight, 0.18, 0, visual.wallHeight / 2, -5.05, theme.wall[0]);
-    const leftWall = bx(scene, 0.18, visual.wallHeight, 10, -5.05, visual.wallHeight / 2, 0, theme.wall[1]);
-    const backWindows: THREE.Mesh[] = [];
-    backWall.userData.materialRole="plaster"; leftWall.userData.materialRole="plaster";
-    if (visual.furniture !== "rooftop") {
-      backWindows.push(bx(scene, 1.4, 1.2, 0.08, -2.4, 1.55, -4.92, 0x648893));
-      backWindows.push(bx(scene, 1.4, 1.2, 0.08, 1.6, 1.55, -4.92, 0x648893));
-    }
-    if (visual.furniture === "bed") {
-      pickable(bx(scene, 2.7, 0.42, 3.3, -3.5, 0.4, -3.1, visual.upholstery), "bed");
-      pickable(bx(scene, 2.5, 0.23, 3.0, -3.5, 0.73, -3.1, 0xead7b7), "bed");
-      bx(scene, 2.35, 0.12, 0.7, -3.5, 0.84, -4.15, 0xf1e7d4);
-      bx(scene, 2.75, 0.68, 0.18, -3.5, 0.69, -4.65, 0x73543c);
-    } else {
-      bx(scene, 2.7, 0.46, 2.8, -3.5, 0.43, -3.1, visual.upholstery);
-      bx(scene, 2.7, 0.58, 0.25, -3.5, 0.86, -4.32, visual.upholstery);
-      bx(scene, 0.25, 0.58, 2.65, -4.72, 0.86, -3.1, visual.upholstery);
-      if (visual.furniture === "rooftop") {
-        bx(scene, 0.65, 0.52, 0.65, -2.52, 0.28, -4.2, 0xb18457);
-        const greenery = new THREE.Mesh(new THREE.IcosahedronGeometry(0.38, 1), new THREE.MeshStandardMaterial({ color: 0x5b9565 }));
-        greenery.position.set(-2.52, 0.75, -4.2); scene.add(greenery);
-      }
-    }
-    pickable(bx(scene, 0.9, 1.6, 0.8, 3.5, 0.8, -3.5, 0xd2cbb4), "fridge");
-    bx(scene, 0.95, 0.04, 0.04, 3.5, 1.55, -3.075, 0x6e6e64);
-    // A compact wet-room: porcelain toilet in front, screened shower behind it.
-    bx(scene, 2.55, 0.025, 2.25, -3.52, 0.025, 3.65, 0xd8d6cc);
-    pickable(bx(scene, 0.76, 0.77, 0.31, -3.78, 0.39, 4.35, 0xf2f0e8), "shower"); // cistern
-    bx(scene, 0.6, 0.055, 0.39, -3.78, 0.8, 4.35, 0xffffff);
-    bx(scene, 0.46, 0.035, 0.08, -3.78, 0.84, 4.55, 0xb8bcb9); // flush
-    pickable(bx(scene, 0.55, 0.38, 0.72, -3.78, 0.3, 3.91, 0xf4f2e9), "shower");
-    const toiletSeat = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 10, 28), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }));
-    toiletSeat.rotation.x = Math.PI / 2; toiletSeat.scale.set(0.83, 1.15, 1); toiletSeat.position.set(-3.78, 0.51, 3.89); scene.add(toiletSeat); pickable(toiletSeat, "shower");
-    bx(scene, 0.38, 0.025, 0.41, -3.78, 0.48, 3.91, 0xe4e3da); // recessed bowl
-    bx(scene, 0.08, 1.86, 0.08, -2.57, 1.05, 4.39, 0xb0b7b2);
-    bx(scene, 0.53, 0.055, 0.28, -2.57, 1.93, 4.27, 0xc9d0cb);
-    bx(scene, 0.07, 0.55, 0.07, -2.57, 1.68, 4.37, 0xa7afa9);
-    bx(scene, 0.1, 1.85, 2.05, -2.19, 0.94, 3.66, 0xece7db); // partition
-    const showerGlass = new THREE.Mesh(new THREE.BoxGeometry(1.13, 1.7, 0.035), new THREE.MeshStandardMaterial({ color: 0x9bc4c6, transparent: true, opacity: 0.24, roughness: 0.08, metalness: 0.08 }));
-    showerGlass.position.set(-2.72, 1.05, 2.72); scene.add(showerGlass); pickable(showerGlass, "shower");
-    bx(scene, 2.1, 0.025, 1.2, 0.1, 0.002, -0.3, 0x969e8e).userData.materialRole="fabric";
-    for (const item of layout) {
-      const rect = footprint(item); const x = rect.x + rect.w / 2 - 5, z = rect.y + rect.d / 2 - 5;
-      if (item.id === "iso-sofa") { pickable(bx(scene, rect.w * 0.85, 0.5, rect.d * 0.78, x, 0.38, z, 0xbf8c56), item.id); bx(scene, rect.w * 0.85, 0.7, 0.24, x, 0.78, z - rect.d * 0.3, 0xc59964); for (const dx of [-0.42, 0.42]) bx(scene, 0.58, 0.18, 0.55, x + dx, 0.69, z + 0.15, 0xd6ad78); }
-      if (item.id === "iso-table") { const side = rect.y + rect.d + 1 < 10 ? 1 : -1; drawTable(x, z, Math.min(1.7, rect.w * 0.85), Math.min(1.5, rect.d * 0.8), item.id); drawChair(x, z + side * (rect.d * 0.5 + 0.5), item.id, side); }
-      if (item.id === "iso-chair") drawChair(x, z, item.id);
-      if (item.id === "iso-tv") { bx(scene, 1.55, 0.54, 0.54, x, 0.29, z, 0x73583f); bx(scene, 1.38, 0.84, 0.08, x, 1.02, z, 0x20272e); bx(scene, 1.25, 0.68, 0.02, x, 1.02, z + 0.051, 0x375c6a); }
-      if (item.id === "iso-plant") { bx(scene, 0.5, 0.5, 0.5, x, 0.27, z, 0x9b694b); const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), new THREE.MeshStandardMaterial({ color: 0x66824e })); leaf.position.set(x, 0.92, z); scene.add(leaf); }
-      if (item.id === "iso-lamp") {
-        bx(scene, 0.08, 1.25, 0.08, x, 0.65, z, 0x9c7851);
-        const shade = pickable(bx(scene, 0.6, 0.45, 0.6, x, 1.4, z, 0xe5c27e), item.id);
-        const material = shade.material as THREE.MeshStandardMaterial;
-        material.emissive.set(0xffb85d);
-        material.emissiveIntensity = gameRef.current.player.homeLights?.["iso-lamp"] ? 1.4 : 0;
-        lampShade.current = material;
-        const glow = new THREE.PointLight(0xffc77b, material.emissiveIntensity ? 0.85 : 0, 4, 2);
-        glow.position.set(x, 1.48, z);
-        scene.add(glow);
-        lampGlow.current = glow;
-      }
-    }
-    if (visual.furniture !== "rooftop") addDakarHomeDetails(scene, visual.furniture === "bed");
-    applyDakarMaterials(scene, materialLibrary);
-    const furnishing = addWorldAssets(scene, "/models/interiors/furniture.glb", furnitureAssets);
-    void furnishing.ready.then(() => { if (!avatar.userData.disposed) applyDakarMaterials(furnishing.group, materialLibrary); });
-    const foliage = addWorld3DFoliage(scene, plantPlacements);
     const preview = new THREE.Mesh(new THREE.BoxGeometry(1, 0.3, 1), new THREE.MeshBasicMaterial({ color: 0x55bd82, transparent: true, opacity: 0.5, depthWrite: false }));
     preview.visible = false; preview.renderOrder = 3; scene.add(preview); candidateMesh.current = preview;
     const avatar = createWorld3DPlayerAvatar(gameRef.current.player, () => gameRef.current.notify("Le personnage 3D n’a pas pu charger.")); scene.add(avatar); avatarRef.current = avatar;
-    let yaw = 0.6, pitch = 0.65, distance = 13, dragging = false, px = 0, py = 0, downX = 0, downY = 0, moved = false;
+    let yaw = 0.25, pitch = 0.98, distance = mount.clientWidth/mount.clientHeight < .8 ? 48 : 23, dragging = false, px = 0, py = 0, downX = 0, downY = 0, moved = false;
+    const focus=new THREE.Vector3(0,.25,0),desiredFocus=new THREE.Vector3(),offset=new THREE.Vector3();let resetVersion=cameraControl.current.reset;
     const pointers = new Map<number, { x: number; y: number }>();
     let pinching = false, pinchDistance = 0;
     const raycaster = new THREE.Raycaster();
@@ -400,13 +308,13 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       if (pointers.size >= 2) {
         const [a, b] = [...pointers.values()];
         const nextPinch = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinchDistance > 0 && nextPinch > 0) distance = THREE.MathUtils.clamp(distance * pinchDistance / nextPinch, 3, 22);
+        if (pinchDistance > 0 && nextPinch > 0) distance = THREE.MathUtils.clamp(distance * pinchDistance / nextPinch, 7, 55);
         pinchDistance = nextPinch;
         return;
       }
       if (!dragging || pinching) return;
       if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) moved = true;
-      if (moved) { yaw -= (e.clientX - px) * 0.006; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - py) * 0.004, 0.3, 1.2); }
+      if (moved) { yaw -= (e.clientX - px) * 0.006; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - py) * 0.004, 0.6, 1.3); }
       px = e.clientX; py = e.clientY;
     };
     const pup = (e: PointerEvent) => {
@@ -424,9 +332,15 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       const hit = raycaster.intersectObjects(pickMeshes, false)[0];
       const id = hit?.object.userData.homeObjectId as string | undefined;
       if (id) { setSelectedObject(id); setMenuAnchor({ x: e.clientX, y: e.clientY }); }
-      else { setSelectedObject(null); setMenuAnchor(null); }
+      else {
+        setSelectedObject(null);setMenuAnchor(null);
+        const point=new THREE.Vector3();if(raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),point)){
+          const to={x:Math.round(point.x+5),y:Math.round(point.z+5)};const route=home3DPath(posRef.current,to,rooms,layout.map(footprint));
+          if(route.length){routeRef.current=route;pendingRef.current=null;setStatus('En route…');}
+        }
+      }
     };
-    const wheel = (e: WheelEvent) => { e.preventDefault(); distance = THREE.MathUtils.clamp(distance + e.deltaY * 0.014, 3, 22); };
+    const wheel = (e: WheelEvent) => { e.preventDefault(); distance = THREE.MathUtils.clamp(distance + e.deltaY * 0.014, 7, 55); };
     const resize = () => { camera.aspect = mount.clientWidth / Math.max(1, mount.clientHeight); camera.updateProjectionMatrix(); renderer.setSize(mount.clientWidth, mount.clientHeight); };
     window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("resize", resize);
     renderer.domElement.addEventListener("pointerdown", pdown); renderer.domElement.addEventListener("pointermove", pmove); renderer.domElement.addEventListener("pointerup", pup); renderer.domElement.addEventListener("pointercancel", pup); renderer.domElement.addEventListener("wheel", wheel, { passive: false }); resize();
@@ -446,8 +360,8 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
       if (!editorRef.current && !actionTimer.current && (ix || iz)) {
         const step = world3DWalkStep(dt, (world3DAvatarRunning(avatar) ? 5.7 : 3.8) * needsWalkMultiplier(gameRef.current.player));
         const obstacles = layout.map(footprint);
-        if (!home3DBlocked(Math.round(p.x + vx * step), Math.round(p.y), rooms, obstacles)) p.x += vx * step;
-        if (!home3DBlocked(Math.round(p.x), Math.round(p.y + vz * step), rooms, obstacles)) p.y += vz * step;
+        if (home3DCanMove(p, {x:p.x+vx*step,y:p.y}, rooms, obstacles)) p.x += vx * step;
+        if (home3DCanMove(p, {x:p.x,y:p.y+vz*step}, rooms, obstacles)) p.y += vz * step;
         avatar.rotation.y = Math.atan2(vx, vz);
       }
       const walked = Math.hypot(p.x - beforeX, p.y - beforeY);
@@ -468,36 +382,50 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
           if (t >= 1 && motion.phase === "exit") furnitureMotion.current = null;
         }
       }
-      const focus = avatar.position.clone().add(new THREE.Vector3(0, 1.2, 0));
-      camera.position.set(focus.x + Math.sin(yaw) * Math.cos(pitch) * distance, focus.y + Math.sin(pitch) * distance, focus.z + Math.cos(yaw) * Math.cos(pitch) * distance);
-      camera.lookAt(focus);
-      backWall.visible = camera.position.z > -4.9;
-      leftWall.visible = camera.position.x > -4.9;
-      for (const window of backWindows) window.visible = backWall.visible;
+      if(resetVersion!==cameraControl.current.reset){yaw=.25;pitch=.98;distance=mount.clientWidth/mount.clientHeight<.8?48:23;resetVersion=cameraControl.current.reset;}
+      desiredFocus.set(0,.25,1);if(cameraControl.current.follow)desiredFocus.copy(avatar.position).add(new THREE.Vector3(0,.8,0));
+      focus.lerp(desiredFocus,1-Math.exp(-5*Math.min(dt,.1)));
+      offset.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(distance);
+      camera.position.copy(focus).add(offset);camera.lookAt(focus);
+      for(const wall of art.walls){
+        const far=wall.exterior&&((wall.y<0&&camera.position.z>0)||(wall.x<0&&camera.position.x>0)||(wall.x>9&&camera.position.x<0)||(wall.y>9&&camera.position.z<0));
+        const h=cameraControl.current.walls||far?wall.fullHeight:.62;wall.mesh.scale.y=h/wall.fullHeight;wall.mesh.position.y=h/2;
+      }
       renderer.render(scene, camera);
     }; tick();
-    return () => { avatar.userData.disposed = true; furnishing.dispose(); foliage.dispose(); cancelAnimationFrame(frame); candidateMesh.current = null; if (sleepTimer.current) clearTimeout(sleepTimer.current); furnitureMotion.current = null; lampShade.current = null; lampGlow.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) { for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose(); m.dispose(); } } }); materialLibrary.dispose(); renderer.dispose(); renderer.domElement.remove(); };
+    const debug=window as typeof window&{__dakarHome?:unknown};
+    if(process.env.NODE_ENV!=='production'||new URLSearchParams(location.search).get('inspect')==='1')debug.__dakarHome={
+      diagnostics:()=>({ready:!!avatar.children.length,position:{...posRef.current},rooms:rooms.map(r=>({...r})),walls:art.walls.length,decor:art.decorCount,roof:false,floor:0,follow:cameraControl.current.follow,wallHeight:cameraControl.current.walls?2.5:.62,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textureFailures:materialLibrary.failures,route:routeRef.current.length}),
+      goTo:(to:Point)=>{routeRef.current=home3DPath(posRef.current,to,rooms,layout.map(footprint));pendingRef.current=null;return routeRef.current.length;},
+      project:(point:Point)=>{const p=new THREE.Vector3(point.x-5,.02,point.y-5).project(camera);const r=renderer.domElement.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},
+    };
+    return () => { avatar.userData.disposed = true; delete debug.__dakarHome; cancelAnimationFrame(frame); candidateMesh.current = null; if (sleepTimer.current) clearTimeout(sleepTimer.current); furnitureMotion.current = null; lampShade.current = null; lampGlow.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) { for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose(); m.dispose(); } } }); materialLibrary.dispose(); renderer.dispose(); renderer.domElement.remove(); };
   }, [layout, rooms, theme.floorColors, theme.grout, theme.skirting, theme.wall, visual.wallHeight, visual.furniture, visual.upholstery]);
   useEffect(() => () => { if (actionTimer.current) clearInterval(actionTimer.current); }, []);
   return <div className="absolute inset-0 z-20 bg-[#c8bb9e] text-white">
     <div ref={root} className="h-full w-full cursor-grab active:cursor-grabbing">{error}</div>
-    <World3DControls input={touchRef} disabled={editorOpen || !!busy} />
-    <div className="pointer-events-none absolute left-4 top-4 rounded-xl border border-white/15 bg-[#16201c]/85 px-4 py-3 shadow-xl backdrop-blur-md">
-      <p className="text-[10px] uppercase tracking-[.2em] text-[#e7bd8d]">Your saved home in 3D</p>
-      <h2 className="text-lg font-semibold">{mansion?.name ?? game.player.home}</h2>
+    <World3DControls input={touchRef} disabled={editorOpen || !!busy} className="bottom-40" />
+    <div className="pointer-events-none absolute left-3 top-3 max-w-[170px] rounded-xl sm:max-w-none border border-white/15 bg-[#16201c]/85 px-4 py-3 shadow-xl backdrop-blur-md">
+      <p className="text-[10px] uppercase tracking-[.2em] text-[#e7bd8d]">Home · roofless view</p>
+      <h2 className="text-sm font-semibold sm:text-lg">{houseName ?? mansion?.name ?? game.player.home}</h2>
       <p className="text-xs text-white/65">{visual.name} · {rooms.length} espaces · {theme.floor}{floors > 1 ? ` · Étage ${floor + 1}/${floors}` : ""}</p>
-      {floors > 1 && <div className="pointer-events-auto mt-2 flex gap-1">{Array.from({ length: floors }, (_, i) => <button key={i} onClick={() => setFloor(i)} aria-pressed={floor === i} className={`rounded px-2 py-1 text-xs ${floor === i ? "bg-[#e6b979] text-[#18231d]" : "bg-white/15"}`}>{i === 0 ? "RDC" : `Étage ${i + 1}`}</button>)}</div>}
+
       <p className="text-xs text-white/65">Faim {game.player.hunger} · Énergie {game.player.energy} · Hygiène {game.player.hygiene}</p>
     </div>
-    <button onClick={() => { onQuestEvent({ type: "went-outside" }); onLeave(); }} disabled={!!busy || editorOpen || postureActive} className="absolute right-4 top-4 rounded-xl bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl disabled:opacity-50">Return to street ↗</button>
+    <div className="absolute left-3 right-3 top-28 flex flex-wrap gap-2 sm:left-auto sm:top-4 sm:right-48">
+      <button data-testid="home-camera-follow" aria-pressed={followCharacter} onClick={()=>setFollowCharacter(v=>!v)} className="rounded-lg bg-[#16201c]/90 px-3 py-2 text-xs">{followCharacter?'Following':'Whole home'}</button>
+      <button data-testid="home-walls" aria-pressed={wallsRaised} onClick={()=>setWallsRaised(v=>!v)} className="rounded-lg bg-[#16201c]/90 px-3 py-2 text-xs">{wallsRaised?'Walls up':'Walls cut away'}</button>
+      <button onClick={()=>{setFollowCharacter(false);cameraControl.current.reset++;}} className="rounded-lg bg-[#16201c]/90 px-3 py-2 text-xs">Reset view</button>
+    </div>
+    <button onClick={() => { onQuestEvent({ type: "went-outside" }); onLeave(); }} disabled={!!busy || editorOpen || postureActive} className="absolute right-3 top-3 rounded-xl bg-[#16201c]/90 px-4 py-3 text-xs font-semibold shadow-xl disabled:opacity-50">Return to street ↗</button>
     <div className="absolute bottom-4 left-1/2 w-[min(94vw,720px)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#16201c]/90 p-3 shadow-xl backdrop-blur-md">
-      <div className="mb-2 flex items-center justify-between gap-3"><span className="text-xs text-white/65">{layout.length} meubles placés</span>{postureActive && <button disabled={!!busy} onClick={standUp} className="rounded-lg bg-[#e6b979] px-3 py-2 text-xs font-semibold text-[#18231d] disabled:opacity-50">Se lever · E</button>}<button disabled={!!busy || editorOpen || postureActive} onClick={() => { routeRef.current = []; pendingRef.current = null; setDraft(saved.map((item) => ({ ...item }))); setCandidate(null); }} className="rounded-lg bg-[#e6b979] px-3 py-2 text-xs font-semibold text-[#18231d] disabled:opacity-50">Aménager ma maison</button></div>
+      <div className="mb-2 flex items-center justify-between gap-3"><span className="text-xs text-white/65">Mobilier de base · {layout.length} ajouts</span>{postureActive && <button disabled={!!busy} onClick={standUp} className="rounded-lg bg-[#e6b979] px-3 py-2 text-xs font-semibold text-[#18231d] disabled:opacity-50">Se lever · E</button>}<button disabled={!!busy || editorOpen || postureActive} onClick={() => { routeRef.current = []; pendingRef.current = null; setDraft(saved.map((item) => ({ ...item }))); setCandidate(null); }} className="rounded-lg bg-[#e6b979] px-3 py-2 text-xs font-semibold text-[#18231d] disabled:opacity-50">Aménager ma maison</button></div>
       <div className="flex gap-2 overflow-x-auto pb-1">
-        {targets.filter((target, index, all) => all.findIndex((candidate) => candidate.objectId === target.objectId) === index).map((target) => <button key={target.objectId} disabled={!!busy || editorOpen || postureActive} onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setMenuAnchor({ x: rect.left + rect.width / 2, y: rect.top }); setSelectedObject(target.objectId); }} className="min-w-32 rounded-lg bg-white/10 px-3 py-2 text-left text-xs hover:bg-white/20 disabled:opacity-50"><strong className="block text-[#f0c18b]">{target.objectId === "bed" ? "Lit" : target.objectId === "fridge" ? "Réfrigérateur" : target.objectId === "shower" ? "Salle de bain" : target.objectId.includes("table") ? "Table" : target.objectId.includes("chair") ? "Chaise" : target.objectId.includes("sofa") ? "Canapé" : target.objectId.startsWith("built-in-") ? "Mobilier" : "Lampe"}</strong>Toucher pour interagir</button>)}
+        {targets.filter((target, index, all) => all.findIndex((candidate) => candidate.objectId === target.objectId) === index).map((target) => <button key={target.objectId} disabled={!!busy || editorOpen || postureActive} onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setMenuAnchor({ x: rect.left + rect.width / 2, y: rect.top }); setSelectedObject(target.objectId); }} className="min-w-24 rounded-lg bg-white/10 px-3 py-2 text-left text-xs hover:bg-white/20 disabled:opacity-50"><strong className="block text-[#f0c18b]">{target.objectId === "bed" ? "Lit" : target.objectId === "fridge" ? "Réfrigérateur" : target.objectId === "shower" ? "Salle de bain" : target.objectId.includes("table") || target.objectId==="built-in-1" ? "Table" : target.objectId.includes("chair") ? "Chaise" : target.objectId.includes("sofa") || target.objectId==="built-in-0" ? "Canapé" : target.objectId.startsWith("built-in-") ? "Mobilier" : "Lampe"}</strong></button>)}
       </div>
-      <p className="mt-2 text-xs text-white/70">{busy ? `${busy} · en cours…` : status || "Touche un objet dans la pièce, ou choisis-le ici."}{mealReady && " · Repas prêt"} · Glisse pour tourner/incliner · Pince ou défile pour zoomer</p>
+      <p className="mt-2 text-xs text-white/70">{busy ? `${busy} · en cours…` : status || "Touche un objet dans la pièce, ou choisis-le ici."}{mealReady && " · Repas prêt"} · Clique le sol pour marcher · Glisse pour tourner/incliner · Pince ou défile pour zoomer</p>
     </div>
     {selectedObject && <section role="dialog" aria-label="Actions de l’objet" style={{ left: Math.min(Math.max(12, (menuAnchor?.x ?? 24) - 130), Math.max(12, (typeof window === "undefined" ? 360 : window.innerWidth) - 272)), top: Math.min(Math.max(12, (menuAnchor?.y ?? 120) - 12), Math.max(12, (typeof window === "undefined" ? 640 : window.innerHeight) - 235)) }} className="fixed z-30 w-[260px] max-h-[50dvh] overflow-y-auto rounded-xl border border-[#e6b979]/50 bg-[#1b2924]/95 p-3 text-white shadow-2xl backdrop-blur-md"><div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">{selectedObject === "bed" || targets.some((target) => target.objectId === selectedObject && (target.effect === "sleep" || target.effect === "nap")) ? "Lit" : "Que veux-tu faire ?"}</h3><button aria-label="Fermer" onClick={() => { setSelectedObject(null); setMenuAnchor(null); }} className="rounded-md bg-white/10 px-2 py-1 text-xs">✕</button></div><div className="grid gap-1.5">{targets.filter((target) => target.objectId === selectedObject).map((target) => <button key={target.id} disabled={!!busy || postureActive || (target.requiresMeal && !mealReady)} onClick={() => choose(target)} className="flex min-h-10 items-center justify-between gap-2 rounded-lg bg-white/10 px-3 py-2 text-left text-sm hover:bg-white/20 disabled:opacity-45"><span>{target.name}</span><span className="shrink-0 text-xs text-[#e6b979]">{target.requiresMeal && !mealReady ? "Prépare un repas" : target.cost ? `${target.cost} VCFA` : target.gain ? `+${target.gain}` : ""}</span></button>)}</div></section>}
-    {draft && <HomeEditor inventory={game.player.inventory} layout={draft} candidate={candidate} error={placementIssue} instructions="Choisis un meuble, déplace-le avec les flèches et vérifie son emplacement vert dans la pièce 3D." onSelect={(id) => setCandidate(draft.find((item) => item.id === id) ?? { id, x: 7, y: 4, rotation: 0 })} onRotate={() => setCandidate((item) => item ? { ...item, rotation: (item.rotation + 1) % 4 } : item)} onNudge={(x, y) => setCandidate((item) => item ? { ...item, x: item.x + x, y: item.y + y } : item)} onPlace={() => { if (candidate && !placementError(draft, candidate, editorPosition)) { setDraft([...draft.filter((item) => item.id !== candidate.id), { ...candidate }]); setCandidate(null); } }} onStore={() => { setDraft(draft.filter((item) => item.id !== candidate?.id)); setCandidate(null); }} onSave={() => { gameRef.current.update({ homeLayout: draft }); onQuestEvent({ type: "placed-furniture", count: draft.length }); gameRef.current.notify("Ta maison est enregistrée. Nanga def !"); setDraft(null); setCandidate(null); }} onCancel={() => { setDraft(null); setCandidate(null); }} />}
+    {draft && <HomeEditor inventory={game.player.inventory} layout={draft} candidate={candidate} error={placementIssue} fixedNote="Lit et salle de bain restent fixes. La future cuisine reste vide." instructions="Choisis un meuble et vérifie son emplacement vert. Les passages et la future cuisine restent libres. Les pièces qui ne rentrent pas restent en réserve." onSelect={(id) => setCandidate(draft.find((item) => item.id === id) ?? { id, x: 7, y: 4, rotation: 0 })} onRotate={() => setCandidate((item) => item ? { ...item, rotation: (item.rotation + 1) % 4 } : item)} onNudge={(x, y) => setCandidate((item) => item ? { ...item, x: item.x + x, y: item.y + y } : item)} onPlace={() => { if (candidate && !home3DPlacementError(draft, candidate, rooms, editorPosition)) { setDraft([...draft.filter((item) => item.id !== candidate.id), { ...candidate }]); setCandidate(null); } }} onStore={() => { setDraft(draft.filter((item) => item.id !== candidate?.id)); setCandidate(null); }} onSave={() => { gameRef.current.update({ homeLayout: draft }); onQuestEvent({ type: "placed-furniture", count: draft.length }); gameRef.current.notify("Ta maison est enregistrée. Nanga def !"); setDraft(null); setCandidate(null); }} onCancel={() => { setDraft(null); setCandidate(null); }} />}
   </div>;
 }

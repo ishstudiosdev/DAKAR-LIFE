@@ -13,6 +13,7 @@ type Props = {
   onSave: () => void;
   onCancel: () => void;
   instructions?: string;
+  fixedNote?: string;
 };
 export function HomeEditor(p: Props) {
   const owned = DECOR.filter((d) => p.inventory.includes(d.id));
@@ -106,7 +107,7 @@ export function HomeEditor(p: Props) {
         </button>
       </div>
       <p className="mt-2 text-[10px] text-white/45">
-        Lit, douche et réfrigérateur restent fixes. Aucun coût pour déplacer.
+        {p.fixedNote ?? "Lit, douche et réfrigérateur restent fixes. Aucun coût pour déplacer."}
       </p>
     </section>
   );

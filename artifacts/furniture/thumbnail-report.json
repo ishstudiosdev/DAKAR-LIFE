@@ -468,10 +468,106 @@
       "url": "/models/furniture/thumbnails/large-woven-apartment-rug.png",
       "bytes": 3354,
       "sha256": "e42ed8e66120a1333c4db773b2257dd8fa4f53145f3ddfcf255d5596155a5f1d"
+    },
+    {
+      "id": "coastal-oval-bathtub",
+      "url": "/models/furniture/thumbnails/coastal-oval-bathtub.png",
+      "bytes": 8428,
+      "sha256": "4acd1c384307b36084c7bf6ba10c0125cb0db0abed3ce2bffea2ce487cfe9aea"
+    },
+    {
+      "id": "coastal-ceramic-table-lamp",
+      "url": "/models/furniture/thumbnails/coastal-ceramic-table-lamp.png",
+      "bytes": 9836,
+      "sha256": "b1c2996bc1b102a99b3ba77f88ab9f10f919e069f86184427ca7b35a4dfbad28"
+    },
+    {
+      "id": "coastal-soap-dispenser",
+      "url": "/models/furniture/thumbnails/coastal-soap-dispenser.png",
+      "bytes": 7518,
+      "sha256": "f9863da688169a933de35fde3b87dfbefc376d1ed21f6f6196bc91a84f2a4b04"
+    },
+    {
+      "id": "coastal-timber-mirror",
+      "url": "/models/furniture/thumbnails/coastal-timber-mirror.png",
+      "bytes": 5438,
+      "sha256": "b142b8beb3591bfd9c3080859f74c257ec641382334ec516c9f8df53861d0861"
+    },
+    {
+      "id": "coastal-globe-sconce",
+      "url": "/models/furniture/thumbnails/coastal-globe-sconce.png",
+      "bytes": 8064,
+      "sha256": "7f7d4cd955761d3753e06a350ae05ee317eea94919d95f74b369869f5eba15e0"
+    },
+    {
+      "id": "coastal-shampoo-pair",
+      "url": "/models/furniture/thumbnails/coastal-shampoo-pair.png",
+      "bytes": 10014,
+      "sha256": "eddd8b57fd9efd6e320a8b368c652283e9ce0a1bf75f565069b2337e14a34465"
+    },
+    {
+      "id": "coastal-basin-vanity",
+      "url": "/models/furniture/thumbnails/coastal-basin-vanity.png",
+      "bytes": 11403,
+      "sha256": "b2884a1d3d3b66301b41c4c8b599cab16f3e57219d6002aeb70adb8b66bf683e"
+    },
+    {
+      "id": "coastal-skincare-tray",
+      "url": "/models/furniture/thumbnails/coastal-skincare-tray.png",
+      "bytes": 11885,
+      "sha256": "37295ab0210d4dbcac3242ac1277fbc3235fcd1247e8cbfd9e81583c00805c2c"
+    },
+    {
+      "id": "coastal-patterned-tiles",
+      "url": "/models/furniture/thumbnails/coastal-patterned-tiles.png",
+      "bytes": 4948,
+      "sha256": "96788ba6e6a919f97195231b781c268ccf5464b779e65311c8c35aa9a61bf5a5"
+    },
+    {
+      "id": "heritage-towel-side-table",
+      "url": "/models/furniture/thumbnails/heritage-towel-side-table.png",
+      "bytes": 11420,
+      "sha256": "b99aaf9b2b06b011758e6acb0a77fc52c8d001de5d543dae1fe785a33866bc1d"
+    },
+    {
+      "id": "heritage-double-door-vanity",
+      "url": "/models/furniture/thumbnails/heritage-double-door-vanity.png",
+      "bytes": 11337,
+      "sha256": "bbbe944456620daf56a03c1449dec2a94753ad671f06a0300517b833c08977b0"
+    },
+    {
+      "id": "heritage-paper-stand",
+      "url": "/models/furniture/thumbnails/heritage-paper-stand.png",
+      "bytes": 6811,
+      "sha256": "3d15e58707a45fc24d88f762489178e5c4b9c68c2a405f8510a3a9811603e2b1"
+    },
+    {
+      "id": "heritage-ceramic-toilet",
+      "url": "/models/furniture/thumbnails/heritage-ceramic-toilet.png",
+      "bytes": 9689,
+      "sha256": "822cd432bdc464b57680e4ad495ba4c8320c50b19dacf98897152459e0c5f187"
+    },
+    {
+      "id": "heritage-towel-stand",
+      "url": "/models/furniture/thumbnails/heritage-towel-stand.png",
+      "bytes": 6538,
+      "sha256": "3721e48888645ddadfbbfdc23a38a50ca764dd4354c7e3807b0b8e8863d60e8a"
+    },
+    {
+      "id": "heritage-footed-bathtub",
+      "url": "/models/furniture/thumbnails/heritage-footed-bathtub.png",
+      "bytes": 7938,
+      "sha256": "795bc27ffaeed16db6af5e187369d336c7d87b2a41d4dec9ffce4771c4557d8d"
+    },
+    {
+      "id": "heritage-shaded-sconce",
+      "url": "/models/furniture/thumbnails/heritage-shaded-sconce.png",
+      "bytes": 7128,
+      "sha256": "69c533eae7278e9ee9d2c5919f3dd90007e18a44e248eed52ea34d2bc2ff7042"
     }
   ],
-  "totalBytes": 739808,
-  "distinctImages": 78,
+  "totalBytes": 878203,
+  "distinctImages": 94,
   "size": [
     160,
     160

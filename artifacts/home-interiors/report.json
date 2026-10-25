@@ -1,0 +1,60 @@
+{
+  "date": "2026-10-25",
+  "passed": true,
+  "rooms": 4,
+  "footprintMetres": [
+    10,
+    10
+  ],
+  "internalDoorWidthMetres": 1.6,
+  "floors": 1,
+  "roof": false,
+  "emptyKitchen": true,
+  "authoredFurnitureGroups": 19,
+  "walls": 11,
+  "unitChecks": [
+    "every housing tier",
+    "swept wall collision",
+    "doorway clearance and routes",
+    "fixed actions and furniture approaches",
+    "nonmutating legacy layout migration",
+    "placement preserves kitchen and passages",
+    "finite model geometry and action picking",
+    "exact counter placement for soap"
+  ],
+  "browserChecks": [
+    "walked to all four rooms",
+    "click to walk",
+    "keyboard stops before divider",
+    "camera follow and reset",
+    "wall toggle",
+    "nap and stand",
+    "bathing",
+    "entire mobile floor fits within viewport"
+  ],
+  "mobileFloorCornerPixels": [
+    [
+      120.25,
+      294.59
+    ],
+    [
+      50.22,
+      479.56
+    ],
+    [
+      339.62,
+      338.08
+    ],
+    [
+      293.57,
+      533.85
+    ]
+  ],
+  "mobileViewport": [
+    390,
+    844
+  ],
+  "textureFailures": [],
+  "runtimeErrors": [],
+  "build": "npm run build passed; final production build includes /dev/home and 29 static routes in the working project"
+}

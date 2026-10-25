@@ -17,6 +17,8 @@ For an optimized local game with durable earned luxury progression, run `npm run
 
 Open /dev/furniture to browse 94 furnishings with model thumbnails, arrange a room, and save it to the project with **Save room**. **Codex** uses your own local Codex CLI sign-in for reviewed, undoable layout and finish changes. See [partner setup and studio controls](docs/furniture-studio.md).
 
+Homes have connected, furnished rooms and a roofless indoor camera. See [home controls and layout](docs/home-interiors.md), or open `/dev/home` for a preview.
+
 ## Production notes
 
 - Never expose the Wave secret in the browser. Create checkout sessions in a server route and credit VCFA only after a signed webhook is verified.
