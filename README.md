@@ -13,6 +13,10 @@ Copy `.env.example` to `.env.local` to enable Supabase. Apply `supabase/schema.s
 
 For an optimized local game with durable earned luxury progression, run `npm run build` followed by `npm run start:local`. Open `/game` and choose **La belle vie** for 40 challenges, the collection and leaderboards. See [the economy and deployment guide](docs/progression-economy.md) for the additional Supabase migration, Wave setup, reward rules and browser checks. Real payments are disabled in local mode.
 
+## Furniture studio
+
+Open /dev/furniture to browse 94 furnishings with model thumbnails, arrange a room, and save it to the project with **Save room**. **Codex** uses your own local Codex CLI sign-in for reviewed, undoable layout and finish changes. See [partner setup and studio controls](docs/furniture-studio.md).
+
 ## Production notes
 
 - Never expose the Wave secret in the browser. Create checkout sessions in a server route and credit VCFA only after a signed webhook is verified.

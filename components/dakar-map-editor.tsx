@@ -7,6 +7,7 @@ import { type EditorDocument, type EditorObject, type EditorRoad, parseEditorDoc
 import { CITY_PROFILES, cityProfile, type CityKey } from "@/lib/dakar-city-profiles";
 import { createEditorScene } from "@/lib/dakar-editor-scene";
 import { editorGroundHeight } from "@/lib/dakar-editor-terrain";
+import { FURNITURE_CATALOG } from "@/lib/furniture-catalog";
 import type { ImportedMapAsset } from "@/lib/dakar-editor-asset-import";
 import styles from "./dakar-map-editor.module.css";
 
@@ -16,7 +17,7 @@ type Mode = "translate" | "rotate" | "scale";
 type RoadMode = "select" | "draw" | "points";
 type Direction = "east" | "west" | "north" | "south";
 const props = ["bench", "lamp", "planter", "tree", "bush", "pole", "bus-stop", "street-art", "rail", "bin", "crossing", "manhole", "seawall", "cable", "monument", "rapide"];
-const templates = [...CITY_BASE_BUILDINGS.map(b => ({ id: b.id, name: b.name })), ...props.map(id => ({ id: "prop:" + id, name: id === "rapide" ? "Car rapide" : id.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ") }))];
+const templates = [...CITY_BASE_BUILDINGS.map(b => ({ id: b.id, name: b.name })), ...FURNITURE_CATALOG.map(item => ({id:'furniture:'+item.id,name:item.name})), ...props.map(id => ({ id: "prop:" + id, name: id === "rapide" ? "Car rapide" : id.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ") }))];
 const mappedNames = new Map<string, string>();
 const nameOf = (id: string) => templates.find(t => t.id === id)?.name ?? mappedNames.get(id) ?? (id === "prop:imported" ? "Imported GLB" : id);
 const objectName = (object: EditorObject) => object.assetUrl && object.sourceId === "prop:imported" ? object.assetUrl.split("/").pop()!.replace(/^[0-9a-f-]{36}-/i, "").replace(/\.glb$/i, "").replace(/-/g, " ") : nameOf(object.sourceId);
@@ -261,7 +262,7 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
         <button disabled={!ready} onClick={() => importInput.current?.click()}>Import JSON</button><button onClick={exportScene} disabled={!ready} data-testid="export-scene">Export JSON</button>
         <button disabled={!ready} onClick={openAssetImporter} data-testid="import-assets-button">Import assets</button>
         <button onClick={() => setCodexOpen(value => !value)} aria-pressed={codexOpen} disabled={!ready} data-testid="codex-toggle">Codex</button>
-        <a href={profile.previewUrl} target="_blank" rel="noreferrer">Preview game ↗</a><button className={styles.primary} onClick={saveProject} disabled={saving || !ready} data-testid="save-project">{saving ? "Saving…" : "Save to project"}</button>
+        <a href="/dev/furniture">Furniture studio</a><a href={profile.previewUrl} target="_blank" rel="noreferrer">Preview game ↗</a><button className={styles.primary} onClick={saveProject} disabled={saving || !ready} data-testid="save-project">{saving ? "Saving…" : "Save to project"}</button>
       </nav>
       {mapMenuOpen && <section className={styles.mapMenu} aria-label="Expand map" data-testid="map-menu"><strong>Build more city</strong><p>Current map: {Math.round(bounds.maxX - bounds.minX)} × {Math.round(bounds.maxZ - bounds.minZ)} metres</p><label htmlFor="map-direction">Add land toward<select id="map-direction" value={direction} onChange={event => setDirection(event.target.value as Direction)}>{(["east", "west", "north", "south"] as const).map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select></label><button onClick={() => growMap(false)} disabled={!ready} data-testid="extend-map">+ Add blank area</button><button onClick={() => growMap(true)} disabled={!ready} data-testid="duplicate-map">Duplicate whole map</button><small>Both actions keep the current city and support Undo.</small></section>}
     </header>

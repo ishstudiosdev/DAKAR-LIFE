@@ -1,0 +1,271 @@
+{
+  "version": 1,
+  "objects": [
+    {
+      "id": "teranga-family-sofa-kdkfn",
+      "sourceId": "furniture:teranga-family-sofa",
+      "position": [
+        -0.2,
+        0,
+        -2.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "timber-sling-lounge-chair-5zane",
+      "sourceId": "furniture:timber-sling-lounge-chair",
+      "position": [
+        -2.45,
+        0,
+        -0.2
+      ],
+      "rotation": [
+        0,
+        0.7,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "teranga-low-coffee-table-e8erd",
+      "sourceId": "furniture:teranga-low-coffee-table",
+      "position": [
+        0,
+        0,
+        -0.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "woven-sand-family-rug-sqy0i",
+      "sourceId": "furniture:woven-sand-family-rug",
+      "position": [
+        0,
+        0.005,
+        -0.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "cotton-shade-floor-lamp-mg6oe",
+      "sourceId": "furniture:cotton-shade-floor-lamp",
+      "position": [
+        1.75,
+        0,
+        -2.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "living-room-rubber-plant-3v76b",
+      "sourceId": "furniture:living-room-rubber-plant",
+      "position": [
+        -3,
+        0,
+        -2.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "teranga-media-sideboard-95evg",
+      "sourceId": "furniture:teranga-media-sideboard",
+      "position": [
+        2.8,
+        0,
+        0.2
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "side-table-leafy-plant-tc6a5",
+      "sourceId": "furniture:side-table-leafy-plant",
+      "position": [
+        2.8,
+        0.54,
+        -0.3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "reading-books-and-candle-kd9d8",
+      "sourceId": "furniture:reading-books-and-candle",
+      "position": [
+        0.12,
+        0.42,
+        -0.23
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "woven-living-room-basket-leg3y",
+      "sourceId": "furniture:woven-living-room-basket",
+      "position": [
+        -1.8,
+        0,
+        -2.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "dakar-abstract-wall-pair-0pq0l",
+      "sourceId": "furniture:dakar-abstract-wall-pair",
+      "position": [
+        -0.2,
+        1.52,
+        -3.38
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "large-companion-cushion-po2ek",
+      "sourceId": "furniture:large-companion-cushion",
+      "position": [
+        1.6,
+        0,
+        1.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "stacking-ring-toy-56ko8",
+      "sourceId": "furniture:stacking-ring-toy",
+      "position": [
+        1.65,
+        0,
+        0.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "apartment-open-bookcase-s87fa",
+      "sourceId": "furniture:apartment-open-bookcase",
+      "position": [
+        -3.45,
+        0,
+        1.1
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

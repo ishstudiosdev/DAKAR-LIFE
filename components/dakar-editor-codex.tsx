@@ -7,7 +7,6 @@ import styles from "./dakar-editor-codex.module.css";
 type Message = { role: "user" | "assistant"; content: string };
 type Proposal = { summary: string; document: EditorDocument; changes: { id: string; label: string; kind: "added" | "updated" | "removed" }[]; warnings: string[] };
 type Job = { id: string; state: "running" | "complete" | "error" | "cancelled"; message: string; proposal?: Proposal; error?: string };
-const endpoint = "/api/dev/map/codex";
 function changeDetails(before: EditorObject | undefined, after: EditorObject | undefined): string[] {
   if (!after) return [];
   const result: string[] = [];
@@ -30,9 +29,11 @@ async function readResponse<T>(response: Response): Promise<T> {
   return body as T;
 }
 
-export default function DakarEditorCodex({ document, selectedId, onApply, onClose }: {
-  document: EditorDocument; selectedId: string | null; onApply: (document: EditorDocument) => void; onClose: () => void;
+export default function DakarEditorCodex({ document, selectedId, onApply, onClose, mode = "map", inspectedSourceId = null }: {
+  document: EditorDocument; selectedId: string | null; onApply: (document: EditorDocument) => void; onClose: () => void; mode?: "map" | "furniture"; inspectedSourceId?: string | null;
 }) {
+  const endpoint = mode === "furniture" ? "/api/dev/furniture/codex" : "/api/dev/map/codex";
+  const subject = mode === "furniture" ? "room" : "map";
   const [connection, setConnection] = useState<{ available: boolean; authenticated: boolean; message: string } | null>(null);
   const [connectionError, setConnectionError] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -66,7 +67,7 @@ export default function DakarEditorCodex({ document, selectedId, onApply, onClos
       controller.abort();
       if (activeJob.current) void fetch(`${endpoint}?id=${encodeURIComponent(activeJob.current)}`, { method: "DELETE", keepalive: true }).catch(() => {});
     };
-  }, []);
+  }, [endpoint]);
 
   useEffect(() => {
     if (!jobId) return;
@@ -94,7 +95,7 @@ export default function DakarEditorCodex({ document, selectedId, onApply, onClos
     }
     timer = setTimeout(poll, 1000);
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [jobId]);
+  }, [jobId, endpoint]);
 
   useEffect(() => { transcript.current?.scrollTo({ top: transcript.current.scrollHeight, behavior: "smooth" }); }, [history, proposal]);
 
@@ -108,7 +109,7 @@ export default function DakarEditorCodex({ document, selectedId, onApply, onClos
     setBusy(true); setProposal(null); setError(""); setStatus("Starting Codex…");
     const controller = new AbortController();
     try {
-      const job = await readResponse<Job>(await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal, body: JSON.stringify({ prompt: text, document: JSON.parse(snapshot), selectedId, history: history.slice(-6) }) }));
+      const job = await readResponse<Job>(await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal, body: JSON.stringify({ prompt: text, document: JSON.parse(snapshot), selectedId, inspectedSourceId, history: history.slice(-6) }) }));
       if (!mounted.current || generation.current !== version) {
         void fetch(`${endpoint}?id=${encodeURIComponent(job.id)}`, { method: "DELETE", keepalive: true }).catch(() => {});
         return;
@@ -135,31 +136,31 @@ export default function DakarEditorCodex({ document, selectedId, onApply, onClos
 
   function applyProposal() {
     if (!proposal) return;
-    if (JSON.stringify(currentDocument.current) !== proposalSnapshot) { setError("The map changed since this request. Describe the change again to generate a fresh proposal."); return; }
-    onApply(proposal.document); setProposal(null); setStatus("Changes applied. You can undo them in the editor. Save to project when ready.");
+    if (JSON.stringify(currentDocument.current) !== proposalSnapshot) { setError(`The ${subject} changed since this request. Describe the change again to generate a fresh proposal.`); return; }
+    onApply(proposal.document); setProposal(null); setStatus(mode === "furniture" ? "Room changes saved. Undo in the furniture studio to restore the previous layout." : "Changes applied. You can undo them in the editor. Save to project when ready.");
   }
 
-  return <aside className={styles.panel} data-testid="codex-panel" aria-label="Codex map assistant">
+  return <aside className={styles.panel} data-testid="codex-panel" aria-label={`Codex ${mode === "furniture" ? "furniture" : "map"} assistant`}>
     <header className={styles.header}><div><strong>Codex</strong><span>Describe it. Review it. Apply it.</span></div><button type="button" onClick={onClose} aria-label="Close Codex" data-testid="codex-close">×</button></header>
     <div className={styles.body} ref={transcript}>
       <p className={styles.connection} data-testid="codex-connection">{connectionError || connection?.message || "Checking local Codex…"}</p>
       {connection && !available && <p className={styles.notice}>{!connection.available ? "Install the Codex CLI, then run " : "In a terminal, run "}<code>codex login</code>{" and reopen this panel. Uses your local Codex sign-in."}</p>}
-      {!history.length && <div className={styles.intro}><h3>What would you like to change?</h3><p>Ask for placements, sizes, colors, or different assets. You review every proposal before the map changes.</p><div className={styles.examples}>
-        {(selectedId ? ["Turn the selected object 90 degrees.", "Make the selected object a muted terracotta color."] : ["Add three benches around the central plaza.", "Give the shops a warmer, muted Dakar color palette."]).map(example => <button type="button" key={example} onClick={() => setPrompt(example)} disabled={busy}>{example}</button>)}
+      {!history.length && <div className={styles.intro}><h3>What would you like to change?</h3><p>{mode === "furniture" ? "Arrange a room, add pieces, or change their size and finish. Review each proposal before your room changes." : "Ask for placements, sizes, colors, or different assets. You review every proposal before the map changes."}</p><div className={styles.examples}>
+        {(selectedId ? ["Turn the selected object 90 degrees.", "Make the selected object a muted terracotta color."] : mode === "furniture" ? ["Add a reading chair and a floor lamp near the window.", "Give the upholstered pieces a muted sage finish."] : ["Add three benches around the central plaza.", "Give the shops a warmer, muted Dakar color palette."]).map(example => <button type="button" key={example} onClick={() => setPrompt(example)} disabled={busy}>{example}</button>)}
       </div></div>}
       {history.map((message, index) => <div key={index} className={message.role === "user" ? styles.userMessage : styles.assistantMessage}><span>{message.role === "user" ? "You" : "Codex"}</span><p>{message.content}</p></div>)}
-      {busy && <div className={styles.progress} role="status" data-testid="codex-progress"><span className={styles.dot} />{status || "Working on your map…"}</div>}
+      {busy && <div className={styles.progress} role="status" data-testid="codex-progress"><span className={styles.dot} />{status || `Working on your ${subject}…`}</div>}
       {!busy && status && !proposal && <p className={styles.notice} role="status">{status}</p>}
       {error && <p className={styles.error} role="alert" data-testid="codex-error">{error}</p>}
       {proposal && <section className={styles.proposal} data-testid="codex-proposal" aria-label="Proposed changes"><h3>Review changes</h3><p>{proposal.summary}</p><ul>{proposal.changes.map((change, index) => <li key={`${change.id}-${index}`}><span className={styles.kind}>{change.kind}</span>{change.label}{changeDetails(beforeObjects.find(object => object.id === change.id), proposal.document.objects.find(object => object.id === change.id)).map(detail => <small className={styles.detail} key={detail}>{detail}</small>)}</li>)}</ul>
         {!!proposal.warnings.length && <div className={styles.warnings}><strong>Before applying</strong><ul>{proposal.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></div>}
-        {stale && <p className={styles.error} data-testid="codex-stale">The map changed since this request. Send your request again to generate a fresh proposal.</p>}
-        <div className={styles.actions}><button type="button" className={styles.primary} disabled={stale} onClick={applyProposal} data-testid="codex-apply">Apply changes</button><button type="button" onClick={() => { setProposal(null); setStatus("Proposal discarded. Your map is unchanged."); }} data-testid="codex-discard">Discard</button></div>
+        {stale && <p className={styles.error} data-testid="codex-stale">The {subject} changed since this request. Send your request again to generate a fresh proposal.</p>}
+        <div className={styles.actions}><button type="button" className={styles.primary} disabled={stale || !proposal.changes.length} onClick={applyProposal} data-testid="codex-apply">Apply changes</button><button type="button" onClick={() => { setProposal(null); setStatus(`Proposal discarded. Your ${subject} is unchanged.`); }} data-testid="codex-discard">Discard</button></div>
       </section>}
     </div>
     <form className={styles.composer} onSubmit={event => { event.preventDefault(); void submit(); }}>
-      <label htmlFor="codex-map-prompt">{selectedId ? "Selected object included in your request" : "Describe a map change"}</label>
-      <textarea id="codex-map-prompt" data-testid="codex-prompt" value={prompt} onChange={event => setPrompt(event.target.value)} placeholder="Move the café closer to the plaza…" maxLength={4000} rows={3} disabled={busy} onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); void submit(); } }} />
+      <label htmlFor="codex-map-prompt">{selectedId ? "Selected object included in your request" : `Describe a ${subject} change`}</label>
+      <textarea id="codex-map-prompt" data-testid="codex-prompt" value={prompt} onChange={event => setPrompt(event.target.value)} placeholder={mode === "furniture" ? "Add a reading corner beside the window…" : "Move the café closer to the plaza…"} maxLength={4000} rows={3} disabled={busy} onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); void submit(); } }} />
       <div className={styles.composerBottom}><span>Ctrl / ⌘ + Enter to send</span>{busy ? <button type="button" onClick={() => void cancel()} data-testid="codex-cancel">Cancel</button> : <button type="submit" className={styles.primary} disabled={!available || !prompt.trim()} data-testid="codex-send">Ask Codex</button>}</div>
     </form>
   </aside>;

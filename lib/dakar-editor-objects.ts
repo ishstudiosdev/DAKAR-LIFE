@@ -4,6 +4,7 @@ import { createEditorBuilding, createEditorStreetProp } from './dakar-city-art';
 import { CITY_BASE_BUILDINGS } from './dakar-city-layout';
 import type { EditorObject } from './dakar-editor-data';
 import type { DakarMaterialLibrary } from './dakar-materials';
+import { createDakarFurniture } from './dakar-furniture-art';
 
 // One immutable source per URL; editable instances own geometry/materials, share image maps.
 const assetSources=new Map<string,Promise<THREE.Group>>();
@@ -41,6 +42,7 @@ export async function createEditorObject(item:EditorObject,materials:DakarMateri
   const foliage=item.sourceId.startsWith('foliage:')?item.sourceId.slice(8):item.sourceId==='prop:tree'?'NormalTree_3':item.sourceId==='prop:bush'?'Bush':null;
   if(url){const asset=(await sourceAsset(url)).clone(true);ownMeshes(asset);root.add(asset);}
   else if(foliage)root.add(await foliageAsset(foliage));
+  else if(item.sourceId.startsWith('furniture:'))root.add(createDakarFurniture(item.sourceId,materials,item.color));
   else {
     const building=CITY_BASE_BUILDINGS.find(b=>b.id===item.sourceId);
     if(building)root.add(createEditorBuilding({...building,...(item.color?{wall:item.color}:{})},materials));

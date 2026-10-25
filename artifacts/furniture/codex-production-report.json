@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "production": true,
+  "thumbnails": 94,
+  "codexConnected": true,
+  "invalidRequest": 400,
+  "externalOrigin": 403,
+  "expiredJob": 404,
+  "roomDraftUnchanged": true,
+  "errors": [],
+  "saveRoom": {
+    "passed": true,
+    "exactPlacement": true,
+    "freshBrowserLoadsProject": true,
+    "mobileVisible": true,
+    "invalidSavePreservesProject": true,
+    "externalOrigin": 403
+  },
+  "bathroom": {
+    "originalModels": 16,
+    "totalModels": 94,
+    "geometryTest": true,
+    "allThumbnailsLoad": true,
+    "visualReview": "bathroom-review.png"
+  },
+  "build": "npm run build passed in isolated furniture checkout; 24 static pages"
+}

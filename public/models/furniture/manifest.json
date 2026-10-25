@@ -1,0 +1,3747 @@
+{
+  "version": 2,
+  "authorship": "Original Dakar Life procedural geometry, palette and UV mapping. User-provided CC archives are private category references only; no CC model/texture resources are included.",
+  "textures": "Original linen and timber color/normal/roughness maps are embedded in each GLB and shared from /materials/furniture by the runtime factory. Other finishes use authored PBR colors.",
+  "items": [
+    {
+      "id": "courtyard-draped-armchair",
+      "sourceId": "furniture:courtyard-draped-armchair",
+      "name": "Courtyard draped armchair",
+      "category": "seating",
+      "url": "/models/furniture/courtyard-draped-armchair.glb",
+      "estimatedDimensions": [
+        0.92,
+        0.9,
+        0.91
+      ],
+      "bounds": {
+        "min": [
+          -0.46000000834465027,
+          0,
+          -0.45500001311302185
+        ],
+        "max": [
+          0.46000000834465027,
+          0.9000000357627869,
+          0.45500001311302185
+        ],
+        "size": [
+          0.9200000166893005,
+          0.9000000357627869,
+          0.9100000262260437
+        ]
+      },
+      "triangles": 3732,
+      "vertices": 11196,
+      "draws": 5,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "fabric"
+      ],
+      "shapeSignature": "88611713af9cee198ab340d3f0ea1c9c763b2d496f6cb1b3bcb812b3a62c01cd",
+      "bytes": 717904
+    },
+    {
+      "id": "courtyard-armchair",
+      "sourceId": "furniture:courtyard-armchair",
+      "name": "Courtyard armchair",
+      "category": "seating",
+      "url": "/models/furniture/courtyard-armchair.glb",
+      "estimatedDimensions": [
+        0.92,
+        0.9,
+        0.91
+      ],
+      "bounds": {
+        "min": [
+          -0.46000000834465027,
+          0,
+          -0.45500001311302185
+        ],
+        "max": [
+          0.46000000834465027,
+          0.9000000357627869,
+          0.45500001311302185
+        ],
+        "size": [
+          0.9200000166893005,
+          0.9000000357627869,
+          0.9100000262260437
+        ]
+      },
+      "triangles": 2868,
+      "vertices": 8604,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "fabric"
+      ],
+      "shapeSignature": "db11fb08212ddb19ea08005d226b07c46d2544734744117a01454598eb3c96dc",
+      "bytes": 632244
+    },
+    {
+      "id": "teranga-lounge-chair",
+      "sourceId": "furniture:teranga-lounge-chair",
+      "name": "Teranga lounge chair",
+      "category": "seating",
+      "url": "/models/furniture/teranga-lounge-chair.glb",
+      "estimatedDimensions": [
+        0.86,
+        0.84,
+        0.88
+      ],
+      "bounds": {
+        "min": [
+          -0.4300000071525574,
+          0,
+          -0.4399999976158142
+        ],
+        "max": [
+          0.4300000071525574,
+          0.8400000333786011,
+          0.4399999976158142
+        ],
+        "size": [
+          0.8600000143051147,
+          0.8400000333786011,
+          0.8799999952316284
+        ]
+      },
+      "triangles": 2868,
+      "vertices": 8604,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "fabric"
+      ],
+      "shapeSignature": "db11fb08212ddb19ea08005d226b07c46d2544734744117a01454598eb3c96dc",
+      "bytes": 632256
+    },
+    {
+      "id": "teranga-two-seat-sofa",
+      "sourceId": "furniture:teranga-two-seat-sofa",
+      "name": "Teranga two seat sofa",
+      "category": "seating",
+      "url": "/models/furniture/teranga-two-seat-sofa.glb",
+      "estimatedDimensions": [
+        1.7,
+        0.88,
+        0.94
+      ],
+      "bounds": {
+        "min": [
+          -0.8500000238418579,
+          0,
+          -0.4699999988079071
+        ],
+        "max": [
+          0.8500000238418579,
+          0.8799999952316284,
+          0.4699999988079071
+        ],
+        "size": [
+          1.7000000476837158,
+          0.8799999952316284,
+          0.9399999976158142
+        ]
+      },
+      "triangles": 5348,
+      "vertices": 16044,
+      "draws": 5,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "fabric"
+      ],
+      "shapeSignature": "f5ba1403a3e6e9d0e6ebaa31d75b0a278797c352ea6fb666f4600f26077bb45d",
+      "bytes": 872992
+    },
+    {
+      "id": "teranga-family-sofa",
+      "sourceId": "furniture:teranga-family-sofa",
+      "name": "Teranga family sofa",
+      "category": "seating",
+      "url": "/models/furniture/teranga-family-sofa.glb",
+      "estimatedDimensions": [
+        2.34,
+        0.9,
+        0.96
+      ],
+      "bounds": {
+        "min": [
+          -1.1699999570846558,
+          0,
+          -0.47999998927116394
+        ],
+        "max": [
+          1.1699999570846558,
+          0.9000000357627869,
+          0.47999998927116394
+        ],
+        "size": [
+          2.3399999141693115,
+          0.9000000357627869,
+          0.9599999785423279
+        ]
+      },
+      "triangles": 6588,
+      "vertices": 19764,
+      "draws": 5,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "fabric"
+      ],
+      "shapeSignature": "a5aa558b408970a8a83bb8f146f175adad5441d5740a83d4e16ecd7eba22d8c0",
+      "bytes": 992024
+    },
+    {
+      "id": "woven-living-room-basket",
+      "sourceId": "furniture:woven-living-room-basket",
+      "name": "Woven living room basket",
+      "category": "decor",
+      "url": "/models/furniture/woven-living-room-basket.glb",
+      "estimatedDimensions": [
+        0.46,
+        0.42,
+        0.4
+      ],
+      "bounds": {
+        "min": [
+          -0.23000000417232513,
+          0,
+          -0.20000000298023224
+        ],
+        "max": [
+          0.23000000417232513,
+          0.41999998688697815,
+          0.20000000298023224
+        ],
+        "size": [
+          0.46000000834465027,
+          0.41999998688697815,
+          0.4000000059604645
+        ]
+      },
+      "triangles": 3440,
+      "vertices": 10320,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "8b8f5244743932d7b00c4e2a323ee2c1e9ee31581b9213887663343320c48113",
+      "bytes": 577424
+    },
+    {
+      "id": "folded-cotton-throws",
+      "sourceId": "furniture:folded-cotton-throws",
+      "name": "Folded cotton throws",
+      "category": "textile",
+      "url": "/models/furniture/folded-cotton-throws.glb",
+      "estimatedDimensions": [
+        0.48,
+        0.16,
+        0.36
+      ],
+      "bounds": {
+        "min": [
+          -0.24000000953674316,
+          0,
+          -0.18000000715255737
+        ],
+        "max": [
+          0.24000000953674316,
+          0.1599999964237213,
+          0.18000000715255737
+        ],
+        "size": [
+          0.48000001907348633,
+          0.1599999964237213,
+          0.36000001430511475
+        ]
+      },
+      "triangles": 1020,
+      "vertices": 3060,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "dd0c892724fc0e9c4b7399e88db5dcdc723d3d9d23aa605b51b6c60b1e962139",
+      "bytes": 344952
+    },
+    {
+      "id": "indigo-sofa-back-throw",
+      "sourceId": "furniture:indigo-sofa-back-throw",
+      "name": "Indigo sofa back throw",
+      "category": "textile",
+      "url": "/models/furniture/indigo-sofa-back-throw.glb",
+      "estimatedDimensions": [
+        1.06,
+        0.52,
+        0.12
+      ],
+      "bounds": {
+        "min": [
+          -0.5299999713897705,
+          0,
+          -0.05999999865889549
+        ],
+        "max": [
+          0.5299999713897705,
+          0.5200000405311584,
+          0.05999999865889549
+        ],
+        "size": [
+          1.059999942779541,
+          0.5200000405311584,
+          0.11999999731779099
+        ]
+      },
+      "triangles": 864,
+      "vertices": 2592,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "32fbfbfa3ed85b655597a56da1f31fcdb88ad0f8a1976ac177f27a12f8699b7c",
+      "bytes": 330184
+    },
+    {
+      "id": "sand-lounge-throw",
+      "sourceId": "furniture:sand-lounge-throw",
+      "name": "Sand lounge throw",
+      "category": "textile",
+      "url": "/models/furniture/sand-lounge-throw.glb",
+      "estimatedDimensions": [
+        0.78,
+        0.14,
+        1.06
+      ],
+      "bounds": {
+        "min": [
+          -0.38999998569488525,
+          0,
+          -0.5299999713897705
+        ],
+        "max": [
+          0.38999998569488525,
+          0.14000000059604645,
+          0.5299999713897705
+        ],
+        "size": [
+          0.7799999713897705,
+          0.14000000059604645,
+          1.059999942779541
+        ]
+      },
+      "triangles": 864,
+      "vertices": 2592,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "4c8358f3c0cd4eec2ca1925a8be20edad2b02154a1e740727e448f1b17533d97",
+      "bytes": 330176
+    },
+    {
+      "id": "evening-reading-stack",
+      "sourceId": "furniture:evening-reading-stack",
+      "name": "Evening reading stack",
+      "category": "decor",
+      "url": "/models/furniture/evening-reading-stack.glb",
+      "estimatedDimensions": [
+        0.3,
+        0.16,
+        0.23
+      ],
+      "bounds": {
+        "min": [
+          -0.15000000596046448,
+          0,
+          -0.11500000208616257
+        ],
+        "max": [
+          0.15000000596046448,
+          0.1600000113248825,
+          0.11500000208616257
+        ],
+        "size": [
+          0.30000001192092896,
+          0.1600000113248825,
+          0.23000000417232513
+        ]
+      },
+      "triangles": 3744,
+      "vertices": 11232,
+      "draws": 5,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint"
+      ],
+      "shapeSignature": "84a003a6ec473f8d43ea7cbb809bc6223e17674a6e92dd809ef6cff674427358",
+      "bytes": 365648
+    },
+    {
+      "id": "reading-books-and-candle",
+      "sourceId": "furniture:reading-books-and-candle",
+      "name": "Reading books and candle",
+      "category": "decor",
+      "url": "/models/furniture/reading-books-and-candle.glb",
+      "estimatedDimensions": [
+        0.32,
+        0.28,
+        0.25
+      ],
+      "bounds": {
+        "min": [
+          -0.1599999964237213,
+          0,
+          -0.125
+        ],
+        "max": [
+          0.1599999964237213,
+          0.2800000011920929,
+          0.125
+        ],
+        "size": [
+          0.3199999928474426,
+          0.2800000011920929,
+          0.25
+        ]
+      },
+      "triangles": 4052,
+      "vertices": 12156,
+      "draws": 7,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint"
+      ],
+      "shapeSignature": "bfa5aabd5275059e4925fa84ecc9771913874cfe9f1ad9f5da5b5bcd0db87f57",
+      "bytes": 397500
+    },
+    {
+      "id": "family-scatter-cushions",
+      "sourceId": "furniture:family-scatter-cushions",
+      "name": "Family scatter cushions",
+      "category": "textile",
+      "url": "/models/furniture/family-scatter-cushions.glb",
+      "estimatedDimensions": [
+        0.84,
+        0.46,
+        0.22
+      ],
+      "bounds": {
+        "min": [
+          -0.41999998688697815,
+          0,
+          -0.10999999940395355
+        ],
+        "max": [
+          0.41999998688697815,
+          0.46000000834465027,
+          0.10999999940395355
+        ],
+        "size": [
+          0.8399999737739563,
+          0.46000000834465027,
+          0.2199999988079071
+        ]
+      },
+      "triangles": 1240,
+      "vertices": 3720,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "00429d53395f0c268bcbd0b86c7b600f80a7ed62d147ed90bff075fb85ce6426",
+      "bytes": 367512
+    },
+    {
+      "id": "terracotta-square-cushion",
+      "sourceId": "furniture:terracotta-square-cushion",
+      "name": "Terracotta square cushion",
+      "category": "textile",
+      "url": "/models/furniture/terracotta-square-cushion.glb",
+      "estimatedDimensions": [
+        0.46,
+        0.46,
+        0.18
+      ],
+      "bounds": {
+        "min": [
+          -0.23000000417232513,
+          0,
+          -0.09000000357627869
+        ],
+        "max": [
+          0.23000000417232513,
+          0.46000000834465027,
+          0.09000000357627869
+        ],
+        "size": [
+          0.46000000834465027,
+          0.46000000834465027,
+          0.18000000715255737
+        ]
+      },
+      "triangles": 620,
+      "vertices": 1860,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "e1f27357caca5791f1e50d2bfbee35ddba81de403d56a600c49c1f3a6e217ffb",
+      "bytes": 306656
+    },
+    {
+      "id": "indigo-bolster-cushion",
+      "sourceId": "furniture:indigo-bolster-cushion",
+      "name": "Indigo bolster cushion",
+      "category": "textile",
+      "url": "/models/furniture/indigo-bolster-cushion.glb",
+      "estimatedDimensions": [
+        0.54,
+        0.32,
+        0.18
+      ],
+      "bounds": {
+        "min": [
+          -0.27000001072883606,
+          0,
+          -0.09000000357627869
+        ],
+        "max": [
+          0.27000001072883606,
+          0.3199999928474426,
+          0.09000000357627869
+        ],
+        "size": [
+          0.5400000214576721,
+          0.3199999928474426,
+          0.18000000715255737
+        ]
+      },
+      "triangles": 620,
+      "vertices": 1860,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "7253816de9a870a4227161060aaa81a415720481e7fc4272a20b75122bd4aa18",
+      "bytes": 306616
+    },
+    {
+      "id": "dakar-abstract-wall-pair",
+      "sourceId": "furniture:dakar-abstract-wall-pair",
+      "name": "Dakar abstract wall pair",
+      "category": "decor",
+      "url": "/models/furniture/dakar-abstract-wall-pair.glb",
+      "estimatedDimensions": [
+        1.1,
+        0.8,
+        0.05
+      ],
+      "bounds": {
+        "min": [
+          -0.550000011920929,
+          0,
+          -0.02499999850988388
+        ],
+        "max": [
+          0.550000011920929,
+          0.800000011920929,
+          0.02499999850988388
+        ],
+        "size": [
+          1.100000023841858,
+          0.800000011920929,
+          0.04999999701976776
+        ]
+      },
+      "triangles": 2448,
+      "vertices": 7344,
+      "draws": 4,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "paint"
+      ],
+      "shapeSignature": "097e522af6a93d111b2ffbebc0bd94190f8da548f61f7bb878b3ac336b0882c7",
+      "bytes": 348776
+    },
+    {
+      "id": "living-room-rubber-plant",
+      "sourceId": "furniture:living-room-rubber-plant",
+      "name": "Living room rubber plant",
+      "category": "plant",
+      "url": "/models/furniture/living-room-rubber-plant.glb",
+      "estimatedDimensions": [
+        0.72,
+        1.32,
+        0.66
+      ],
+      "bounds": {
+        "min": [
+          -0.35999998450279236,
+          0,
+          -0.32999998331069946
+        ],
+        "max": [
+          0.35999998450279236,
+          1.3200000524520874,
+          0.32999998331069946
+        ],
+        "size": [
+          0.7199999690055847,
+          1.3200000524520874,
+          0.6599999666213989
+        ]
+      },
+      "triangles": 1936,
+      "vertices": 5808,
+      "draws": 4,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint",
+        "wood"
+      ],
+      "shapeSignature": "f7391a12dc5ab4ea358f12420dded1d1c7b0073ea2039d57e547000cb0003afd",
+      "bytes": 299784
+    },
+    {
+      "id": "side-table-leafy-plant",
+      "sourceId": "furniture:side-table-leafy-plant",
+      "name": "Side table leafy plant",
+      "category": "plant",
+      "url": "/models/furniture/side-table-leafy-plant.glb",
+      "estimatedDimensions": [
+        0.44,
+        0.62,
+        0.42
+      ],
+      "bounds": {
+        "min": [
+          -0.2200000137090683,
+          0,
+          -0.20999999344348907
+        ],
+        "max": [
+          0.2200000137090683,
+          0.6200000047683716,
+          0.20999999344348907
+        ],
+        "size": [
+          0.4400000274181366,
+          0.6200000047683716,
+          0.41999998688697815
+        ]
+      },
+      "triangles": 1936,
+      "vertices": 5808,
+      "draws": 4,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint",
+        "wood"
+      ],
+      "shapeSignature": "e0b06d8e9d61936cbb08750c6651bbe886e91b65760bda0bf47de929959e24e4",
+      "bytes": 299776
+    },
+    {
+      "id": "woven-sand-family-rug",
+      "sourceId": "furniture:woven-sand-family-rug",
+      "name": "Woven sand family rug",
+      "category": "rug",
+      "url": "/models/furniture/woven-sand-family-rug.glb",
+      "estimatedDimensions": [
+        2.4,
+        0.018,
+        1.8
+      ],
+      "bounds": {
+        "min": [
+          -1.2000000476837158,
+          0,
+          -0.8999999761581421
+        ],
+        "max": [
+          1.2000000476837158,
+          0.017999999225139618,
+          0.8999999761581421
+        ],
+        "size": [
+          2.4000000953674316,
+          0.017999999225139618,
+          1.7999999523162842
+        ]
+      },
+      "triangles": 2588,
+      "vertices": 7764,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "942c89d4cbca3d74d1bb8ccbd5d13761f3c5355b61795094cc7cb5e0bc630118",
+      "bytes": 495452
+    },
+    {
+      "id": "wooden-baby-rattle",
+      "sourceId": "furniture:wooden-baby-rattle",
+      "name": "Wooden baby rattle",
+      "category": "toy",
+      "url": "/models/furniture/wooden-baby-rattle.glb",
+      "estimatedDimensions": [
+        0.17,
+        0.07,
+        0.08
+      ],
+      "bounds": {
+        "min": [
+          -0.08500000089406967,
+          0,
+          -0.03999999910593033
+        ],
+        "max": [
+          0.08500000089406967,
+          0.07000000029802322,
+          0.03999999910593033
+        ],
+        "size": [
+          0.17000000178813934,
+          0.07000000029802322,
+          0.07999999821186066
+        ]
+      },
+      "triangles": 800,
+      "vertices": 2400,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "paint"
+      ],
+      "shapeSignature": "319d7c91674ae8e3e9e821e71a25d664a70545a5f78a02ebadabfbd02db31bc3",
+      "bytes": 188360
+    },
+    {
+      "id": "stacking-ring-toy",
+      "sourceId": "furniture:stacking-ring-toy",
+      "name": "Stacking ring toy",
+      "category": "toy",
+      "url": "/models/furniture/stacking-ring-toy.glb",
+      "estimatedDimensions": [
+        0.2,
+        0.26,
+        0.2
+      ],
+      "bounds": {
+        "min": [
+          -0.10000000149011612,
+          0,
+          -0.10000000149011612
+        ],
+        "max": [
+          0.10000000149011612,
+          0.25999999046325684,
+          0.10000000149011612
+        ],
+        "size": [
+          0.20000000298023224,
+          0.25999999046325684,
+          0.20000000298023224
+        ]
+      },
+      "triangles": 1896,
+      "vertices": 5688,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "paint"
+      ],
+      "shapeSignature": "0f90a6d226d28eb9cd79367972ece25d04d77447514bdf2f2223cf25bbbb9c34",
+      "bytes": 294648
+    },
+    {
+      "id": "pull-along-animal-toy",
+      "sourceId": "furniture:pull-along-animal-toy",
+      "name": "Pull along animal toy",
+      "category": "toy",
+      "url": "/models/furniture/pull-along-animal-toy.glb",
+      "estimatedDimensions": [
+        0.29,
+        0.22,
+        0.14
+      ],
+      "bounds": {
+        "min": [
+          -0.14499999582767487,
+          0,
+          -0.07000000029802322
+        ],
+        "max": [
+          0.14499999582767487,
+          0.2199999988079071,
+          0.07000000029802322
+        ],
+        "size": [
+          0.28999999165534973,
+          0.2199999988079071,
+          0.14000000059604645
+        ]
+      },
+      "triangles": 1764,
+      "vertices": 5292,
+      "draws": 4,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "paint"
+      ],
+      "shapeSignature": "0f518414ade7f9aa360adcb69da8087f5937d751a7175938e6e51115afb5ea77",
+      "bytes": 283124
+    },
+    {
+      "id": "cotton-shade-floor-lamp",
+      "sourceId": "furniture:cotton-shade-floor-lamp",
+      "name": "Cotton shade floor lamp",
+      "category": "lighting",
+      "url": "/models/furniture/cotton-shade-floor-lamp.glb",
+      "estimatedDimensions": [
+        0.46,
+        1.64,
+        0.46
+      ],
+      "bounds": {
+        "min": [
+          -0.23000000417232513,
+          0,
+          -0.23000000417232513
+        ],
+        "max": [
+          0.23000000417232513,
+          1.6399999856948853,
+          0.23000000417232513
+        ],
+        "size": [
+          0.46000000834465027,
+          1.6399999856948853,
+          0.46000000834465027
+        ]
+      },
+      "triangles": 576,
+      "vertices": 1728,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "fabric",
+        "paint"
+      ],
+      "shapeSignature": "ad9cbc351c15000ab9271b70ca4eca7d6396df81c57d22ec52c447ddaf4fd4db",
+      "bytes": 303572
+    },
+    {
+      "id": "companion-feeding-bowl",
+      "sourceId": "furniture:companion-feeding-bowl",
+      "name": "Companion feeding bowl",
+      "category": "pet",
+      "url": "/models/furniture/companion-feeding-bowl.glb",
+      "estimatedDimensions": [
+        0.27,
+        0.1,
+        0.27
+      ],
+      "bounds": {
+        "min": [
+          -0.13500000536441803,
+          0,
+          -0.13500000536441803
+        ],
+        "max": [
+          0.13500000536441803,
+          0.10000000149011612,
+          0.13500000536441803
+        ],
+        "size": [
+          0.27000001072883606,
+          0.10000000149011612,
+          0.27000001072883606
+        ]
+      },
+      "triangles": 2992,
+      "vertices": 8976,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint"
+      ],
+      "shapeSignature": "6016151896c555d355f4c68446d2f640dd6f6861462ecace001e55ebe2c6e7b4",
+      "bytes": 290144
+    },
+    {
+      "id": "large-companion-cushion",
+      "sourceId": "furniture:large-companion-cushion",
+      "name": "Large companion cushion",
+      "category": "pet",
+      "url": "/models/furniture/large-companion-cushion.glb",
+      "estimatedDimensions": [
+        0.98,
+        0.22,
+        0.74
+      ],
+      "bounds": {
+        "min": [
+          -0.49000000953674316,
+          0,
+          -0.3700000047683716
+        ],
+        "max": [
+          0.49000000953674316,
+          0.2199999988079071,
+          0.3700000047683716
+        ],
+        "size": [
+          0.9800000190734863,
+          0.2199999988079071,
+          0.7400000095367432
+        ]
+      },
+      "triangles": 1364,
+      "vertices": 4092,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "4b2ded91763f79358cc81f1ddd093ca2854659a22b0dc77d9d44316ef0cb76ec",
+      "bytes": 377984
+    },
+    {
+      "id": "small-companion-cushion",
+      "sourceId": "furniture:small-companion-cushion",
+      "name": "Small companion cushion",
+      "category": "pet",
+      "url": "/models/furniture/small-companion-cushion.glb",
+      "estimatedDimensions": [
+        0.64,
+        0.18,
+        0.48
+      ],
+      "bounds": {
+        "min": [
+          -0.3199999928474426,
+          0,
+          -0.23999999463558197
+        ],
+        "max": [
+          0.3199999928474426,
+          0.17999999225139618,
+          0.23999999463558197
+        ],
+        "size": [
+          0.6399999856948853,
+          0.17999999225139618,
+          0.47999998927116394
+        ]
+      },
+      "triangles": 1364,
+      "vertices": 4092,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "4b2ded91763f79358cc81f1ddd093ca2854659a22b0dc77d9d44316ef0cb76ec",
+      "bytes": 377988
+    },
+    {
+      "id": "teranga-low-coffee-table",
+      "sourceId": "furniture:teranga-low-coffee-table",
+      "name": "Teranga low coffee table",
+      "category": "table",
+      "url": "/models/furniture/teranga-low-coffee-table.glb",
+      "estimatedDimensions": [
+        1.18,
+        0.42,
+        0.65
+      ],
+      "bounds": {
+        "min": [
+          -0.5899999737739563,
+          0,
+          -0.32499998807907104
+        ],
+        "max": [
+          0.5899999737739563,
+          0.42000001668930054,
+          0.32499998807907104
+        ],
+        "size": [
+          1.1799999475479126,
+          0.42000001668930054,
+          0.6499999761581421
+        ]
+      },
+      "triangles": 1800,
+      "vertices": 5400,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "metal"
+      ],
+      "shapeSignature": "a848749c33a6c9478d4f12ead2ea2b8d1e776bd50fe480b7ccbb416220c31afa",
+      "bytes": 285560
+    },
+    {
+      "id": "teranga-media-sideboard",
+      "sourceId": "furniture:teranga-media-sideboard",
+      "name": "Teranga media sideboard",
+      "category": "storage",
+      "url": "/models/furniture/teranga-media-sideboard.glb",
+      "estimatedDimensions": [
+        1.76,
+        0.54,
+        0.42
+      ],
+      "bounds": {
+        "min": [
+          -0.8799999952316284,
+          0,
+          -0.20999999344348907
+        ],
+        "max": [
+          0.8799999952316284,
+          0.5400000214576721,
+          0.20999999344348907
+        ],
+        "size": [
+          1.7599999904632568,
+          0.5400000214576721,
+          0.41999998688697815
+        ]
+      },
+      "triangles": 3428,
+      "vertices": 10284,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "metal"
+      ],
+      "shapeSignature": "e08cfdcf2cfe5bb31dd9cdfd27d369dcac31a4151c0c760436d724fd72c02015",
+      "bytes": 441844
+    },
+    {
+      "id": "balcony-watering-can",
+      "sourceId": "furniture:balcony-watering-can",
+      "name": "Balcony watering can",
+      "category": "decor",
+      "url": "/models/furniture/balcony-watering-can.glb",
+      "estimatedDimensions": [
+        0.34,
+        0.29,
+        0.15
+      ],
+      "bounds": {
+        "min": [
+          -0.16999998688697815,
+          0,
+          -0.07500000298023224
+        ],
+        "max": [
+          0.16999998688697815,
+          0.28999999165534973,
+          0.07500000298023224
+        ],
+        "size": [
+          0.3399999737739563,
+          0.28999999165534973,
+          0.15000000596046448
+        ]
+      },
+      "triangles": 708,
+      "vertices": 2124,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal"
+      ],
+      "shapeSignature": "1796f4ef27010916f1e79a9f03a037397374ea77ff3304693eb963796ba14c9d",
+      "bytes": 69748
+    },
+    {
+      "id": "apartment-open-wardrobe",
+      "sourceId": "furniture:apartment-open-wardrobe",
+      "name": "Apartment open wardrobe",
+      "category": "storage",
+      "url": "/models/furniture/apartment-open-wardrobe.glb",
+      "estimatedDimensions": [
+        1.2,
+        2.04,
+        0.52
+      ],
+      "bounds": {
+        "min": [
+          -0.6000000238418579,
+          0,
+          -0.25999999046325684
+        ],
+        "max": [
+          0.6000000238418579,
+          2.0399999618530273,
+          0.25999999046325684
+        ],
+        "size": [
+          1.2000000476837158,
+          2.0399999618530273,
+          0.5199999809265137
+        ]
+      },
+      "triangles": 5152,
+      "vertices": 15456,
+      "draws": 6,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "metal",
+        "fabric"
+      ],
+      "shapeSignature": "f5c5907407b42584d46f2da8f9b8761d624096f8e811c073a37e205166696242",
+      "bytes": 855032
+    },
+    {
+      "id": "pebble-bedside-lamp",
+      "sourceId": "furniture:pebble-bedside-lamp",
+      "name": "Pebble bedside lamp",
+      "category": "lighting",
+      "url": "/models/furniture/pebble-bedside-lamp.glb",
+      "estimatedDimensions": [
+        0.21,
+        0.28,
+        0.21
+      ],
+      "bounds": {
+        "min": [
+          -0.10499999672174454,
+          0,
+          -0.10499999672174454
+        ],
+        "max": [
+          0.10499999672174454,
+          0.2800000011920929,
+          0.10499999672174454
+        ],
+        "size": [
+          0.20999999344348907,
+          0.2800000011920929,
+          0.20999999344348907
+        ]
+      },
+      "triangles": 368,
+      "vertices": 1104,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric",
+        "paint"
+      ],
+      "shapeSignature": "0064cf6dfd3c3db3e8ec0f838d516aafc94f9af428ea0caae97aff30954187e0",
+      "bytes": 282508
+    },
+    {
+      "id": "mushroom-reading-lamp",
+      "sourceId": "furniture:mushroom-reading-lamp",
+      "name": "Mushroom reading lamp",
+      "category": "lighting",
+      "url": "/models/furniture/mushroom-reading-lamp.glb",
+      "estimatedDimensions": [
+        0.32,
+        0.39,
+        0.32
+      ],
+      "bounds": {
+        "min": [
+          -0.1599999964237213,
+          0,
+          -0.1599999964237213
+        ],
+        "max": [
+          0.1599999964237213,
+          0.39000001549720764,
+          0.1599999964237213
+        ],
+        "size": [
+          0.3199999928474426,
+          0.39000001549720764,
+          0.3199999928474426
+        ]
+      },
+      "triangles": 648,
+      "vertices": 1944,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "fabric",
+        "paint"
+      ],
+      "shapeSignature": "4c9d6cf5f05cd642a6c278a3b5d81d3e35a6b6dfde39baf856d42c3f922cd0a7",
+      "bytes": 310544
+    },
+    {
+      "id": "balcony-ceramic-planter",
+      "sourceId": "furniture:balcony-ceramic-planter",
+      "name": "Balcony ceramic planter",
+      "category": "plant",
+      "url": "/models/furniture/balcony-ceramic-planter.glb",
+      "estimatedDimensions": [
+        0.37,
+        0.35,
+        0.37
+      ],
+      "bounds": {
+        "min": [
+          -0.1850000023841858,
+          0,
+          -0.1850000023841858
+        ],
+        "max": [
+          0.1850000023841858,
+          0.3499999940395355,
+          0.1850000023841858
+        ],
+        "size": [
+          0.3700000047683716,
+          0.3499999940395355,
+          0.3700000047683716
+        ]
+      },
+      "triangles": 760,
+      "vertices": 2280,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint"
+      ],
+      "shapeSignature": "c01ab36c77850892639f93022e1e439637e4a9dd0454f7cfbfc5e2652fbc4170",
+      "bytes": 75800
+    },
+    {
+      "id": "apartment-standing-coat-rack",
+      "sourceId": "furniture:apartment-standing-coat-rack",
+      "name": "Apartment standing coat rack",
+      "category": "storage",
+      "url": "/models/furniture/apartment-standing-coat-rack.glb",
+      "estimatedDimensions": [
+        0.48,
+        1.68,
+        0.48
+      ],
+      "bounds": {
+        "min": [
+          -0.23999999463558197,
+          0,
+          -0.23999999463558197
+        ],
+        "max": [
+          0.23999999463558197,
+          1.6800000667572021,
+          0.23999999463558197
+        ],
+        "size": [
+          0.47999998927116394,
+          1.6800000667572021,
+          0.47999998927116394
+        ]
+      },
+      "triangles": 2160,
+      "vertices": 6480,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "wood"
+      ],
+      "shapeSignature": "2c73e2e70fe29318fdf687f91ad25d2f5900ff2fe11a4f2b6a3ec34540fa01ec",
+      "bytes": 318968
+    },
+    {
+      "id": "bathroom-corner-shelves",
+      "sourceId": "furniture:bathroom-corner-shelves",
+      "name": "Bathroom corner shelves",
+      "category": "storage",
+      "url": "/models/furniture/bathroom-corner-shelves.glb",
+      "estimatedDimensions": [
+        0.3,
+        0.44,
+        0.3
+      ],
+      "bounds": {
+        "min": [
+          -0.15000000596046448,
+          0,
+          -0.15000000596046448
+        ],
+        "max": [
+          0.15000000596046448,
+          0.4399999976158142,
+          0.15000000596046448
+        ],
+        "size": [
+          0.30000001192092896,
+          0.4399999976158142,
+          0.30000001192092896
+        ]
+      },
+      "triangles": 708,
+      "vertices": 2124,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint",
+        "metal"
+      ],
+      "shapeSignature": "f3ed19ec32e7de4be2ee50ac8e58324d1fac87055cfc50f31b78ef9c28527be3",
+      "bytes": 70844
+    },
+    {
+      "id": "welcome-woven-doormat",
+      "sourceId": "furniture:welcome-woven-doormat",
+      "name": "Welcome woven doormat",
+      "category": "rug",
+      "url": "/models/furniture/welcome-woven-doormat.glb",
+      "estimatedDimensions": [
+        0.8,
+        0.018,
+        0.48
+      ],
+      "bounds": {
+        "min": [
+          -0.4000000059604645,
+          0,
+          -0.23999999463558197
+        ],
+        "max": [
+          0.4000000059604645,
+          0.017999999225139618,
+          0.23999999463558197
+        ],
+        "size": [
+          0.800000011920929,
+          0.017999999225139618,
+          0.47999998927116394
+        ]
+      },
+      "triangles": 2588,
+      "vertices": 7764,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "942c89d4cbca3d74d1bb8ccbd5d13761f3c5355b61795094cc7cb5e0bc630118",
+      "bytes": 495464
+    },
+    {
+      "id": "large-moving-carton",
+      "sourceId": "furniture:large-moving-carton",
+      "name": "Large moving carton",
+      "category": "decor",
+      "url": "/models/furniture/large-moving-carton.glb",
+      "estimatedDimensions": [
+        0.6,
+        0.42,
+        0.42
+      ],
+      "bounds": {
+        "min": [
+          -0.30000001192092896,
+          0,
+          -0.20999999344348907
+        ],
+        "max": [
+          0.30000001192092896,
+          0.41999998688697815,
+          0.20999999344348907
+        ],
+        "size": [
+          0.6000000238418579,
+          0.41999998688697815,
+          0.41999998688697815
+        ]
+      },
+      "triangles": 2400,
+      "vertices": 7200,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint"
+      ],
+      "shapeSignature": "de532f5cb39d1916c2584cec23fe099ed3b7c194b3a9bb4bc0cb5eac5ed3e104",
+      "bytes": 234352
+    },
+    {
+      "id": "small-moving-carton",
+      "sourceId": "furniture:small-moving-carton",
+      "name": "Small moving carton",
+      "category": "decor",
+      "url": "/models/furniture/small-moving-carton.glb",
+      "estimatedDimensions": [
+        0.38,
+        0.3,
+        0.3
+      ],
+      "bounds": {
+        "min": [
+          -0.1899999976158142,
+          0,
+          -0.15000000596046448
+        ],
+        "max": [
+          0.1899999976158142,
+          0.30000001192092896,
+          0.15000000596046448
+        ],
+        "size": [
+          0.3799999952316284,
+          0.30000001192092896,
+          0.30000001192092896
+        ]
+      },
+      "triangles": 2400,
+      "vertices": 7200,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint"
+      ],
+      "shapeSignature": "32514fc91e11f870f95f1ebbf2d0759866cbf2c0baa836e2cf00c108b44a6f2f",
+      "bytes": 234352
+    },
+    {
+      "id": "apartment-open-bookcase",
+      "sourceId": "furniture:apartment-open-bookcase",
+      "name": "Apartment open bookcase",
+      "category": "storage",
+      "url": "/models/furniture/apartment-open-bookcase.glb",
+      "estimatedDimensions": [
+        0.82,
+        1.62,
+        0.34
+      ],
+      "bounds": {
+        "min": [
+          -0.4099999964237213,
+          0,
+          -0.17000000178813934
+        ],
+        "max": [
+          0.4099999964237213,
+          1.6200000047683716,
+          0.17000000178813934
+        ],
+        "size": [
+          0.8199999928474426,
+          1.6200000047683716,
+          0.3400000035762787
+        ]
+      },
+      "triangles": 4200,
+      "vertices": 12600,
+      "draws": 5,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "paint"
+      ],
+      "shapeSignature": "0eb24bd4ed60af719b2b6383be24e30e9ea7ab992f732dffd453e3bbec4b9831",
+      "bytes": 518208
+    },
+    {
+      "id": "bathroom-wall-cupboard",
+      "sourceId": "furniture:bathroom-wall-cupboard",
+      "name": "Bathroom wall cupboard",
+      "category": "storage",
+      "url": "/models/furniture/bathroom-wall-cupboard.glb",
+      "estimatedDimensions": [
+        0.6,
+        0.76,
+        0.3
+      ],
+      "bounds": {
+        "min": [
+          -0.30000001192092896,
+          0,
+          -0.15000000596046448
+        ],
+        "max": [
+          0.30000001192092896,
+          0.7599999904632568,
+          0.15000000596046448
+        ],
+        "size": [
+          0.6000000238418579,
+          0.7599999904632568,
+          0.30000001192092896
+        ]
+      },
+      "triangles": 2400,
+      "vertices": 7200,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "metal"
+      ],
+      "shapeSignature": "dd748576ddd8cbc22552df8080545c69de93c8052c205a91a53c3c134aa6d754",
+      "bytes": 343148
+    },
+    {
+      "id": "heart-scatter-cushion",
+      "sourceId": "furniture:heart-scatter-cushion",
+      "name": "Heart scatter cushion",
+      "category": "textile",
+      "url": "/models/furniture/heart-scatter-cushion.glb",
+      "estimatedDimensions": [
+        0.45,
+        0.42,
+        0.17
+      ],
+      "bounds": {
+        "min": [
+          -0.22499999403953552,
+          0,
+          -0.08500000089406967
+        ],
+        "max": [
+          0.22499999403953552,
+          0.41999998688697815,
+          0.08500000089406967
+        ],
+        "size": [
+          0.44999998807907104,
+          0.41999998688697815,
+          0.17000000178813934
+        ]
+      },
+      "triangles": 636,
+      "vertices": 1908,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "cfa80476c64520332b0efd45f48378d1849a47ce1d77e66378473a9c67bbf198",
+      "bytes": 306940
+    },
+    {
+      "id": "compact-task-desk-lamp",
+      "sourceId": "furniture:compact-task-desk-lamp",
+      "name": "Compact task desk lamp",
+      "category": "lighting",
+      "url": "/models/furniture/compact-task-desk-lamp.glb",
+      "estimatedDimensions": [
+        0.21,
+        0.45,
+        0.3
+      ],
+      "bounds": {
+        "min": [
+          -0.10500000417232513,
+          0,
+          -0.15000000596046448
+        ],
+        "max": [
+          0.10500000417232513,
+          0.45000001788139343,
+          0.15000000596046448
+        ],
+        "size": [
+          0.21000000834465027,
+          0.45000001788139343,
+          0.30000001192092896
+        ]
+      },
+      "triangles": 1014,
+      "vertices": 3042,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "fabric",
+        "paint"
+      ],
+      "shapeSignature": "d230f824b933314127f8880822c8301a8e24784f03fc8ef63e4f95c819428419",
+      "bytes": 345680
+    },
+    {
+      "id": "market-carryall-bag",
+      "sourceId": "furniture:market-carryall-bag",
+      "name": "Market carryall bag",
+      "category": "decor",
+      "url": "/models/furniture/market-carryall-bag.glb",
+      "estimatedDimensions": [
+        0.54,
+        0.34,
+        0.24
+      ],
+      "bounds": {
+        "min": [
+          -0.27000001072883606,
+          0,
+          -0.11999999731779099
+        ],
+        "max": [
+          0.27000001072883606,
+          0.3400000035762787,
+          0.11999999731779099
+        ],
+        "size": [
+          0.5400000214576721,
+          0.3400000035762787,
+          0.23999999463558197
+        ]
+      },
+      "triangles": 3080,
+      "vertices": 9240,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "2a77798d6a2154b362ad1469d0b472921440762c81cd804e109d1d4052187623",
+      "bytes": 542856
+    },
+    {
+      "id": "apartment-standing-mirror",
+      "sourceId": "furniture:apartment-standing-mirror",
+      "name": "Apartment standing mirror",
+      "category": "mirror",
+      "url": "/models/furniture/apartment-standing-mirror.glb",
+      "estimatedDimensions": [
+        0.52,
+        1.6,
+        0.4
+      ],
+      "bounds": {
+        "min": [
+          -0.25999999046325684,
+          0,
+          -0.20000000298023224
+        ],
+        "max": [
+          0.25999999046325684,
+          1.600000023841858,
+          0.20000000298023224
+        ],
+        "size": [
+          0.5199999809265137,
+          1.600000023841858,
+          0.4000000059604645
+        ]
+      },
+      "triangles": 696,
+      "vertices": 2088,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "glass"
+      ],
+      "shapeSignature": "c719957f63e14df685b0c69003dc2128954c5a06725048f29996467d52054901",
+      "bytes": 178336
+    },
+    {
+      "id": "salon-display-shelving",
+      "sourceId": "furniture:salon-display-shelving",
+      "name": "Salon display shelving",
+      "category": "storage",
+      "url": "/models/furniture/salon-display-shelving.glb",
+      "estimatedDimensions": [
+        1.28,
+        1.74,
+        0.36
+      ],
+      "bounds": {
+        "min": [
+          -0.6399999856948853,
+          0,
+          -0.18000000715255737
+        ],
+        "max": [
+          0.6399999856948853,
+          1.7400000095367432,
+          0.18000000715255737
+        ],
+        "size": [
+          1.2799999713897705,
+          1.7400000095367432,
+          0.36000001430511475
+        ]
+      },
+      "triangles": 5400,
+      "vertices": 16200,
+      "draws": 5,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "paint"
+      ],
+      "shapeSignature": "5d651d57096a78b239ff5b80991bce2a70d75ab56a752e1bdaae52f2dd0d2b16",
+      "bytes": 633408
+    },
+    {
+      "id": "everyday-molded-desk-chair",
+      "sourceId": "furniture:everyday-molded-desk-chair",
+      "name": "Everyday molded desk chair",
+      "category": "seating",
+      "url": "/models/furniture/everyday-molded-desk-chair.glb",
+      "estimatedDimensions": [
+        0.52,
+        0.83,
+        0.54
+      ],
+      "bounds": {
+        "min": [
+          -0.2600000202655792,
+          0,
+          -0.27000001072883606
+        ],
+        "max": [
+          0.2600000202655792,
+          0.8300000429153442,
+          0.27000001072883606
+        ],
+        "size": [
+          0.5200000405311584,
+          0.8300000429153442,
+          0.5400000214576721
+        ]
+      },
+      "triangles": 1660,
+      "vertices": 4980,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "paint",
+        "fabric"
+      ],
+      "shapeSignature": "72f0c2cde4d72eaf6920e58bf19bc8731840de7b92c7ee8619c71e1a3b14fbd9",
+      "bytes": 407428
+    },
+    {
+      "id": "everyday-timber-desk-chair",
+      "sourceId": "furniture:everyday-timber-desk-chair",
+      "name": "Everyday timber desk chair",
+      "category": "seating",
+      "url": "/models/furniture/everyday-timber-desk-chair.glb",
+      "estimatedDimensions": [
+        0.52,
+        0.84,
+        0.54
+      ],
+      "bounds": {
+        "min": [
+          -0.2600000202655792,
+          0,
+          -0.27000001072883606
+        ],
+        "max": [
+          0.2600000202655792,
+          0.8400000333786011,
+          0.27000001072883606
+        ],
+        "size": [
+          0.5200000405311584,
+          0.8400000333786011,
+          0.5400000214576721
+        ]
+      },
+      "triangles": 1040,
+      "vertices": 3120,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "wood"
+      ],
+      "shapeSignature": "6d6c04318841d297f40d58c8bbc358d14f44ee598f91e4f884761968263aee14",
+      "bytes": 211376
+    },
+    {
+      "id": "family-cereal-bowl",
+      "sourceId": "furniture:family-cereal-bowl",
+      "name": "Family cereal bowl",
+      "category": "kitchen",
+      "url": "/models/furniture/family-cereal-bowl.glb",
+      "estimatedDimensions": [
+        0.16,
+        0.07,
+        0.16
+      ],
+      "bounds": {
+        "min": [
+          -0.07999999821186066,
+          0,
+          -0.07999999821186066
+        ],
+        "max": [
+          0.07999999821186066,
+          0.07000000029802322,
+          0.07999999821186066
+        ],
+        "size": [
+          0.1599999964237213,
+          0.07000000029802322,
+          0.1599999964237213
+        ]
+      },
+      "triangles": 240,
+      "vertices": 720,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint"
+      ],
+      "shapeSignature": "51a4ac2db619d5f82b0911fd6291a3832ab1e797f43f90ecbaeedfd87e856c0c",
+      "bytes": 24816
+    },
+    {
+      "id": "family-cutlery-set",
+      "sourceId": "furniture:family-cutlery-set",
+      "name": "Family cutlery set",
+      "category": "kitchen",
+      "url": "/models/furniture/family-cutlery-set.glb",
+      "estimatedDimensions": [
+        0.18,
+        0.025,
+        0.12
+      ],
+      "bounds": {
+        "min": [
+          -0.09000000357627869,
+          0,
+          -0.05999999865889549
+        ],
+        "max": [
+          0.09000000357627869,
+          0.02499999850988388,
+          0.05999999865889549
+        ],
+        "size": [
+          0.18000000715255737,
+          0.02499999850988388,
+          0.11999999731779099
+        ]
+      },
+      "triangles": 2568,
+      "vertices": 7704,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal"
+      ],
+      "shapeSignature": "0883bd01733ecee532429d745f1c364b29aec26b803658eb74732ed9432f7bb4",
+      "bytes": 248252
+    },
+    {
+      "id": "family-drinking-cup",
+      "sourceId": "furniture:family-drinking-cup",
+      "name": "Family drinking cup",
+      "category": "kitchen",
+      "url": "/models/furniture/family-drinking-cup.glb",
+      "estimatedDimensions": [
+        0.1,
+        0.11,
+        0.1
+      ],
+      "bounds": {
+        "min": [
+          -0.05000000074505806,
+          0,
+          -0.05000000074505806
+        ],
+        "max": [
+          0.05000000074505806,
+          0.10999999940395355,
+          0.05000000074505806
+        ],
+        "size": [
+          0.10000000149011612,
+          0.10999999940395355,
+          0.10000000149011612
+        ]
+      },
+      "triangles": 280,
+      "vertices": 840,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint"
+      ],
+      "shapeSignature": "5ec162e171e07a5b21e5aeccb107c7dc7077e7b540ec3e65edcce34b65e01540",
+      "bytes": 28596
+    },
+    {
+      "id": "family-dinner-plate",
+      "sourceId": "furniture:family-dinner-plate",
+      "name": "Family dinner plate",
+      "category": "kitchen",
+      "url": "/models/furniture/family-dinner-plate.glb",
+      "estimatedDimensions": [
+        0.23,
+        0.025,
+        0.23
+      ],
+      "bounds": {
+        "min": [
+          -0.11500000208616257,
+          0,
+          -0.11500000208616257
+        ],
+        "max": [
+          0.11500000208616257,
+          0.02500000037252903,
+          0.11500000208616257
+        ],
+        "size": [
+          0.23000000417232513,
+          0.02500000037252903,
+          0.23000000417232513
+        ]
+      },
+      "triangles": 392,
+      "vertices": 1176,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint"
+      ],
+      "shapeSignature": "a43b108bea6d466339d811d8b3f9b472a18ba5bb659508f01b38cf4714b329b6",
+      "bytes": 39420
+    },
+    {
+      "id": "canvas-laundry-hamper",
+      "sourceId": "furniture:canvas-laundry-hamper",
+      "name": "Canvas laundry hamper",
+      "category": "decor",
+      "url": "/models/furniture/canvas-laundry-hamper.glb",
+      "estimatedDimensions": [
+        0.4,
+        0.58,
+        0.36
+      ],
+      "bounds": {
+        "min": [
+          -0.20000000298023224,
+          0,
+          -0.18000000715255737
+        ],
+        "max": [
+          0.20000000298023224,
+          0.5799999833106995,
+          0.18000000715255737
+        ],
+        "size": [
+          0.4000000059604645,
+          0.5799999833106995,
+          0.36000001430511475
+        ]
+      },
+      "triangles": 3080,
+      "vertices": 9240,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "9639f403604162a2f0349c692b5439e1c6fc62e4ab017aec25730e6075b8b90e",
+      "bytes": 542884
+    },
+    {
+      "id": "family-photo-frame-group",
+      "sourceId": "furniture:family-photo-frame-group",
+      "name": "Family photo frame group",
+      "category": "decor",
+      "url": "/models/furniture/family-photo-frame-group.glb",
+      "estimatedDimensions": [
+        0.68,
+        0.48,
+        0.05
+      ],
+      "bounds": {
+        "min": [
+          -0.3400000035762787,
+          0,
+          -0.02499999850988388
+        ],
+        "max": [
+          0.3400000035762787,
+          0.47999998927116394,
+          0.02499999850988388
+        ],
+        "size": [
+          0.6800000071525574,
+          0.47999998927116394,
+          0.04999999701976776
+        ]
+      },
+      "triangles": 3672,
+      "vertices": 11016,
+      "draws": 4,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "paint"
+      ],
+      "shapeSignature": "0b086b5d390829352a440417d7efee5c274f2a3f5f2806358695edae72a70bed",
+      "bytes": 466292
+    },
+    {
+      "id": "sculpted-terracotta-vase",
+      "sourceId": "furniture:sculpted-terracotta-vase",
+      "name": "Sculpted terracotta vase",
+      "category": "decor",
+      "url": "/models/furniture/sculpted-terracotta-vase.glb",
+      "estimatedDimensions": [
+        0.22,
+        0.34,
+        0.22
+      ],
+      "bounds": {
+        "min": [
+          -0.10999999940395355,
+          0,
+          -0.10999999940395355
+        ],
+        "max": [
+          0.10999999940395355,
+          0.3400000035762787,
+          0.10999999940395355
+        ],
+        "size": [
+          0.2199999988079071,
+          0.3400000035762787,
+          0.2199999988079071
+        ]
+      },
+      "triangles": 600,
+      "vertices": 1800,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint"
+      ],
+      "shapeSignature": "19f0e015bbe112ee748ae3034494a7978da6e156318f606fea5fda8e0cf26e9d",
+      "bytes": 59404
+    },
+    {
+      "id": "everyday-low-coffee-table",
+      "sourceId": "furniture:everyday-low-coffee-table",
+      "name": "Everyday low coffee table",
+      "category": "table",
+      "url": "/models/furniture/everyday-low-coffee-table.glb",
+      "estimatedDimensions": [
+        0.98,
+        0.42,
+        0.56
+      ],
+      "bounds": {
+        "min": [
+          -0.49000000953674316,
+          0,
+          -0.2800000011920929
+        ],
+        "max": [
+          0.49000000953674316,
+          0.42000001668930054,
+          0.2800000011920929
+        ],
+        "size": [
+          0.9800000190734863,
+          0.42000001668930054,
+          0.5600000023841858
+        ]
+      },
+      "triangles": 728,
+      "vertices": 2184,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood"
+      ],
+      "shapeSignature": "ffd2b4463f6e401802ed0e1f02e0d95373c769f0bda5225985634c7c6aa45c0e",
+      "bytes": 180300
+    },
+    {
+      "id": "everyday-side-table",
+      "sourceId": "furniture:everyday-side-table",
+      "name": "Everyday side table",
+      "category": "table",
+      "url": "/models/furniture/everyday-side-table.glb",
+      "estimatedDimensions": [
+        0.52,
+        0.48,
+        0.52
+      ],
+      "bounds": {
+        "min": [
+          -0.25999999046325684,
+          0,
+          -0.25999999046325684
+        ],
+        "max": [
+          0.25999999046325684,
+          0.48000001907348633,
+          0.25999999046325684
+        ],
+        "size": [
+          0.5199999809265137,
+          0.48000001907348633,
+          0.5199999809265137
+        ]
+      },
+      "triangles": 428,
+      "vertices": 1284,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood"
+      ],
+      "shapeSignature": "3d219b02e1670c9c44ae420a6e5eeda9b46d60a4347397b904a6d3fe632b2839",
+      "bytes": 151488
+    },
+    {
+      "id": "everyday-low-media-shelf",
+      "sourceId": "furniture:everyday-low-media-shelf",
+      "name": "Everyday low media shelf",
+      "category": "storage",
+      "url": "/models/furniture/everyday-low-media-shelf.glb",
+      "estimatedDimensions": [
+        1.24,
+        0.38,
+        0.38
+      ],
+      "bounds": {
+        "min": [
+          -0.6200000047683716,
+          0,
+          -0.1899999976158142
+        ],
+        "max": [
+          0.6200000047683716,
+          0.3799999952316284,
+          0.1899999976158142
+        ],
+        "size": [
+          1.2400000095367432,
+          0.3799999952316284,
+          0.3799999952316284
+        ]
+      },
+      "triangles": 2400,
+      "vertices": 7200,
+      "draws": 4,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "paint"
+      ],
+      "shapeSignature": "c912963eedc6c697ef5edae8c794047601eea42f14b344cea2822d349ffeea56",
+      "bytes": 344276
+    },
+    {
+      "id": "everyday-floating-shelf",
+      "sourceId": "furniture:everyday-floating-shelf",
+      "name": "Everyday floating shelf",
+      "category": "storage",
+      "url": "/models/furniture/everyday-floating-shelf.glb",
+      "estimatedDimensions": [
+        1.05,
+        0.055,
+        0.25
+      ],
+      "bounds": {
+        "min": [
+          -0.5249999761581421,
+          0,
+          -0.125
+        ],
+        "max": [
+          0.5249999761581421,
+          0.054999999701976776,
+          0.125
+        ],
+        "size": [
+          1.0499999523162842,
+          0.054999999701976776,
+          0.25
+        ]
+      },
+      "triangles": 300,
+      "vertices": 900,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood"
+      ],
+      "shapeSignature": "c8b0ca11429a2e6aa8819337d73125cf67ce481f5f3dcd831c180ea6c39d2536",
+      "bytes": 139180
+    },
+    {
+      "id": "apartment-media-wall",
+      "sourceId": "furniture:apartment-media-wall",
+      "name": "Apartment media wall",
+      "category": "storage",
+      "url": "/models/furniture/apartment-media-wall.glb",
+      "estimatedDimensions": [
+        1.86,
+        1.48,
+        0.4
+      ],
+      "bounds": {
+        "min": [
+          -0.9300000071525574,
+          0,
+          -0.20000000298023224
+        ],
+        "max": [
+          0.9300000071525574,
+          1.4800000190734863,
+          0.20000000298023224
+        ],
+        "size": [
+          1.8600000143051147,
+          1.4800000190734863,
+          0.4000000059604645
+        ]
+      },
+      "triangles": 5100,
+      "vertices": 15300,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood"
+      ],
+      "shapeSignature": "1d0db0b75076c4e62796a2baeeb5f1e54fac45858ff82505fc21ae6d6a42369b",
+      "bytes": 601224
+    },
+    {
+      "id": "bathroom-vanity-lights",
+      "sourceId": "furniture:bathroom-vanity-lights",
+      "name": "Bathroom vanity lights",
+      "category": "lighting",
+      "url": "/models/furniture/bathroom-vanity-lights.glb",
+      "estimatedDimensions": [
+        0.58,
+        0.12,
+        0.12
+      ],
+      "bounds": {
+        "min": [
+          -0.28999999165534973,
+          0,
+          -0.05999999865889549
+        ],
+        "max": [
+          0.28999999165534973,
+          0.11999999731779099,
+          0.05999999865889549
+        ],
+        "size": [
+          0.5799999833106995,
+          0.11999999731779099,
+          0.11999999731779099
+        ]
+      },
+      "triangles": 900,
+      "vertices": 2700,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "paint"
+      ],
+      "shapeSignature": "53e11a888385314cd9467ea2692d8a53dd64e7b1bfa825cc8f77d3e75e3a3000",
+      "bytes": 89452
+    },
+    {
+      "id": "round-hallway-mirror",
+      "sourceId": "furniture:round-hallway-mirror",
+      "name": "Round hallway mirror",
+      "category": "mirror",
+      "url": "/models/furniture/round-hallway-mirror.glb",
+      "estimatedDimensions": [
+        0.74,
+        0.74,
+        0.04
+      ],
+      "bounds": {
+        "min": [
+          -0.3700000047683716,
+          0,
+          -0.019999999552965164
+        ],
+        "max": [
+          0.3700000047683716,
+          0.7400000095367432,
+          0.019999999552965164
+        ],
+        "size": [
+          0.7400000095367432,
+          0.7400000095367432,
+          0.03999999910593033
+        ]
+      },
+      "triangles": 816,
+      "vertices": 2448,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "glass"
+      ],
+      "shapeSignature": "ccff4c8ffb52d01f2c8657a01990b5375e11001b88224ef92e373def1873ac08",
+      "bytes": 81164
+    },
+    {
+      "id": "home-shelf-sculpture",
+      "sourceId": "furniture:home-shelf-sculpture",
+      "name": "Home shelf sculpture",
+      "category": "decor",
+      "url": "/models/furniture/home-shelf-sculpture.glb",
+      "estimatedDimensions": [
+        0.34,
+        0.23,
+        0.09
+      ],
+      "bounds": {
+        "min": [
+          -0.17000000178813934,
+          0,
+          -0.04500000178813934
+        ],
+        "max": [
+          0.17000000178813934,
+          0.23000000417232513,
+          0.04500000178813934
+        ],
+        "size": [
+          0.3400000035762787,
+          0.23000000417232513,
+          0.09000000357627869
+        ]
+      },
+      "triangles": 972,
+      "vertices": 2916,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "paint"
+      ],
+      "shapeSignature": "a719505a227d4ce06346d3013850078537e400cedbe36387cee485c7e9bbdb32",
+      "bytes": 95036
+    },
+    {
+      "id": "apartment-six-drawer-chest",
+      "sourceId": "furniture:apartment-six-drawer-chest",
+      "name": "Apartment six drawer chest",
+      "category": "storage",
+      "url": "/models/furniture/apartment-six-drawer-chest.glb",
+      "estimatedDimensions": [
+        1.1,
+        0.82,
+        0.45
+      ],
+      "bounds": {
+        "min": [
+          -0.550000011920929,
+          0,
+          -0.22500000894069672
+        ],
+        "max": [
+          0.550000011920929,
+          0.8200000524520874,
+          0.22500000894069672
+        ],
+        "size": [
+          1.100000023841858,
+          0.8200000524520874,
+          0.45000001788139343
+        ]
+      },
+      "triangles": 5228,
+      "vertices": 15684,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "metal"
+      ],
+      "shapeSignature": "7e74aa880ecd72acbf78d9eba3ce16a4b9ec2547630e9342f6f6ba5223dd5843",
+      "bytes": 614660
+    },
+    {
+      "id": "apartment-dressing-table",
+      "sourceId": "furniture:apartment-dressing-table",
+      "name": "Apartment dressing table",
+      "category": "table",
+      "url": "/models/furniture/apartment-dressing-table.glb",
+      "estimatedDimensions": [
+        1.08,
+        0.76,
+        0.44
+      ],
+      "bounds": {
+        "min": [
+          -0.5400000214576721,
+          0,
+          -0.2199999988079071
+        ],
+        "max": [
+          0.5400000214576721,
+          0.7599999904632568,
+          0.2199999988079071
+        ],
+        "size": [
+          1.0800000429153442,
+          0.7599999904632568,
+          0.4399999976158142
+        ]
+      },
+      "triangles": 1360,
+      "vertices": 4080,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "metal"
+      ],
+      "shapeSignature": "8acaf8350b54254675f7bc603c1216507eea79862acfa69b3eef0fd3acbd6e23",
+      "bytes": 243308
+    },
+    {
+      "id": "compact-dressing-console",
+      "sourceId": "furniture:compact-dressing-console",
+      "name": "Compact dressing console",
+      "category": "table",
+      "url": "/models/furniture/compact-dressing-console.glb",
+      "estimatedDimensions": [
+        0.86,
+        0.76,
+        0.4
+      ],
+      "bounds": {
+        "min": [
+          -0.4300000071525574,
+          0,
+          -0.19999998807907104
+        ],
+        "max": [
+          0.4300000071525574,
+          0.7599999904632568,
+          0.19999998807907104
+        ],
+        "size": [
+          0.8600000143051147,
+          0.7599999904632568,
+          0.3999999761581421
+        ]
+      },
+      "triangles": 1360,
+      "vertices": 4080,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "metal"
+      ],
+      "shapeSignature": "8acaf8350b54254675f7bc603c1216507eea79862acfa69b3eef0fd3acbd6e23",
+      "bytes": 243304
+    },
+    {
+      "id": "apartment-storage-double-bed",
+      "sourceId": "furniture:apartment-storage-double-bed",
+      "name": "Apartment storage double bed",
+      "category": "bed",
+      "url": "/models/furniture/apartment-storage-double-bed.glb",
+      "estimatedDimensions": [
+        1.62,
+        0.92,
+        2.12
+      ],
+      "bounds": {
+        "min": [
+          -0.8100000023841858,
+          0,
+          -1.059999942779541
+        ],
+        "max": [
+          0.8100000023841858,
+          0.9199999570846558,
+          1.059999942779541
+        ],
+        "size": [
+          1.6200000047683716,
+          0.9199999570846558,
+          2.119999885559082
+        ]
+      },
+      "triangles": 5892,
+      "vertices": 17676,
+      "draws": 5,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "fabric"
+      ],
+      "shapeSignature": "0dd37af584c2b3534a304c50210e4d9181f559ff5842012c985c8fa2bb234fb2",
+      "bytes": 924932
+    },
+    {
+      "id": "balcony-plant-console",
+      "sourceId": "furniture:balcony-plant-console",
+      "name": "Balcony plant console",
+      "category": "table",
+      "url": "/models/furniture/balcony-plant-console.glb",
+      "estimatedDimensions": [
+        0.92,
+        0.72,
+        0.32
+      ],
+      "bounds": {
+        "min": [
+          -0.46000000834465027,
+          0,
+          -0.1599999964237213
+        ],
+        "max": [
+          0.46000000834465027,
+          0.7200000286102295,
+          0.1599999964237213
+        ],
+        "size": [
+          0.9200000166893005,
+          0.7200000286102295,
+          0.3199999928474426
+        ]
+      },
+      "triangles": 3160,
+      "vertices": 9480,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal"
+      ],
+      "shapeSignature": "6d1694e63765701b78af9367d97940bf125383c1a201955216224df8941df593",
+      "bytes": 305088
+    },
+    {
+      "id": "timber-sling-lounge-chair",
+      "sourceId": "furniture:timber-sling-lounge-chair",
+      "name": "Timber sling lounge chair",
+      "category": "seating",
+      "url": "/models/furniture/timber-sling-lounge-chair.glb",
+      "estimatedDimensions": [
+        0.72,
+        0.98,
+        0.86
+      ],
+      "bounds": {
+        "min": [
+          -0.36000001430511475,
+          0,
+          -0.4300000071525574
+        ],
+        "max": [
+          0.36000001430511475,
+          0.9800000190734863,
+          0.4300000071525574
+        ],
+        "size": [
+          0.7200000286102295,
+          0.9800000190734863,
+          0.8600000143051147
+        ]
+      },
+      "triangles": 2744,
+      "vertices": 8232,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "fabric"
+      ],
+      "shapeSignature": "0e4ae2a33dfc17b8b317fbbb60a99f83a8c222ba7882abddb55e54b3e479b5ca",
+      "bytes": 620364
+    },
+    {
+      "id": "paper-lantern-floor-lamp",
+      "sourceId": "furniture:paper-lantern-floor-lamp",
+      "name": "Paper lantern floor lamp",
+      "category": "lighting",
+      "url": "/models/furniture/paper-lantern-floor-lamp.glb",
+      "estimatedDimensions": [
+        0.34,
+        1.48,
+        0.34
+      ],
+      "bounds": {
+        "min": [
+          -0.17000000178813934,
+          0,
+          -0.17000000178813934
+        ],
+        "max": [
+          0.17000000178813934,
+          1.4800000190734863,
+          0.17000000178813934
+        ],
+        "size": [
+          0.3400000035762787,
+          1.4800000190734863,
+          0.3400000035762787
+        ]
+      },
+      "triangles": 3736,
+      "vertices": 11208,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "fabric",
+        "paint"
+      ],
+      "shapeSignature": "1090557cda9aeb604cecebd86411d456c11a0dc39094359cdaaca8fd3a235cf8",
+      "bytes": 715812
+    },
+    {
+      "id": "timber-task-lamp",
+      "sourceId": "furniture:timber-task-lamp",
+      "name": "Timber task lamp",
+      "category": "lighting",
+      "url": "/models/furniture/timber-task-lamp.glb",
+      "estimatedDimensions": [
+        0.23,
+        0.43,
+        0.3
+      ],
+      "bounds": {
+        "min": [
+          -0.11500000208616257,
+          0,
+          -0.15000000596046448
+        ],
+        "max": [
+          0.11500000208616257,
+          0.4300000071525574,
+          0.15000000596046448
+        ],
+        "size": [
+          0.23000000417232513,
+          0.4300000071525574,
+          0.30000001192092896
+        ]
+      },
+      "triangles": 1014,
+      "vertices": 3042,
+      "draws": 4,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "wood",
+        "fabric",
+        "paint"
+      ],
+      "shapeSignature": "711a6ab863fd2687b0a111632f38117ccc3e1f66ab10c3a6b11a018b0e9bfd19",
+      "bytes": 455568
+    },
+    {
+      "id": "wooden-play-blocks",
+      "sourceId": "furniture:wooden-play-blocks",
+      "name": "Wooden play blocks",
+      "category": "toy",
+      "url": "/models/furniture/wooden-play-blocks.glb",
+      "estimatedDimensions": [
+        0.38,
+        0.2,
+        0.28
+      ],
+      "bounds": {
+        "min": [
+          -0.1899999976158142,
+          0,
+          -0.14000000059604645
+        ],
+        "max": [
+          0.1899999976158142,
+          0.20000000298023224,
+          0.14000000059604645
+        ],
+        "size": [
+          0.3799999952316284,
+          0.20000000298023224,
+          0.2800000011920929
+        ]
+      },
+      "triangles": 1344,
+      "vertices": 4032,
+      "draws": 4,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "paint"
+      ],
+      "shapeSignature": "1fa51d88844ddc5daf8c385ad35e35e1dfedbfca860b5a04baee3cbc548d2320",
+      "bytes": 242820
+    },
+    {
+      "id": "cotton-slipcover-armchair",
+      "sourceId": "furniture:cotton-slipcover-armchair",
+      "name": "Cotton slipcover armchair",
+      "category": "seating",
+      "url": "/models/furniture/cotton-slipcover-armchair.glb",
+      "estimatedDimensions": [
+        0.93,
+        0.91,
+        0.91
+      ],
+      "bounds": {
+        "min": [
+          -0.4650000035762787,
+          0,
+          -0.45500001311302185
+        ],
+        "max": [
+          0.4650000035762787,
+          0.9100000262260437,
+          0.45500001311302185
+        ],
+        "size": [
+          0.9300000071525574,
+          0.9100000262260437,
+          0.9100000262260437
+        ]
+      },
+      "triangles": 4068,
+      "vertices": 12204,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "fabric"
+      ],
+      "shapeSignature": "e478f6b08dccc933d6bb98aed1492414b28b11769cbd2ae04d02e33eee4e0093",
+      "bytes": 747468
+    },
+    {
+      "id": "cotton-slipcover-loveseat",
+      "sourceId": "furniture:cotton-slipcover-loveseat",
+      "name": "Cotton slipcover loveseat",
+      "category": "seating",
+      "url": "/models/furniture/cotton-slipcover-loveseat.glb",
+      "estimatedDimensions": [
+        1.72,
+        0.91,
+        0.94
+      ],
+      "bounds": {
+        "min": [
+          -0.8600000143051147,
+          0,
+          -0.4699999988079071
+        ],
+        "max": [
+          0.8600000143051147,
+          0.9100000262260437,
+          0.4699999988079071
+        ],
+        "size": [
+          1.7200000286102295,
+          0.9100000262260437,
+          0.9399999976158142
+        ]
+      },
+      "triangles": 6548,
+      "vertices": 19644,
+      "draws": 5,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "fabric"
+      ],
+      "shapeSignature": "5606d97f1477edb2b0a635de919528222bf7fc2f4d7571160ca326e95f0d1749",
+      "bytes": 988208
+    },
+    {
+      "id": "cotton-slipcover-sofa",
+      "sourceId": "furniture:cotton-slipcover-sofa",
+      "name": "Cotton slipcover sofa",
+      "category": "seating",
+      "url": "/models/furniture/cotton-slipcover-sofa.glb",
+      "estimatedDimensions": [
+        2.26,
+        0.92,
+        0.96
+      ],
+      "bounds": {
+        "min": [
+          -1.1299999952316284,
+          0,
+          -0.47999998927116394
+        ],
+        "max": [
+          1.1299999952316284,
+          0.9200000166893005,
+          0.47999998927116394
+        ],
+        "size": [
+          2.259999990463257,
+          0.9200000166893005,
+          0.9599999785423279
+        ]
+      },
+      "triangles": 7788,
+      "vertices": 23364,
+      "draws": 5,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "fabric"
+      ],
+      "shapeSignature": "a2a278a66fa48c1501c62ec9b820995dee889c0726d1e041c96575894e5bb023",
+      "bytes": 1107232
+    },
+    {
+      "id": "clear-flower-vase",
+      "sourceId": "furniture:clear-flower-vase",
+      "name": "Clear flower vase",
+      "category": "decor",
+      "url": "/models/furniture/clear-flower-vase.glb",
+      "estimatedDimensions": [
+        0.17,
+        0.27,
+        0.17
+      ],
+      "bounds": {
+        "min": [
+          -0.08500000089406967,
+          0,
+          -0.08500000089406967
+        ],
+        "max": [
+          0.08500000089406967,
+          0.27000001072883606,
+          0.08500000089406967
+        ],
+        "size": [
+          0.17000000178813934,
+          0.27000001072883606,
+          0.17000000178813934
+        ]
+      },
+      "triangles": 320,
+      "vertices": 960,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "glass"
+      ],
+      "shapeSignature": "346af29b7e567d1b152c70ef0312c81032e25a6eedf2ad7bef54cbfd9f35e3ec",
+      "bytes": 32520
+    },
+    {
+      "id": "square-apartment-dining-table",
+      "sourceId": "furniture:square-apartment-dining-table",
+      "name": "Square apartment dining table",
+      "category": "table",
+      "url": "/models/furniture/square-apartment-dining-table.glb",
+      "estimatedDimensions": [
+        0.8,
+        0.76,
+        0.8
+      ],
+      "bounds": {
+        "min": [
+          -0.4000000059604645,
+          0,
+          -0.4000000059604645
+        ],
+        "max": [
+          0.4000000059604645,
+          0.7599999904632568,
+          0.4000000059604645
+        ],
+        "size": [
+          0.800000011920929,
+          0.7599999904632568,
+          0.800000011920929
+        ]
+      },
+      "triangles": 1628,
+      "vertices": 4884,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood"
+      ],
+      "shapeSignature": "e4fe8d5c5d8f44aa9c7c47429e23606a0130346c64d27675a962df2235e612d9",
+      "bytes": 266712
+    },
+    {
+      "id": "family-dining-table",
+      "sourceId": "furniture:family-dining-table",
+      "name": "Family dining table",
+      "category": "table",
+      "url": "/models/furniture/family-dining-table.glb",
+      "estimatedDimensions": [
+        1.48,
+        0.76,
+        0.82
+      ],
+      "bounds": {
+        "min": [
+          -0.7400000095367432,
+          0,
+          -0.4099999964237213
+        ],
+        "max": [
+          0.7400000095367432,
+          0.7599999904632568,
+          0.4099999964237213
+        ],
+        "size": [
+          1.4800000190734863,
+          0.7599999904632568,
+          0.8199999928474426
+        ]
+      },
+      "triangles": 1628,
+      "vertices": 4884,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood"
+      ],
+      "shapeSignature": "9526df0f8a94a37b3fcfbf490c717bc0bfcc0b2ea4fc2578c09e928f687ecab8",
+      "bytes": 266684
+    },
+    {
+      "id": "large-family-dining-table",
+      "sourceId": "furniture:large-family-dining-table",
+      "name": "Large family dining table",
+      "category": "table",
+      "url": "/models/furniture/large-family-dining-table.glb",
+      "estimatedDimensions": [
+        2.14,
+        0.76,
+        0.9
+      ],
+      "bounds": {
+        "min": [
+          -1.0700000524520874,
+          0,
+          -0.44999998807907104
+        ],
+        "max": [
+          1.0700000524520874,
+          0.7599999904632568,
+          0.44999998807907104
+        ],
+        "size": [
+          2.140000104904175,
+          0.7599999904632568,
+          0.8999999761581421
+        ]
+      },
+      "triangles": 1628,
+      "vertices": 4884,
+      "draws": 1,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood"
+      ],
+      "shapeSignature": "06a8ee50287dd5d901342bf0e2416b2e712f8fd6e248ed583667704303fb1f80",
+      "bytes": 266704
+    },
+    {
+      "id": "large-woven-apartment-rug",
+      "sourceId": "furniture:large-woven-apartment-rug",
+      "name": "Large woven apartment rug",
+      "category": "rug",
+      "url": "/models/furniture/large-woven-apartment-rug.glb",
+      "estimatedDimensions": [
+        3,
+        0.018,
+        2.1
+      ],
+      "bounds": {
+        "min": [
+          -1.5,
+          0,
+          -1.0499999523162842
+        ],
+        "max": [
+          1.5,
+          0.017999999225139618,
+          1.0499999523162842
+        ],
+        "size": [
+          3,
+          0.017999999225139618,
+          2.0999999046325684
+        ]
+      },
+      "triangles": 2588,
+      "vertices": 7764,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "fabric"
+      ],
+      "shapeSignature": "6ace1c52368345d3766d16ca5c83de81989997d8630b54e8ed6e7e28951018c4",
+      "bytes": 495440
+    },
+    {
+      "id": "coastal-oval-bathtub",
+      "sourceId": "furniture:coastal-oval-bathtub",
+      "name": "Coastal oval bathtub",
+      "category": "bathroom",
+      "url": "/models/furniture/coastal-oval-bathtub.glb",
+      "estimatedDimensions": [
+        1.85,
+        1.02,
+        0.96
+      ],
+      "bounds": {
+        "min": [
+          -0.925000011920929,
+          0,
+          -0.47999998927116394
+        ],
+        "max": [
+          0.925000011920929,
+          1.0199999809265137,
+          0.47999998927116394
+        ],
+        "size": [
+          1.850000023841858,
+          1.0199999809265137,
+          0.9599999785423279
+        ]
+      },
+      "triangles": 1780,
+      "vertices": 5340,
+      "draws": 5,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "ceramic",
+        "metal",
+        "paint"
+      ],
+      "shapeSignature": "8db8cb2e06b37020873af478a580bbab0344c544af8ec5f74a17d7aa7842749f",
+      "bytes": 177236
+    },
+    {
+      "id": "coastal-ceramic-table-lamp",
+      "sourceId": "furniture:coastal-ceramic-table-lamp",
+      "name": "Coastal ceramic table lamp",
+      "category": "bathroom",
+      "url": "/models/furniture/coastal-ceramic-table-lamp.glb",
+      "estimatedDimensions": [
+        0.29,
+        0.44,
+        0.29
+      ],
+      "bounds": {
+        "min": [
+          -0.14499999582767487,
+          0,
+          -0.14499999582767487
+        ],
+        "max": [
+          0.14499999582767487,
+          0.4399999976158142,
+          0.14499999582767487
+        ],
+        "size": [
+          0.28999999165534973,
+          0.4399999976158142,
+          0.28999999165534973
+        ]
+      },
+      "triangles": 480,
+      "vertices": 1440,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "ceramic",
+        "fabric"
+      ],
+      "shapeSignature": "b6d5801ed91b360c9777298d044b1fc88e1147b9b30bc7eb03d5e7267b5cec5e",
+      "bytes": 294324
+    },
+    {
+      "id": "coastal-soap-dispenser",
+      "sourceId": "furniture:coastal-soap-dispenser",
+      "name": "Coastal soap dispenser",
+      "category": "bathroom",
+      "url": "/models/furniture/coastal-soap-dispenser.glb",
+      "estimatedDimensions": [
+        0.11,
+        0.25,
+        0.1
+      ],
+      "bounds": {
+        "min": [
+          -0.054999999701976776,
+          0,
+          -0.05000000074505806
+        ],
+        "max": [
+          0.054999999701976776,
+          0.25,
+          0.05000000074505806
+        ],
+        "size": [
+          0.10999999940395355,
+          0.25,
+          0.10000000149011612
+        ]
+      },
+      "triangles": 888,
+      "vertices": 2664,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "ceramic",
+        "metal",
+        "paint"
+      ],
+      "shapeSignature": "74fb0ba3729fab71b4c7ee38e8723ab34739a1d09faa7f13bb039ebca14f2ae2",
+      "bytes": 89296
+    },
+    {
+      "id": "coastal-timber-mirror",
+      "sourceId": "furniture:coastal-timber-mirror",
+      "name": "Coastal timber mirror",
+      "category": "bathroom",
+      "url": "/models/furniture/coastal-timber-mirror.glb",
+      "estimatedDimensions": [
+        0.73,
+        0.81,
+        0.06
+      ],
+      "bounds": {
+        "min": [
+          -0.36500000953674316,
+          0,
+          -0.029999999329447746
+        ],
+        "max": [
+          0.36500000953674316,
+          0.8100000023841858,
+          0.029999999329447746
+        ],
+        "size": [
+          0.7300000190734863,
+          0.8100000023841858,
+          0.05999999865889549
+        ]
+      },
+      "triangles": 1260,
+      "vertices": 3780,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "metal"
+      ],
+      "shapeSignature": "bb19a21ba5c746e7090fa0fc11460941ad7369d3b384cbbc190395f590fa1f3c",
+      "bytes": 232488
+    },
+    {
+      "id": "coastal-globe-sconce",
+      "sourceId": "furniture:coastal-globe-sconce",
+      "name": "Coastal globe sconce",
+      "category": "bathroom",
+      "url": "/models/furniture/coastal-globe-sconce.glb",
+      "estimatedDimensions": [
+        0.19,
+        0.41,
+        0.29
+      ],
+      "bounds": {
+        "min": [
+          -0.0949999988079071,
+          0,
+          -0.14499999582767487
+        ],
+        "max": [
+          0.0949999988079071,
+          0.4099999964237213,
+          0.14499999582767487
+        ],
+        "size": [
+          0.1899999976158142,
+          0.4099999964237213,
+          0.28999999165534973
+        ]
+      },
+      "triangles": 436,
+      "vertices": 1308,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "ceramic"
+      ],
+      "shapeSignature": "44e2261bbfe50ae730615e75f7d4d5b2ac2347f46323010e13413138e9ee798a",
+      "bytes": 44692
+    },
+    {
+      "id": "coastal-shampoo-pair",
+      "sourceId": "furniture:coastal-shampoo-pair",
+      "name": "Coastal shampoo pair",
+      "category": "bathroom",
+      "url": "/models/furniture/coastal-shampoo-pair.glb",
+      "estimatedDimensions": [
+        0.22,
+        0.25,
+        0.12
+      ],
+      "bounds": {
+        "min": [
+          -0.11000000685453415,
+          0,
+          -0.06000000238418579
+        ],
+        "max": [
+          0.11000000685453415,
+          0.25,
+          0.06000000238418579
+        ],
+        "size": [
+          0.2200000137090683,
+          0.25,
+          0.12000000476837158
+        ]
+      },
+      "triangles": 1048,
+      "vertices": 3144,
+      "draws": 4,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "ceramic",
+        "metal",
+        "paint"
+      ],
+      "shapeSignature": "be9cffaed41b038b40501d41880a8ad7372ff0794a21873bdcb555b394860228",
+      "bytes": 105816
+    },
+    {
+      "id": "coastal-basin-vanity",
+      "sourceId": "furniture:coastal-basin-vanity",
+      "name": "Coastal basin vanity",
+      "category": "bathroom",
+      "url": "/models/furniture/coastal-basin-vanity.glb",
+      "estimatedDimensions": [
+        1.01,
+        1.06,
+        0.55
+      ],
+      "bounds": {
+        "min": [
+          -0.5049999952316284,
+          0,
+          -0.2750000059604645
+        ],
+        "max": [
+          0.5049999952316284,
+          1.0600000619888306,
+          0.2750000059604645
+        ],
+        "size": [
+          1.0099999904632568,
+          1.0600000619888306,
+          0.550000011920929
+        ]
+      },
+      "triangles": 4492,
+      "vertices": 13476,
+      "draws": 6,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "metal",
+        "ceramic"
+      ],
+      "shapeSignature": "97287c9f2b01b18aabce3c00a4bfdc19f0c4b5016f70e546b07479753b2fd573",
+      "bytes": 547416
+    },
+    {
+      "id": "coastal-skincare-tray",
+      "sourceId": "furniture:coastal-skincare-tray",
+      "name": "Coastal skincare tray",
+      "category": "bathroom",
+      "url": "/models/furniture/coastal-skincare-tray.glb",
+      "estimatedDimensions": [
+        0.33,
+        0.24,
+        0.2
+      ],
+      "bounds": {
+        "min": [
+          -0.16500000655651093,
+          0,
+          -0.10000000149011612
+        ],
+        "max": [
+          0.16500000655651093,
+          0.23999999463558197,
+          0.10000000149011612
+        ],
+        "size": [
+          0.33000001311302185,
+          0.23999999463558197,
+          0.20000000298023224
+        ]
+      },
+      "triangles": 1936,
+      "vertices": 5808,
+      "draws": 6,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "ceramic",
+        "metal",
+        "paint"
+      ],
+      "shapeSignature": "148caee960d312bf12c58f49e3209af9b38188da45427e77a0ade52beb703674",
+      "bytes": 302068
+    },
+    {
+      "id": "coastal-patterned-tiles",
+      "sourceId": "furniture:coastal-patterned-tiles",
+      "name": "Coastal patterned tiles",
+      "category": "bathroom",
+      "url": "/models/furniture/coastal-patterned-tiles.glb",
+      "estimatedDimensions": [
+        1.2,
+        0.024,
+        1.2
+      ],
+      "bounds": {
+        "min": [
+          -0.6000000238418579,
+          0,
+          -0.6000000238418579
+        ],
+        "max": [
+          0.6000000238418579,
+          0.024000000208616257,
+          0.6000000238418579
+        ],
+        "size": [
+          1.2000000476837158,
+          0.024000000208616257,
+          1.2000000476837158
+        ]
+      },
+      "triangles": 5004,
+      "vertices": 15012,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "plaster",
+        "ceramic"
+      ],
+      "shapeSignature": "149de22d6f40b10e27fbac2aa811f146a0f1afac7ac08a022297d9b97b498033",
+      "bytes": 484420
+    },
+    {
+      "id": "heritage-towel-side-table",
+      "sourceId": "furniture:heritage-towel-side-table",
+      "name": "Heritage towel side table",
+      "category": "bathroom",
+      "url": "/models/furniture/heritage-towel-side-table.glb",
+      "estimatedDimensions": [
+        0.52,
+        0.59,
+        0.52
+      ],
+      "bounds": {
+        "min": [
+          -0.25999999046325684,
+          0,
+          -0.25999999046325684
+        ],
+        "max": [
+          0.25999999046325684,
+          0.5899999737739563,
+          0.25999999046325684
+        ],
+        "size": [
+          0.5199999809265137,
+          0.5899999737739563,
+          0.5199999809265137
+        ]
+      },
+      "triangles": 1808,
+      "vertices": 5424,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "fabric"
+      ],
+      "shapeSignature": "39d48c63dbc70013a53839b817cf623d3c0a3c4703e95352f21b57496faac319",
+      "bytes": 529192
+    },
+    {
+      "id": "heritage-double-door-vanity",
+      "sourceId": "furniture:heritage-double-door-vanity",
+      "name": "Heritage double door vanity",
+      "category": "bathroom",
+      "url": "/models/furniture/heritage-double-door-vanity.glb",
+      "estimatedDimensions": [
+        1.3,
+        1.06,
+        0.55
+      ],
+      "bounds": {
+        "min": [
+          -0.6499999761581421,
+          0,
+          -0.2750000059604645
+        ],
+        "max": [
+          0.6499999761581421,
+          1.059999942779541,
+          0.2750000059604645
+        ],
+        "size": [
+          1.2999999523162842,
+          1.059999942779541,
+          0.550000011920929
+        ]
+      },
+      "triangles": 4180,
+      "vertices": 12540,
+      "draws": 6,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "wood",
+        "metal",
+        "ceramic"
+      ],
+      "shapeSignature": "31a9fdcb9d893f3e45c005214fc54dd570a15289dcd07d95856025bff27c0b44",
+      "bytes": 517488
+    },
+    {
+      "id": "heritage-paper-stand",
+      "sourceId": "furniture:heritage-paper-stand",
+      "name": "Heritage paper stand",
+      "category": "bathroom",
+      "url": "/models/furniture/heritage-paper-stand.glb",
+      "estimatedDimensions": [
+        0.34,
+        0.7,
+        0.34
+      ],
+      "bounds": {
+        "min": [
+          -0.17000000178813934,
+          0,
+          -0.17000000178813934
+        ],
+        "max": [
+          0.17000000178813934,
+          0.699999988079071,
+          0.17000000178813934
+        ],
+        "size": [
+          0.3400000035762787,
+          0.699999988079071,
+          0.3400000035762787
+        ]
+      },
+      "triangles": 964,
+      "vertices": 2892,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "fabric"
+      ],
+      "shapeSignature": "bd68b7e480e12f46015e596a825e7b2c8030ade442d36c16bb812b4c526c3a60",
+      "bytes": 339468
+    },
+    {
+      "id": "heritage-ceramic-toilet",
+      "sourceId": "furniture:heritage-ceramic-toilet",
+      "name": "Heritage ceramic toilet",
+      "category": "bathroom",
+      "url": "/models/furniture/heritage-ceramic-toilet.glb",
+      "estimatedDimensions": [
+        0.46,
+        0.79,
+        0.73
+      ],
+      "bounds": {
+        "min": [
+          -0.23000000417232513,
+          0,
+          -0.36500000953674316
+        ],
+        "max": [
+          0.23000000417232513,
+          0.7900000214576721,
+          0.36500000953674316
+        ],
+        "size": [
+          0.46000000834465027,
+          0.7900000214576721,
+          0.7300000190734863
+        ]
+      },
+      "triangles": 1912,
+      "vertices": 5736,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "ceramic",
+        "paint",
+        "metal"
+      ],
+      "shapeSignature": "c8e9391532d69a0d7b47e68a4c403cd6e49187418e3edb1b2caeb5c5aaf8af7f",
+      "bytes": 187516
+    },
+    {
+      "id": "heritage-towel-stand",
+      "sourceId": "furniture:heritage-towel-stand",
+      "name": "Heritage towel stand",
+      "category": "bathroom",
+      "url": "/models/furniture/heritage-towel-stand.glb",
+      "estimatedDimensions": [
+        0.42,
+        1.16,
+        0.34
+      ],
+      "bounds": {
+        "min": [
+          -0.20999999344348907,
+          0,
+          -0.17000000178813934
+        ],
+        "max": [
+          0.20999999344348907,
+          1.159999966621399,
+          0.17000000178813934
+        ],
+        "size": [
+          0.41999998688697815,
+          1.159999966621399,
+          0.3400000035762787
+        ]
+      },
+      "triangles": 3980,
+      "vertices": 11940,
+      "draws": 3,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "fabric"
+      ],
+      "shapeSignature": "1aaef6c908d03d2fb7c8b309b35184bf6d6a0ac297beb6bc2a6c4e14bc4da5db",
+      "bytes": 630244
+    },
+    {
+      "id": "heritage-footed-bathtub",
+      "sourceId": "furniture:heritage-footed-bathtub",
+      "name": "Heritage footed bathtub",
+      "category": "bathroom",
+      "url": "/models/furniture/heritage-footed-bathtub.glb",
+      "estimatedDimensions": [
+        1.84,
+        1.03,
+        0.97
+      ],
+      "bounds": {
+        "min": [
+          -0.9200000166893005,
+          0,
+          -0.48499998450279236
+        ],
+        "max": [
+          0.9200000166893005,
+          1.0299999713897705,
+          0.48499998450279236
+        ],
+        "size": [
+          1.840000033378601,
+          1.0299999713897705,
+          0.9699999690055847
+        ]
+      },
+      "triangles": 2280,
+      "vertices": 6840,
+      "draws": 4,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "ceramic",
+        "metal"
+      ],
+      "shapeSignature": "df893a2334decd9446e52a8cee1f12f0d0b16e1623bbfe617b950ca468104217",
+      "bytes": 224124
+    },
+    {
+      "id": "heritage-shaded-sconce",
+      "sourceId": "furniture:heritage-shaded-sconce",
+      "name": "Heritage shaded sconce",
+      "category": "bathroom",
+      "url": "/models/furniture/heritage-shaded-sconce.glb",
+      "estimatedDimensions": [
+        0.26,
+        0.46,
+        0.31
+      ],
+      "bounds": {
+        "min": [
+          -0.12999999523162842,
+          0,
+          -0.1550000011920929
+        ],
+        "max": [
+          0.12999999523162842,
+          0.46000000834465027,
+          0.1550000011920929
+        ],
+        "size": [
+          0.25999999046325684,
+          0.46000000834465027,
+          0.3100000023841858
+        ]
+      },
+      "triangles": 660,
+      "vertices": 1980,
+      "draws": 2,
+      "invalid": 0,
+      "missingUVs": 0,
+      "materialRoles": [
+        "metal",
+        "fabric"
+      ],
+      "shapeSignature": "f2b0155f8ee3d3be695a197aaab08fc675d1321e30a0a23e2b749280e2a86048",
+      "bytes": 310376
+    }
+  ]
+}

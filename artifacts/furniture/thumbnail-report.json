@@ -1,0 +1,480 @@
+{
+  "passed": true,
+  "items": [
+    {
+      "id": "courtyard-draped-armchair",
+      "url": "/models/furniture/thumbnails/courtyard-draped-armchair.png",
+      "bytes": 12524,
+      "sha256": "ac019ef8078cacf0706a178797fec0b6a230775414c0b3f5eeb0de624a1f628a"
+    },
+    {
+      "id": "courtyard-armchair",
+      "url": "/models/furniture/thumbnails/courtyard-armchair.png",
+      "bytes": 11558,
+      "sha256": "a5e3339b15e313396584899d8d7f482d068fa1eab9dffb2756e994e6e668389a"
+    },
+    {
+      "id": "teranga-lounge-chair",
+      "url": "/models/furniture/thumbnails/teranga-lounge-chair.png",
+      "bytes": 12845,
+      "sha256": "f5b85d6d48eb8657c25ea4b7e8d41db573deb1312ac9edb513c48c3a79401825"
+    },
+    {
+      "id": "teranga-two-seat-sofa",
+      "url": "/models/furniture/thumbnails/teranga-two-seat-sofa.png",
+      "bytes": 13651,
+      "sha256": "8eebf2549775a654de4810c7f52764a330ab6766fb8899a12ad8c39f0d7687aa"
+    },
+    {
+      "id": "teranga-family-sofa",
+      "url": "/models/furniture/thumbnails/teranga-family-sofa.png",
+      "bytes": 12081,
+      "sha256": "021f0c27343951714183ef2cdbfc786e5ba0ac26e266cfb12331968dc398debf"
+    },
+    {
+      "id": "woven-living-room-basket",
+      "url": "/models/furniture/thumbnails/woven-living-room-basket.png",
+      "bytes": 11405,
+      "sha256": "ce87982e42831d3762b757e117b88a413451cbeb23ad699c755e6be36e70a571"
+    },
+    {
+      "id": "folded-cotton-throws",
+      "url": "/models/furniture/thumbnails/folded-cotton-throws.png",
+      "bytes": 13198,
+      "sha256": "7a4223413b9de2b1e305c9873ded6e8fb76ee11dace404dc40a00b9d855adb17"
+    },
+    {
+      "id": "indigo-sofa-back-throw",
+      "url": "/models/furniture/thumbnails/indigo-sofa-back-throw.png",
+      "bytes": 8778,
+      "sha256": "c6951bd97b9d07d32b2e1888a5b8aa2075c23629bab8e8a26c053c02d0ed6bdb"
+    },
+    {
+      "id": "sand-lounge-throw",
+      "url": "/models/furniture/thumbnails/sand-lounge-throw.png",
+      "bytes": 8084,
+      "sha256": "df3b797fc7744d80b2e23ff2a9bb1aa4e3e80baf9c1376ca1b8bdb8744eb42b9"
+    },
+    {
+      "id": "evening-reading-stack",
+      "url": "/models/furniture/thumbnails/evening-reading-stack.png",
+      "bytes": 11760,
+      "sha256": "15bb7b720a147a2ec07c2af83dc77dfc859cce38b5895e79b712ba112bedaf34"
+    },
+    {
+      "id": "reading-books-and-candle",
+      "url": "/models/furniture/thumbnails/reading-books-and-candle.png",
+      "bytes": 11456,
+      "sha256": "45ea3234813dc2ace413ed25f4f4a54a70e933c8d8262d3a6fef6f0a8e665489"
+    },
+    {
+      "id": "family-scatter-cushions",
+      "url": "/models/furniture/thumbnails/family-scatter-cushions.png",
+      "bytes": 8994,
+      "sha256": "2f603724633f9d43cf859b3020c1634b10a8fdadd440f1f4b063486af5b33cd0"
+    },
+    {
+      "id": "terracotta-square-cushion",
+      "url": "/models/furniture/thumbnails/terracotta-square-cushion.png",
+      "bytes": 10813,
+      "sha256": "88a10d8034458183f7520969c581e11dea0792548adc458030e2b0ceb69f1a8e"
+    },
+    {
+      "id": "indigo-bolster-cushion",
+      "url": "/models/furniture/thumbnails/indigo-bolster-cushion.png",
+      "bytes": 10866,
+      "sha256": "b23562e8cdd528021f87b2cc1bd21942f11fa2051a28fab358d5ed4584930b54"
+    },
+    {
+      "id": "dakar-abstract-wall-pair",
+      "url": "/models/furniture/thumbnails/dakar-abstract-wall-pair.png",
+      "bytes": 5178,
+      "sha256": "727b772e130e069387e3a5fb1873c7088ee2059935b827d6360c3a88b2d318ef"
+    },
+    {
+      "id": "living-room-rubber-plant",
+      "url": "/models/furniture/thumbnails/living-room-rubber-plant.png",
+      "bytes": 7517,
+      "sha256": "22fef3b1e45ba5331312540e008ea59a249746219b1eb645ee4c8fa739f88cbf"
+    },
+    {
+      "id": "side-table-leafy-plant",
+      "url": "/models/furniture/thumbnails/side-table-leafy-plant.png",
+      "bytes": 9428,
+      "sha256": "00797b5921d7af15c771367ef4712b1db249a0db9a4db56d2d89c4416f95a19f"
+    },
+    {
+      "id": "woven-sand-family-rug",
+      "url": "/models/furniture/thumbnails/woven-sand-family-rug.png",
+      "bytes": 3290,
+      "sha256": "f32088f16d20f7019faa45aaf465068704892cc10fed95105ba0089b7f912389"
+    },
+    {
+      "id": "wooden-baby-rattle",
+      "url": "/models/furniture/thumbnails/wooden-baby-rattle.png",
+      "bytes": 10879,
+      "sha256": "f4b47ca3e90017cef220e3b4c2f532691dcab2e9fb68b1e0ef68ca7a206656f5"
+    },
+    {
+      "id": "stacking-ring-toy",
+      "url": "/models/furniture/thumbnails/stacking-ring-toy.png",
+      "bytes": 12678,
+      "sha256": "d62f917a5a8a512169ff6c08c0d3b32a320372377b709297db25af712c4a9678"
+    },
+    {
+      "id": "pull-along-animal-toy",
+      "url": "/models/furniture/thumbnails/pull-along-animal-toy.png",
+      "bytes": 9445,
+      "sha256": "6c60d8a45d4a9e92929e1a7cec847bd6dfa982fa7a7953e5ed5ef14451b06de4"
+    },
+    {
+      "id": "cotton-shade-floor-lamp",
+      "url": "/models/furniture/thumbnails/cotton-shade-floor-lamp.png",
+      "bytes": 3669,
+      "sha256": "8eaa3dbb5ec63433b2b4ce24e813a6f914ca46a8749ac7abf598f25ced40792a"
+    },
+    {
+      "id": "companion-feeding-bowl",
+      "url": "/models/furniture/thumbnails/companion-feeding-bowl.png",
+      "bytes": 9997,
+      "sha256": "5800f1f1421e1ed4a0058e581526de43fa73ed0244705853815c9dd6a383ead8"
+    },
+    {
+      "id": "large-companion-cushion",
+      "url": "/models/furniture/thumbnails/large-companion-cushion.png",
+      "bytes": 7929,
+      "sha256": "97dd5faa649af7634dc1487441af895d6736a1b7da082a421b7712bb0be10fcf"
+    },
+    {
+      "id": "small-companion-cushion",
+      "url": "/models/furniture/thumbnails/small-companion-cushion.png",
+      "bytes": 8310,
+      "sha256": "862397d8bfaf9f2434285097e46173be53953724deef763fa49287b2b9d93ebc"
+    },
+    {
+      "id": "teranga-low-coffee-table",
+      "url": "/models/furniture/thumbnails/teranga-low-coffee-table.png",
+      "bytes": 11937,
+      "sha256": "3e3adefe830005f1ca03d66f574573aa7d2e6db246dc8356b660469da412aa36"
+    },
+    {
+      "id": "teranga-media-sideboard",
+      "url": "/models/furniture/thumbnails/teranga-media-sideboard.png",
+      "bytes": 9224,
+      "sha256": "781350b4775a4b85d92a0ea420909a81b4abae4628cc3a11d6bae3d5f0e4a1de"
+    },
+    {
+      "id": "balcony-watering-can",
+      "url": "/models/furniture/thumbnails/balcony-watering-can.png",
+      "bytes": 8403,
+      "sha256": "639e08da17ed6052f1d9ee55deea1b1a6e0016cbe0f39ffd9dfc60826a627012"
+    },
+    {
+      "id": "apartment-open-wardrobe",
+      "url": "/models/furniture/thumbnails/apartment-open-wardrobe.png",
+      "bytes": 13935,
+      "sha256": "7823887c6f49e3547656585d4a4e3e1e65814324b07d9699b6cb5d949c60ca73"
+    },
+    {
+      "id": "pebble-bedside-lamp",
+      "url": "/models/furniture/thumbnails/pebble-bedside-lamp.png",
+      "bytes": 8982,
+      "sha256": "306496a74893328857aafa90be4859064dbd2a43d8a6805259d0ff4bcbcd8794"
+    },
+    {
+      "id": "mushroom-reading-lamp",
+      "url": "/models/furniture/thumbnails/mushroom-reading-lamp.png",
+      "bytes": 7307,
+      "sha256": "d208061bb9e9e39fc7fdbf2f6cd5409985238b0c70fcfecb5e47c731840b6695"
+    },
+    {
+      "id": "balcony-ceramic-planter",
+      "url": "/models/furniture/thumbnails/balcony-ceramic-planter.png",
+      "bytes": 9211,
+      "sha256": "194d5ada178004bae856fee10165890ccd270bdb045c6e6652e6c22f3134273b"
+    },
+    {
+      "id": "apartment-standing-coat-rack",
+      "url": "/models/furniture/thumbnails/apartment-standing-coat-rack.png",
+      "bytes": 3618,
+      "sha256": "dcf28c29ab07b2b2af3db38d49a7c9d68303e3ee57827e92847a44cafd7483cc"
+    },
+    {
+      "id": "bathroom-corner-shelves",
+      "url": "/models/furniture/thumbnails/bathroom-corner-shelves.png",
+      "bytes": 4745,
+      "sha256": "07b8e6452b5dd5752612819175cb9cb03a3df834c0af00f59b8bc5f4d3fb981b"
+    },
+    {
+      "id": "welcome-woven-doormat",
+      "url": "/models/furniture/thumbnails/welcome-woven-doormat.png",
+      "bytes": 4822,
+      "sha256": "30c68498a07fc11fe81f47f990ea422ca299f404c37998a7c661b7007bffd008"
+    },
+    {
+      "id": "large-moving-carton",
+      "url": "/models/furniture/thumbnails/large-moving-carton.png",
+      "bytes": 5565,
+      "sha256": "332b8c1434a7c87498920fc7207934930105c2c3e79f1b69aa7e8eccd1247866"
+    },
+    {
+      "id": "small-moving-carton",
+      "url": "/models/furniture/thumbnails/small-moving-carton.png",
+      "bytes": 5449,
+      "sha256": "70831f4cd70d8c485fa9a5cdfbddf8780cd4266813054c23507c7aeaa70f8cc7"
+    },
+    {
+      "id": "apartment-open-bookcase",
+      "url": "/models/furniture/thumbnails/apartment-open-bookcase.png",
+      "bytes": 13320,
+      "sha256": "90de04064296c1910903410adcc4ac221e2184c26da39d35feab251176e5de7b"
+    },
+    {
+      "id": "bathroom-wall-cupboard",
+      "url": "/models/furniture/thumbnails/bathroom-wall-cupboard.png",
+      "bytes": 15887,
+      "sha256": "93b6edab5a2b9716d937c81ab3208966a6a6095c84e4e138ca0c1be1a1000c34"
+    },
+    {
+      "id": "heart-scatter-cushion",
+      "url": "/models/furniture/thumbnails/heart-scatter-cushion.png",
+      "bytes": 8398,
+      "sha256": "aaeb1e79db3af316f7b82adcaba67c1f8736a6a43c6b6189c7cda29380585430"
+    },
+    {
+      "id": "compact-task-desk-lamp",
+      "url": "/models/furniture/thumbnails/compact-task-desk-lamp.png",
+      "bytes": 5398,
+      "sha256": "ee8c315b1aec1cec482bd850c75600e577323f5e43354b8ab9c6225a59fd1fe7"
+    },
+    {
+      "id": "market-carryall-bag",
+      "url": "/models/furniture/thumbnails/market-carryall-bag.png",
+      "bytes": 11905,
+      "sha256": "d2b379de850eab7fa3b6fe3fa5e94d89f48d7d7d931badc8a0ce8b2bb6d9f9e9"
+    },
+    {
+      "id": "apartment-standing-mirror",
+      "url": "/models/furniture/thumbnails/apartment-standing-mirror.png",
+      "bytes": 4026,
+      "sha256": "48fb4db6a40ed29d9ec0a449b50542fdbc48be27161aa0a6cf09da561adcc4c8"
+    },
+    {
+      "id": "salon-display-shelving",
+      "url": "/models/furniture/thumbnails/salon-display-shelving.png",
+      "bytes": 15149,
+      "sha256": "4e641bc05f2e98224d0ec70b1baeaa829fef631251b97282886e67c738b8caf2"
+    },
+    {
+      "id": "everyday-molded-desk-chair",
+      "url": "/models/furniture/thumbnails/everyday-molded-desk-chair.png",
+      "bytes": 7845,
+      "sha256": "0d830806e36b503e438eac183d28ea8098b1cc32ead458f208f0fe120103a3a0"
+    },
+    {
+      "id": "everyday-timber-desk-chair",
+      "url": "/models/furniture/thumbnails/everyday-timber-desk-chair.png",
+      "bytes": 10377,
+      "sha256": "dd9da62f48a0da57b2b276700db9189308fc5838f1bc93c475ca06179272d758"
+    },
+    {
+      "id": "family-cereal-bowl",
+      "url": "/models/furniture/thumbnails/family-cereal-bowl.png",
+      "bytes": 10364,
+      "sha256": "3e5c026815d6a934287d624c3e6b3995dd795618afc37065e1274ee5183c42e3"
+    },
+    {
+      "id": "family-cutlery-set",
+      "url": "/models/furniture/thumbnails/family-cutlery-set.png",
+      "bytes": 7566,
+      "sha256": "109dd70f56206a254c04d2731def307eb844d0365e843a6503133bed1aa19a1e"
+    },
+    {
+      "id": "family-drinking-cup",
+      "url": "/models/furniture/thumbnails/family-drinking-cup.png",
+      "bytes": 10299,
+      "sha256": "60cba0cba3e83ba85c0de26c91af626ae7b16c75bd4823050c3ed97e75cd4749"
+    },
+    {
+      "id": "family-dinner-plate",
+      "url": "/models/furniture/thumbnails/family-dinner-plate.png",
+      "bytes": 6051,
+      "sha256": "c8742e0f90b9cfc4a2aa36434dd000b99d2358c0f9860a93847238f42bd7a4f7"
+    },
+    {
+      "id": "canvas-laundry-hamper",
+      "url": "/models/furniture/thumbnails/canvas-laundry-hamper.png",
+      "bytes": 11086,
+      "sha256": "97559c4a323df69024e1e7122837a224b4218dd141aaef92e57f2bcdfb73f466"
+    },
+    {
+      "id": "family-photo-frame-group",
+      "url": "/models/furniture/thumbnails/family-photo-frame-group.png",
+      "bytes": 6806,
+      "sha256": "f8ba019bec776fdc5ef4df531a57085d24247811a474623458673dd897cf77ff"
+    },
+    {
+      "id": "sculpted-terracotta-vase",
+      "url": "/models/furniture/thumbnails/sculpted-terracotta-vase.png",
+      "bytes": 8399,
+      "sha256": "5027947fb7c06424e904dfa92fad2ed9e3cdadd6b55b52f4c6f878d2aa04c200"
+    },
+    {
+      "id": "everyday-low-coffee-table",
+      "url": "/models/furniture/thumbnails/everyday-low-coffee-table.png",
+      "bytes": 13800,
+      "sha256": "d7d355a68b11db23359879826661716a1f699129a3af355c463edfaaad4f48ea"
+    },
+    {
+      "id": "everyday-side-table",
+      "url": "/models/furniture/thumbnails/everyday-side-table.png",
+      "bytes": 10475,
+      "sha256": "b64cf8ef451988a84d37d1ecb96fcb9ecafde011b1490f24de6ebdb3b13def7b"
+    },
+    {
+      "id": "everyday-low-media-shelf",
+      "url": "/models/furniture/thumbnails/everyday-low-media-shelf.png",
+      "bytes": 12944,
+      "sha256": "30fa970374d24885d2b89723c395955ea8a763e61291e034d29c139dc045c534"
+    },
+    {
+      "id": "everyday-floating-shelf",
+      "url": "/models/furniture/thumbnails/everyday-floating-shelf.png",
+      "bytes": 6719,
+      "sha256": "97c291dcba99d233e9af474c6d11e0e2c0d7a542946e21ef5a036d5e95da08e1"
+    },
+    {
+      "id": "apartment-media-wall",
+      "url": "/models/furniture/thumbnails/apartment-media-wall.png",
+      "bytes": 15247,
+      "sha256": "890d7e0fefc356f3bcd0648b0eadd551c5ee0c693aa93d63d03807f662af0614"
+    },
+    {
+      "id": "bathroom-vanity-lights",
+      "url": "/models/furniture/thumbnails/bathroom-vanity-lights.png",
+      "bytes": 5672,
+      "sha256": "95928c54ae5705fc54712fd0d496be164923f56d595b7dbcbe6623b19d9b6099"
+    },
+    {
+      "id": "round-hallway-mirror",
+      "url": "/models/furniture/thumbnails/round-hallway-mirror.png",
+      "bytes": 4854,
+      "sha256": "fbc3f24d1dc4ba2e12f833ea848abdda801c24e32637ca71b59bd9e0502870aa"
+    },
+    {
+      "id": "home-shelf-sculpture",
+      "url": "/models/furniture/thumbnails/home-shelf-sculpture.png",
+      "bytes": 9948,
+      "sha256": "80ffef537bb95d29fb87457db1e0fe96c84ce9433380e31994a49dd1dc41beb9"
+    },
+    {
+      "id": "apartment-six-drawer-chest",
+      "url": "/models/furniture/thumbnails/apartment-six-drawer-chest.png",
+      "bytes": 14890,
+      "sha256": "ffb482dd45497e8026908d6a78f1809667f384eb724ca5b9dbf1703048c21a65"
+    },
+    {
+      "id": "apartment-dressing-table",
+      "url": "/models/furniture/thumbnails/apartment-dressing-table.png",
+      "bytes": 11400,
+      "sha256": "0a9764567e72f5e470766569b039046074da1233eac21196d85fe00ce21cb900"
+    },
+    {
+      "id": "compact-dressing-console",
+      "url": "/models/furniture/thumbnails/compact-dressing-console.png",
+      "bytes": 11494,
+      "sha256": "658cc54cab33cce39cab338f35056003b09c3a53d8086dbdb985aee3b9ad8e3c"
+    },
+    {
+      "id": "apartment-storage-double-bed",
+      "url": "/models/furniture/thumbnails/apartment-storage-double-bed.png",
+      "bytes": 13353,
+      "sha256": "5f72673e8eef97764cfb1f110b0030d9f2da9cd16b902d467ce02a860ec3f20f"
+    },
+    {
+      "id": "balcony-plant-console",
+      "url": "/models/furniture/thumbnails/balcony-plant-console.png",
+      "bytes": 7950,
+      "sha256": "e4725d4b3ffe4548c179ae0201a93c7a148b86dc9e47365308f262b13e887a68"
+    },
+    {
+      "id": "timber-sling-lounge-chair",
+      "url": "/models/furniture/thumbnails/timber-sling-lounge-chair.png",
+      "bytes": 12680,
+      "sha256": "34dc34f801aa431f21649808dae47857d6cbcec970cf97c8bfdfb0a32e5a4ebc"
+    },
+    {
+      "id": "paper-lantern-floor-lamp",
+      "url": "/models/furniture/thumbnails/paper-lantern-floor-lamp.png",
+      "bytes": 6618,
+      "sha256": "e3e07da7bf6e80a5661bf6477f638abcdaadb66b7c17610bc5741b64f7e8bf5b"
+    },
+    {
+      "id": "timber-task-lamp",
+      "url": "/models/furniture/thumbnails/timber-task-lamp.png",
+      "bytes": 5665,
+      "sha256": "b2494fc65f13b366a92f5b2be98f0e446be5a5c43c51b4f544114dc47c7de3bf"
+    },
+    {
+      "id": "wooden-play-blocks",
+      "url": "/models/furniture/thumbnails/wooden-play-blocks.png",
+      "bytes": 8584,
+      "sha256": "5c6a77573b1eedb8438044d8131e7e876b70bdca37217b13226568c0fb3dbbcf"
+    },
+    {
+      "id": "cotton-slipcover-armchair",
+      "url": "/models/furniture/thumbnails/cotton-slipcover-armchair.png",
+      "bytes": 12625,
+      "sha256": "56dc84634af04b1c23f9435fc2c4e01b7fc3e524ec607518935a039ecb07bb00"
+    },
+    {
+      "id": "cotton-slipcover-loveseat",
+      "url": "/models/furniture/thumbnails/cotton-slipcover-loveseat.png",
+      "bytes": 12901,
+      "sha256": "d76d66c0b60e7e1482de5ad32fef2c932dbc3fa904f46f42f0edd0e732f189fc"
+    },
+    {
+      "id": "cotton-slipcover-sofa",
+      "url": "/models/furniture/thumbnails/cotton-slipcover-sofa.png",
+      "bytes": 12316,
+      "sha256": "31c8e236ef9ddc6688949fd20fd908f7258a023de799ca80becbd6552a668ad0"
+    },
+    {
+      "id": "clear-flower-vase",
+      "url": "/models/furniture/thumbnails/clear-flower-vase.png",
+      "bytes": 7501,
+      "sha256": "44c658aadf934ae1eb91ae6fa5e08ad38b49e00c9d8a9a85d258483e6b32f38d"
+    },
+    {
+      "id": "square-apartment-dining-table",
+      "url": "/models/furniture/thumbnails/square-apartment-dining-table.png",
+      "bytes": 9369,
+      "sha256": "5caee86d27ce97e412cc19b089f97956f96ea3ca03ec7da8c053f28fb9797fd5"
+    },
+    {
+      "id": "family-dining-table",
+      "url": "/models/furniture/thumbnails/family-dining-table.png",
+      "bytes": 9017,
+      "sha256": "a0d159e0d96208574212e0667f6ed0939792fd7248b1aeee0a70563890ee3e9f"
+    },
+    {
+      "id": "large-family-dining-table",
+      "url": "/models/furniture/thumbnails/large-family-dining-table.png",
+      "bytes": 8025,
+      "sha256": "fad19f049bcc86d59ffe238056686063b6cc79a337aa80ec459bcd98113f9e22"
+    },
+    {
+      "id": "large-woven-apartment-rug",
+      "url": "/models/furniture/thumbnails/large-woven-apartment-rug.png",
+      "bytes": 3354,
+      "sha256": "e42ed8e66120a1333c4db773b2257dd8fa4f53145f3ddfcf255d5596155a5f1d"
+    }
+  ],
+  "totalBytes": 739808,
+  "distinctImages": 78,
+  "size": [
+    160,
+    160
+  ],
+  "source": "Three.js renders of the original Dakar Life furniture catalog."
+}

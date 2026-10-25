@@ -1,0 +1,1318 @@
+[
+  {
+    "id": "courtyard-draped-armchair",
+    "name": "Courtyard draped armchair",
+    "collection": "family",
+    "category": "seating",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Confort-LivingChair-1-Blanket.package",
+    "dimensions": [
+      0.92,
+      0.9,
+      0.91
+    ],
+    "defaultColor": "#a8a08e",
+    "description": "Soft rounded upholstered armchair with separate woven throw"
+  },
+  {
+    "id": "courtyard-armchair",
+    "name": "Courtyard armchair",
+    "collection": "family",
+    "category": "seating",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Confort-LivingChair-1-NoBlanket.package",
+    "dimensions": [
+      0.92,
+      0.9,
+      0.91
+    ],
+    "defaultColor": "#aaa48e",
+    "description": "Cushioned rounded arms, deep seat and short timber feet"
+  },
+  {
+    "id": "teranga-lounge-chair",
+    "name": "Teranga lounge chair",
+    "collection": "family",
+    "category": "seating",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Confort-LivingChair-2.package",
+    "dimensions": [
+      0.86,
+      0.84,
+      0.88
+    ],
+    "defaultColor": "#b8a187",
+    "description": "Compact lounge chair with thick cushions and curved back"
+  },
+  {
+    "id": "teranga-two-seat-sofa",
+    "name": "Teranga two seat sofa",
+    "collection": "family",
+    "category": "seating",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Confort-Loveseat.package",
+    "dimensions": [
+      1.7,
+      0.88,
+      0.94
+    ],
+    "defaultColor": "#aaa08c",
+    "description": "Two cushioned seats, softly rolled arms, inset wooden feet"
+  },
+  {
+    "id": "teranga-family-sofa",
+    "name": "Teranga family sofa",
+    "collection": "family",
+    "category": "seating",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Confort-Sofa.package",
+    "dimensions": [
+      2.34,
+      0.9,
+      0.96
+    ],
+    "defaultColor": "#b2a28e",
+    "description": "Three seat family sofa with shaped back cushions and piping"
+  },
+  {
+    "id": "woven-living-room-basket",
+    "name": "Woven living room basket",
+    "collection": "family",
+    "category": "decor",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Decorative-Basket.package",
+    "dimensions": [
+      0.46,
+      0.42,
+      0.4
+    ],
+    "defaultColor": "#a78355",
+    "description": "Tapered basket with open rim and woven bands"
+  },
+  {
+    "id": "folded-cotton-throws",
+    "name": "Folded cotton throws",
+    "collection": "family",
+    "category": "textile",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Decorative-Blankets.package",
+    "dimensions": [
+      0.48,
+      0.16,
+      0.36
+    ],
+    "defaultColor": "#b6a48e",
+    "description": "Stacked folded cotton blankets with bound edges"
+  },
+  {
+    "id": "indigo-sofa-back-throw",
+    "name": "Indigo sofa back throw",
+    "collection": "family",
+    "category": "textile",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Decorative-Blanket-SofaBack.package",
+    "dimensions": [
+      1.06,
+      0.52,
+      0.12
+    ],
+    "defaultColor": "#51697b",
+    "description": "Draped textile with soft folds and contrasting edge stitching"
+  },
+  {
+    "id": "sand-lounge-throw",
+    "name": "Sand lounge throw",
+    "collection": "family",
+    "category": "textile",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Decorative-Blanket-SofaSectional.package",
+    "dimensions": [
+      0.78,
+      0.14,
+      1.06
+    ],
+    "defaultColor": "#aa947a",
+    "description": "Folded draping blanket for a seat or chaise"
+  },
+  {
+    "id": "evening-reading-stack",
+    "name": "Evening reading stack",
+    "collection": "family",
+    "category": "decor",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Decorative-Books-1.package",
+    "dimensions": [
+      0.3,
+      0.16,
+      0.23
+    ],
+    "defaultColor": "#7c6f59",
+    "description": "Three varied book covers, cream pages and offset spines"
+  },
+  {
+    "id": "reading-books-and-candle",
+    "name": "Reading books and candle",
+    "collection": "family",
+    "category": "decor",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Decorative-Books-Candle.package",
+    "dimensions": [
+      0.32,
+      0.28,
+      0.25
+    ],
+    "defaultColor": "#b0a58e",
+    "description": "Stacked books with a ceramic candle cup"
+  },
+  {
+    "id": "family-scatter-cushions",
+    "name": "Family scatter cushions",
+    "collection": "family",
+    "category": "textile",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Decorative-Cushions.package",
+    "dimensions": [
+      0.84,
+      0.46,
+      0.22
+    ],
+    "defaultColor": "#a47757",
+    "description": "Pair of soft plump cushions with contrasting seam edges"
+  },
+  {
+    "id": "terracotta-square-cushion",
+    "name": "Terracotta square cushion",
+    "collection": "family",
+    "category": "textile",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Decorative-Cushions-Single-1.package",
+    "dimensions": [
+      0.46,
+      0.46,
+      0.18
+    ],
+    "defaultColor": "#ad765b",
+    "description": "Rounded square cushion with stitched welt border"
+  },
+  {
+    "id": "indigo-bolster-cushion",
+    "name": "Indigo bolster cushion",
+    "collection": "family",
+    "category": "textile",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Decorative-Cushions-Single-2.package",
+    "dimensions": [
+      0.54,
+      0.32,
+      0.18
+    ],
+    "defaultColor": "#586f7a",
+    "description": "Small rectangular cushion with tufted center"
+  },
+  {
+    "id": "dakar-abstract-wall-pair",
+    "name": "Dakar abstract wall pair",
+    "collection": "family",
+    "category": "decor",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Decorative-Paintings.package",
+    "dimensions": [
+      1.1,
+      0.8,
+      0.05
+    ],
+    "defaultColor": "#b79870",
+    "description": "Two original abstract relief pictures in slim timber frames"
+  },
+  {
+    "id": "living-room-rubber-plant",
+    "name": "Living room rubber plant",
+    "collection": "family",
+    "category": "plant",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Decorative-Plant-1.package",
+    "dimensions": [
+      0.72,
+      1.32,
+      0.66
+    ],
+    "defaultColor": "#6b7c58",
+    "description": "Broad rounded leaves on branching stems in a ceramic pot"
+  },
+  {
+    "id": "side-table-leafy-plant",
+    "name": "Side table leafy plant",
+    "collection": "family",
+    "category": "plant",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Decorative-Plant-2.package",
+    "dimensions": [
+      0.44,
+      0.62,
+      0.42
+    ],
+    "defaultColor": "#748057",
+    "description": "Compact broadleaf plant in a ribbed earthenware pot"
+  },
+  {
+    "id": "woven-sand-family-rug",
+    "name": "Woven sand family rug",
+    "collection": "family",
+    "category": "rug",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Decorative-Rug.package",
+    "dimensions": [
+      2.4,
+      0.018,
+      1.8
+    ],
+    "defaultColor": "#bbaa8d",
+    "description": "Low woven cotton rug with narrow border and fringed ends"
+  },
+  {
+    "id": "wooden-baby-rattle",
+    "name": "Wooden baby rattle",
+    "collection": "family",
+    "category": "toy",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Kids-Rattle.package",
+    "dimensions": [
+      0.17,
+      0.07,
+      0.08
+    ],
+    "defaultColor": "#ba9161",
+    "description": "Rounded timber baby rattle with colored grip bands"
+  },
+  {
+    "id": "stacking-ring-toy",
+    "name": "Stacking ring toy",
+    "collection": "family",
+    "category": "toy",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Kids-Toy-1.package",
+    "dimensions": [
+      0.2,
+      0.26,
+      0.2
+    ],
+    "defaultColor": "#b58d63",
+    "description": "Five rounded stacking rings on a timber base"
+  },
+  {
+    "id": "pull-along-animal-toy",
+    "name": "Pull along animal toy",
+    "collection": "family",
+    "category": "toy",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Kids-Toy-2.package",
+    "dimensions": [
+      0.29,
+      0.22,
+      0.14
+    ],
+    "defaultColor": "#a57b56",
+    "description": "Original rounded animal silhouette on four wooden wheels"
+  },
+  {
+    "id": "cotton-shade-floor-lamp",
+    "name": "Cotton shade floor lamp",
+    "collection": "family",
+    "category": "lighting",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Lighting-StandingLamp.package",
+    "dimensions": [
+      0.46,
+      1.64,
+      0.46
+    ],
+    "defaultColor": "#c4b69b",
+    "description": "Warm linen shade above slender stem and weighted round foot"
+  },
+  {
+    "id": "companion-feeding-bowl",
+    "name": "Companion feeding bowl",
+    "collection": "family",
+    "category": "pet",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Pets-Bowl.package",
+    "dimensions": [
+      0.27,
+      0.1,
+      0.27
+    ],
+    "defaultColor": "#878f79",
+    "description": "Thick ceramic pet bowl with inset dark food surface"
+  },
+  {
+    "id": "large-companion-cushion",
+    "name": "Large companion cushion",
+    "collection": "family",
+    "category": "pet",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Pets-DogBed.package",
+    "dimensions": [
+      0.98,
+      0.22,
+      0.74
+    ],
+    "defaultColor": "#a49781",
+    "description": "Oval pet bed with raised padded surround and inset cushion"
+  },
+  {
+    "id": "small-companion-cushion",
+    "name": "Small companion cushion",
+    "collection": "family",
+    "category": "pet",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Pets-DogBedSmall.package",
+    "dimensions": [
+      0.64,
+      0.18,
+      0.48
+    ],
+    "defaultColor": "#a49a86",
+    "description": "Compact oval pet bed with padded rounded rim"
+  },
+  {
+    "id": "teranga-low-coffee-table",
+    "name": "Teranga low coffee table",
+    "collection": "family",
+    "category": "table",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Surface-CoffeeTable.package",
+    "dimensions": [
+      1.18,
+      0.42,
+      0.65
+    ],
+    "defaultColor": "#9f7955",
+    "description": "Thick rounded timber top and sturdy tapered legs"
+  },
+  {
+    "id": "teranga-media-sideboard",
+    "name": "Teranga media sideboard",
+    "collection": "family",
+    "category": "storage",
+    "sourceFilename": "SIXAMcc_CozyFamilyRoom-Surface-TVStand.package",
+    "dimensions": [
+      1.76,
+      0.54,
+      0.42
+    ],
+    "defaultColor": "#a17e59",
+    "description": "Low timber cabinet with inset doors, open shelf and small pulls"
+  },
+  {
+    "id": "balcony-watering-can",
+    "name": "Balcony watering can",
+    "collection": "everyday",
+    "category": "decor",
+    "sourceFilename": "simkoosIKEAArtbuskeWaterCanObj.package",
+    "dimensions": [
+      0.34,
+      0.29,
+      0.15
+    ],
+    "defaultColor": "#9e9f88",
+    "description": "Rounded metal vessel with loop handle and long curved spout"
+  },
+  {
+    "id": "apartment-open-wardrobe",
+    "name": "Apartment open wardrobe",
+    "collection": "everyday",
+    "category": "storage",
+    "sourceFilename": "simkoosIKEAAurdalClosetUnitObj.package",
+    "dimensions": [
+      1.2,
+      2.04,
+      0.52
+    ],
+    "defaultColor": "#c8c1af",
+    "description": "Open wardrobe with hanging rail, folded linens and lower drawers"
+  },
+  {
+    "id": "pebble-bedside-lamp",
+    "name": "Pebble bedside lamp",
+    "collection": "everyday",
+    "category": "lighting",
+    "sourceFilename": "simkoosIKEABettorpLampObj.package",
+    "dimensions": [
+      0.21,
+      0.28,
+      0.21
+    ],
+    "defaultColor": "#c6bca7",
+    "description": "Rounded frosted globe on a compact sculpted base"
+  },
+  {
+    "id": "mushroom-reading-lamp",
+    "name": "Mushroom reading lamp",
+    "collection": "everyday",
+    "category": "lighting",
+    "sourceFilename": "simkoosIKEABlasverkTableLampObj.package",
+    "dimensions": [
+      0.32,
+      0.39,
+      0.32
+    ],
+    "defaultColor": "#aa9878",
+    "description": "Domed shade with cylindrical stem and broad round foot"
+  },
+  {
+    "id": "balcony-ceramic-planter",
+    "name": "Balcony ceramic planter",
+    "collection": "everyday",
+    "category": "plant",
+    "sourceFilename": "simkoosIKEABollbuskePlantPotObj.package",
+    "dimensions": [
+      0.37,
+      0.35,
+      0.37
+    ],
+    "defaultColor": "#a78569",
+    "description": "Thick tapered ceramic pot with rolled lip and inset soil"
+  },
+  {
+    "id": "apartment-standing-coat-rack",
+    "name": "Apartment standing coat rack",
+    "collection": "everyday",
+    "category": "storage",
+    "sourceFilename": "simkoosIKEABondskaretStandingRackObj.package",
+    "dimensions": [
+      0.48,
+      1.68,
+      0.48
+    ],
+    "defaultColor": "#7d8472",
+    "description": "Slim trunk coat stand with rounded staggered hooks and broad foot"
+  },
+  {
+    "id": "bathroom-corner-shelves",
+    "name": "Bathroom corner shelves",
+    "collection": "everyday",
+    "category": "storage",
+    "sourceFilename": "simkoosIKEABrogrundCornerWallShelfObj.package",
+    "dimensions": [
+      0.3,
+      0.44,
+      0.3
+    ],
+    "defaultColor": "#9caaa4",
+    "description": "Three quarter circle shelves joined by slender uprights"
+  },
+  {
+    "id": "welcome-woven-doormat",
+    "name": "Welcome woven doormat",
+    "collection": "everyday",
+    "category": "rug",
+    "sourceFilename": "simkoosIKEADoorMatsObj.package",
+    "dimensions": [
+      0.8,
+      0.018,
+      0.48
+    ],
+    "defaultColor": "#a68d68",
+    "description": "Textured natural fiber mat with dark edge binding"
+  },
+  {
+    "id": "large-moving-carton",
+    "name": "Large moving carton",
+    "collection": "everyday",
+    "category": "decor",
+    "sourceFilename": "simkoosIKEADundergubbeMovingBoxLargeObj.package",
+    "dimensions": [
+      0.6,
+      0.42,
+      0.42
+    ],
+    "defaultColor": "#ac8b5e",
+    "description": "Corrugated cardboard box with folded top flaps and paper tape"
+  },
+  {
+    "id": "small-moving-carton",
+    "name": "Small moving carton",
+    "collection": "everyday",
+    "category": "decor",
+    "sourceFilename": "simkoosIKEADundergubbeMovingBoxObj.package",
+    "dimensions": [
+      0.38,
+      0.3,
+      0.3
+    ],
+    "defaultColor": "#b39468",
+    "description": "Small taped cardboard carton with handhold cutouts"
+  },
+  {
+    "id": "apartment-open-bookcase",
+    "name": "Apartment open bookcase",
+    "collection": "everyday",
+    "category": "storage",
+    "sourceFilename": "simkoosIKEAEkenabbenShelfObj.package",
+    "dimensions": [
+      0.82,
+      1.62,
+      0.34
+    ],
+    "defaultColor": "#b0946f",
+    "description": "Five open timber shelves with visible uprights and a few books"
+  },
+  {
+    "id": "bathroom-wall-cupboard",
+    "name": "Bathroom wall cupboard",
+    "collection": "everyday",
+    "category": "storage",
+    "sourceFilename": "simkoosIKEAEnhetWallCabinetObj.package",
+    "dimensions": [
+      0.6,
+      0.76,
+      0.3
+    ],
+    "defaultColor": "#bfc1b3",
+    "description": "Wall cupboard with inset door, small handle and lower open shelf"
+  },
+  {
+    "id": "heart-scatter-cushion",
+    "name": "Heart scatter cushion",
+    "collection": "everyday",
+    "category": "textile",
+    "sourceFilename": "simkoosIKEAFamnighjartaCushionObj.package",
+    "dimensions": [
+      0.45,
+      0.42,
+      0.17
+    ],
+    "defaultColor": "#a46d62",
+    "description": "Original softly scalloped heart cushion with piped border"
+  },
+  {
+    "id": "compact-task-desk-lamp",
+    "name": "Compact task desk lamp",
+    "collection": "everyday",
+    "category": "lighting",
+    "sourceFilename": "simkoosIKEAFlottiljDeskLampObj.package",
+    "dimensions": [
+      0.21,
+      0.45,
+      0.3
+    ],
+    "defaultColor": "#9c997f",
+    "description": "Angled desk lamp with pivoted arm and shallow tapered shade"
+  },
+  {
+    "id": "market-carryall-bag",
+    "name": "Market carryall bag",
+    "collection": "everyday",
+    "category": "decor",
+    "sourceFilename": "simkoosIKEAFraktaCarrierBagObj.package",
+    "dimensions": [
+      0.54,
+      0.34,
+      0.24
+    ],
+    "defaultColor": "#536d7a",
+    "description": "Soft reusable market tote with two loop straps and folded edges"
+  },
+  {
+    "id": "apartment-standing-mirror",
+    "name": "Apartment standing mirror",
+    "collection": "everyday",
+    "category": "mirror",
+    "sourceFilename": "simkoosIKEAIkornnesFloorMirrorObj.package",
+    "dimensions": [
+      0.52,
+      1.6,
+      0.4
+    ],
+    "defaultColor": "#a78761",
+    "description": "Tall round corner mirror in a timber frame with rear support"
+  },
+  {
+    "id": "salon-display-shelving",
+    "name": "Salon display shelving",
+    "collection": "everyday",
+    "category": "storage",
+    "sourceFilename": "simkoosIKEAJattestaShelfUnitObj.package",
+    "dimensions": [
+      1.28,
+      1.74,
+      0.36
+    ],
+    "defaultColor": "#9c8c72",
+    "description": "Asymmetric open shelving with offset cubbies and slim uprights"
+  },
+  {
+    "id": "everyday-molded-desk-chair",
+    "name": "Everyday molded desk chair",
+    "collection": "everyday",
+    "category": "seating",
+    "sourceFilename": "simkoosIKEAJulesChairPlasticObj.package",
+    "dimensions": [
+      0.52,
+      0.83,
+      0.54
+    ],
+    "defaultColor": "#8b9b91",
+    "description": "Rounded single shell chair over a five spoke rolling base"
+  },
+  {
+    "id": "everyday-timber-desk-chair",
+    "name": "Everyday timber desk chair",
+    "collection": "everyday",
+    "category": "seating",
+    "sourceFilename": "simkoosIKEAJulesChairWoodObj.package",
+    "dimensions": [
+      0.52,
+      0.84,
+      0.54
+    ],
+    "defaultColor": "#a78961",
+    "description": "Curved timber back and seat over a small rolling pedestal"
+  },
+  {
+    "id": "family-cereal-bowl",
+    "name": "Family cereal bowl",
+    "collection": "everyday",
+    "category": "kitchen",
+    "sourceFilename": "simkoosIKEAKalasBowlObj.package",
+    "dimensions": [
+      0.16,
+      0.07,
+      0.16
+    ],
+    "defaultColor": "#b1a084",
+    "description": "Thick softly rounded bowl with inset interior"
+  },
+  {
+    "id": "family-cutlery-set",
+    "name": "Family cutlery set",
+    "collection": "everyday",
+    "category": "kitchen",
+    "sourceFilename": "simkoosIKEAKalasCutleryObj.package",
+    "dimensions": [
+      0.18,
+      0.025,
+      0.12
+    ],
+    "defaultColor": "#a2aba0",
+    "description": "Three rounded utensils arranged together on a small rest"
+  },
+  {
+    "id": "family-drinking-cup",
+    "name": "Family drinking cup",
+    "collection": "everyday",
+    "category": "kitchen",
+    "sourceFilename": "simkoosIKEAKalasMugObj.package",
+    "dimensions": [
+      0.1,
+      0.11,
+      0.1
+    ],
+    "defaultColor": "#aa9980",
+    "description": "Simple rounded drinking cup with a thick rolled lip"
+  },
+  {
+    "id": "family-dinner-plate",
+    "name": "Family dinner plate",
+    "collection": "everyday",
+    "category": "kitchen",
+    "sourceFilename": "simkoosIKEAKalasPlateObj.package",
+    "dimensions": [
+      0.23,
+      0.025,
+      0.23
+    ],
+    "defaultColor": "#b6ae96",
+    "description": "Shallow plate with raised rounded rim"
+  },
+  {
+    "id": "canvas-laundry-hamper",
+    "name": "Canvas laundry hamper",
+    "collection": "everyday",
+    "category": "decor",
+    "sourceFilename": "simkoosIKEAKlunkaLaundryBasketSP13Obj.package",
+    "dimensions": [
+      0.4,
+      0.58,
+      0.36
+    ],
+    "defaultColor": "#b9b09a",
+    "description": "Soft canvas hamper with a rolled top and two fabric handles"
+  },
+  {
+    "id": "family-photo-frame-group",
+    "name": "Family photo frame group",
+    "collection": "everyday",
+    "category": "decor",
+    "sourceFilename": "simkoosIKEAKnoppangPhotoFramesObj.package",
+    "dimensions": [
+      0.68,
+      0.48,
+      0.05
+    ],
+    "defaultColor": "#957b5f",
+    "description": "Three slim timber frames with original abstract picture inserts"
+  },
+  {
+    "id": "sculpted-terracotta-vase",
+    "name": "Sculpted terracotta vase",
+    "collection": "everyday",
+    "category": "decor",
+    "sourceFilename": "simkoosIKEAKopparbjorkVaseObj.package",
+    "dimensions": [
+      0.22,
+      0.34,
+      0.22
+    ],
+    "defaultColor": "#a87356",
+    "description": "Bulbous clay vase with a narrow neck and gently uneven rim"
+  },
+  {
+    "id": "everyday-low-coffee-table",
+    "name": "Everyday low coffee table",
+    "collection": "everyday",
+    "category": "table",
+    "sourceFilename": "simkoosIKEALackCoffeeTableObj.package",
+    "dimensions": [
+      0.98,
+      0.42,
+      0.56
+    ],
+    "defaultColor": "#aa9579",
+    "description": "Simple square edged low table with rounded edges and lower shelf"
+  },
+  {
+    "id": "everyday-side-table",
+    "name": "Everyday side table",
+    "collection": "everyday",
+    "category": "table",
+    "sourceFilename": "simkoosIKEALackSideTableObj.package",
+    "dimensions": [
+      0.52,
+      0.48,
+      0.52
+    ],
+    "defaultColor": "#b3a184",
+    "description": "Compact four leg side table with a thick softened top"
+  },
+  {
+    "id": "everyday-low-media-shelf",
+    "name": "Everyday low media shelf",
+    "collection": "everyday",
+    "category": "storage",
+    "sourceFilename": "simkoosIKEALackTVUnitObj.package",
+    "dimensions": [
+      1.24,
+      0.38,
+      0.38
+    ],
+    "defaultColor": "#a99172",
+    "description": "Low two tier media shelf with wide open storage bays"
+  },
+  {
+    "id": "everyday-floating-shelf",
+    "name": "Everyday floating shelf",
+    "collection": "everyday",
+    "category": "storage",
+    "sourceFilename": "simkoosIKEALackWallShelfObj.package",
+    "dimensions": [
+      1.05,
+      0.055,
+      0.25
+    ],
+    "defaultColor": "#b29c7e",
+    "description": "Thick timber wall shelf with softly beveled edges"
+  },
+  {
+    "id": "apartment-media-wall",
+    "name": "Apartment media wall",
+    "collection": "everyday",
+    "category": "storage",
+    "sourceFilename": "simkoosIKEALapplandTVStorageUnitObj.package",
+    "dimensions": [
+      1.86,
+      1.48,
+      0.4
+    ],
+    "defaultColor": "#aa967b",
+    "description": "Open cubby storage surrounding a central media bay"
+  },
+  {
+    "id": "bathroom-vanity-lights",
+    "name": "Bathroom vanity lights",
+    "collection": "everyday",
+    "category": "lighting",
+    "sourceFilename": "simkoosIKEALedsjoWallLampObj.package",
+    "dimensions": [
+      0.58,
+      0.12,
+      0.12
+    ],
+    "defaultColor": "#bbb9a8",
+    "description": "Row of three frosted bulbs mounted on a slender wall rail"
+  },
+  {
+    "id": "round-hallway-mirror",
+    "name": "Round hallway mirror",
+    "collection": "everyday",
+    "category": "mirror",
+    "sourceFilename": "simkoosIKEALindbynMirrorObj.package",
+    "dimensions": [
+      0.74,
+      0.74,
+      0.04
+    ],
+    "defaultColor": "#817e70",
+    "description": "Large round mirror with a thin dark metal frame"
+  },
+  {
+    "id": "home-shelf-sculpture",
+    "name": "Home shelf sculpture",
+    "collection": "everyday",
+    "category": "decor",
+    "sourceFilename": "simkoosIKEALindrandeHomeSculptObj.package",
+    "dimensions": [
+      0.34,
+      0.23,
+      0.09
+    ],
+    "defaultColor": "#a79376",
+    "description": "Original three arch clay sculpture for a shelf or sideboard"
+  },
+  {
+    "id": "apartment-six-drawer-chest",
+    "name": "Apartment six drawer chest",
+    "collection": "everyday",
+    "category": "storage",
+    "sourceFilename": "simkoosIKEAMalmDresserObj.package",
+    "dimensions": [
+      1.1,
+      0.82,
+      0.45
+    ],
+    "defaultColor": "#a48b6d",
+    "description": "Broad six drawer chest with recessed pulls and eased timber edges"
+  },
+  {
+    "id": "apartment-dressing-table",
+    "name": "Apartment dressing table",
+    "collection": "everyday",
+    "category": "table",
+    "sourceFilename": "simkoosIKEAMalmDressingTableObj.package",
+    "dimensions": [
+      1.08,
+      0.76,
+      0.44
+    ],
+    "defaultColor": "#b4a48a",
+    "description": "Slim dressing console with shallow drawer and squared legs"
+  },
+  {
+    "id": "compact-dressing-console",
+    "name": "Compact dressing console",
+    "collection": "everyday",
+    "category": "table",
+    "sourceFilename": "simkoosIKEAMalmDressingTableSP09Obj.package",
+    "dimensions": [
+      0.86,
+      0.76,
+      0.4
+    ],
+    "defaultColor": "#b6a38a",
+    "description": "Narrow dressing table with one drawer and a timber stretcher"
+  },
+  {
+    "id": "apartment-storage-double-bed",
+    "name": "Apartment storage double bed",
+    "collection": "everyday",
+    "category": "bed",
+    "sourceFilename": "simkoosIKEANordliBedframeObj.package",
+    "dimensions": [
+      1.62,
+      0.92,
+      2.12
+    ],
+    "defaultColor": "#ae9a7f",
+    "description": "Timber platform bed with underbed drawers, pillows and folded duvet"
+  },
+  {
+    "id": "balcony-plant-console",
+    "name": "Balcony plant console",
+    "collection": "everyday",
+    "category": "table",
+    "sourceFilename": "simkoosIKEAOlivbladConsoleTableObj.package",
+    "dimensions": [
+      0.92,
+      0.72,
+      0.32
+    ],
+    "defaultColor": "#88917a",
+    "description": "Slim metal console with two tray shelves and slender legs"
+  },
+  {
+    "id": "timber-sling-lounge-chair",
+    "name": "Timber sling lounge chair",
+    "collection": "everyday",
+    "category": "seating",
+    "sourceFilename": "simkoosIKEAPoangLivingChairObj.package",
+    "dimensions": [
+      0.72,
+      0.98,
+      0.86
+    ],
+    "defaultColor": "#ac9270",
+    "description": "Original curved timber lounge frame with suspended upholstered cushion"
+  },
+  {
+    "id": "paper-lantern-floor-lamp",
+    "name": "Paper lantern floor lamp",
+    "collection": "everyday",
+    "category": "lighting",
+    "sourceFilename": "simkoosIKEATrindsnoFloorLampObj.package",
+    "dimensions": [
+      0.34,
+      1.48,
+      0.34
+    ],
+    "defaultColor": "#c8bda2",
+    "description": "Tall softly ribbed paper lantern on a small tripod base"
+  },
+  {
+    "id": "timber-task-lamp",
+    "name": "Timber task lamp",
+    "collection": "everyday",
+    "category": "lighting",
+    "sourceFilename": "simkoosIKEATvarhandTableLampObj.package",
+    "dimensions": [
+      0.23,
+      0.43,
+      0.3
+    ],
+    "defaultColor": "#ac9472",
+    "description": "Timber angled support with dark conical shade and round base"
+  },
+  {
+    "id": "wooden-play-blocks",
+    "name": "Wooden play blocks",
+    "collection": "everyday",
+    "category": "toy",
+    "sourceFilename": "simkoosIKEAUnderhallaWoodenBlocksObj.package",
+    "dimensions": [
+      0.38,
+      0.2,
+      0.28
+    ],
+    "defaultColor": "#b68c61",
+    "description": "Scattered cubes, cylinders and arches with muted painted faces"
+  },
+  {
+    "id": "cotton-slipcover-armchair",
+    "name": "Cotton slipcover armchair",
+    "collection": "everyday",
+    "category": "seating",
+    "sourceFilename": "simkoosIKEAUpplandLivingChairObj.package",
+    "dimensions": [
+      0.93,
+      0.91,
+      0.91
+    ],
+    "defaultColor": "#bcb29c",
+    "description": "Deep armchair with loose cotton cushion and softly shaped arms"
+  },
+  {
+    "id": "cotton-slipcover-loveseat",
+    "name": "Cotton slipcover loveseat",
+    "collection": "everyday",
+    "category": "seating",
+    "sourceFilename": "simkoosIKEAUpplandLoveseatObj.package",
+    "dimensions": [
+      1.72,
+      0.91,
+      0.94
+    ],
+    "defaultColor": "#b4ab96",
+    "description": "Two seat cotton sofa with loose cushions and short dark feet"
+  },
+  {
+    "id": "cotton-slipcover-sofa",
+    "name": "Cotton slipcover sofa",
+    "collection": "everyday",
+    "category": "seating",
+    "sourceFilename": "simkoosIKEAUpplandSofaObj.package",
+    "dimensions": [
+      2.26,
+      0.92,
+      0.96
+    ],
+    "defaultColor": "#bbb29c",
+    "description": "Three seat sofa with deep padded arms and loose back cushions"
+  },
+  {
+    "id": "clear-flower-vase",
+    "name": "Clear flower vase",
+    "collection": "everyday",
+    "category": "decor",
+    "sourceFilename": "simkoosIKEAVasenObj.package",
+    "dimensions": [
+      0.17,
+      0.27,
+      0.17
+    ],
+    "defaultColor": "#b5c2b6",
+    "description": "Simple translucent cylindrical vase with a softly flared mouth"
+  },
+  {
+    "id": "square-apartment-dining-table",
+    "name": "Square apartment dining table",
+    "collection": "everyday",
+    "category": "table",
+    "sourceFilename": "simkoosIKEAVikagrevstaDiningTable1x1Obj.package",
+    "dimensions": [
+      0.8,
+      0.76,
+      0.8
+    ],
+    "defaultColor": "#aa9170",
+    "description": "Square timber dining table with eased corners and tapered legs"
+  },
+  {
+    "id": "family-dining-table",
+    "name": "Family dining table",
+    "collection": "everyday",
+    "category": "table",
+    "sourceFilename": "simkoosIKEAVikagrevstaDiningTable2x1Obj.package",
+    "dimensions": [
+      1.48,
+      0.76,
+      0.82
+    ],
+    "defaultColor": "#a58a68",
+    "description": "Four person timber table with rounded edge apron and tapered legs"
+  },
+  {
+    "id": "large-family-dining-table",
+    "name": "Large family dining table",
+    "collection": "everyday",
+    "category": "table",
+    "sourceFilename": "simkoosIKEAVikagrevstaDiningTable3x1Obj.package",
+    "dimensions": [
+      2.14,
+      0.76,
+      0.9
+    ],
+    "defaultColor": "#a48a67",
+    "description": "Six person timber dining table with substantial top and tapered legs"
+  },
+  {
+    "id": "large-woven-apartment-rug",
+    "name": "Large woven apartment rug",
+    "collection": "everyday",
+    "category": "rug",
+    "sourceFilename": "simkoosIKEAXLRugCollectionObj.package",
+    "dimensions": [
+      3,
+      0.018,
+      2.1
+    ],
+    "defaultColor": "#b6a285",
+    "description": "Large natural weave rug with muted geometric border"
+  },
+  {
+    "id": "coastal-oval-bathtub",
+    "name": "Coastal oval bathtub",
+    "collection": "coastal bath",
+    "category": "bathroom",
+    "sourceFilename": "CharlyPancakes_SOAK_Bathtub.package",
+    "dimensions": [
+      1.85,
+      1.02,
+      0.96
+    ],
+    "defaultColor": "#7b8778",
+    "description": "Open oval ceramic bath with inset white bowl, low plinth and brass floor tap"
+  },
+  {
+    "id": "coastal-ceramic-table-lamp",
+    "name": "Coastal ceramic table lamp",
+    "collection": "coastal bath",
+    "category": "bathroom",
+    "sourceFilename": "CharlyPancakes_SOAK_Lamp.package",
+    "dimensions": [
+      0.29,
+      0.44,
+      0.29
+    ],
+    "defaultColor": "#c3b59a",
+    "description": "Rounded glazed base under a tapered linen shade"
+  },
+  {
+    "id": "coastal-soap-dispenser",
+    "name": "Coastal soap dispenser",
+    "collection": "coastal bath",
+    "category": "bathroom",
+    "sourceFilename": "CharlyPancakes_SOAK_Liquid_Soap.package",
+    "dimensions": [
+      0.11,
+      0.25,
+      0.1
+    ],
+    "defaultColor": "#8b977c",
+    "description": "Refillable ceramic pump bottle with a blank paper label"
+  },
+  {
+    "id": "coastal-timber-mirror",
+    "name": "Coastal timber mirror",
+    "collection": "coastal bath",
+    "category": "bathroom",
+    "sourceFilename": "CharlyPancakes_SOAK_Mirror.package",
+    "dimensions": [
+      0.73,
+      0.81,
+      0.06
+    ],
+    "defaultColor": "#a78a61",
+    "description": "Oval timber frame, pale reflective face and small lower ledge"
+  },
+  {
+    "id": "coastal-globe-sconce",
+    "name": "Coastal globe sconce",
+    "collection": "coastal bath",
+    "category": "bathroom",
+    "sourceFilename": "CharlyPancakes_SOAK_Sconce.package",
+    "dimensions": [
+      0.19,
+      0.41,
+      0.29
+    ],
+    "defaultColor": "#bcad8c",
+    "description": "Frosted globe on a curved brass wall bracket"
+  },
+  {
+    "id": "coastal-shampoo-pair",
+    "name": "Coastal shampoo pair",
+    "collection": "coastal bath",
+    "category": "bathroom",
+    "sourceFilename": "CharlyPancakes_SOAK_Shampoo.package",
+    "dimensions": [
+      0.22,
+      0.25,
+      0.12
+    ],
+    "defaultColor": "#708477",
+    "description": "Two ceramic bath bottles with plain cream labels"
+  },
+  {
+    "id": "coastal-basin-vanity",
+    "name": "Coastal basin vanity",
+    "collection": "coastal bath",
+    "category": "bathroom",
+    "sourceFilename": "CharlyPancakes_SOAK_Sink.package",
+    "dimensions": [
+      1.01,
+      1.06,
+      0.55
+    ],
+    "defaultColor": "#aa8760",
+    "description": "Timber cabinet with inset doors, stone top, open vessel basin and brass mixer"
+  },
+  {
+    "id": "coastal-skincare-tray",
+    "name": "Coastal skincare tray",
+    "collection": "coastal bath",
+    "category": "bathroom",
+    "sourceFilename": "CharlyPancakes_SOAK_Skin_Care.package",
+    "dimensions": [
+      0.33,
+      0.24,
+      0.2
+    ],
+    "defaultColor": "#b7a68e",
+    "description": "Timber tray with pump bottle, small bottle and lidded ceramic jar"
+  },
+  {
+    "id": "coastal-patterned-tiles",
+    "name": "Coastal patterned tiles",
+    "collection": "coastal bath",
+    "category": "bathroom",
+    "sourceFilename": "CharlyPancakes_SOAK_Tiles.package",
+    "dimensions": [
+      1.2,
+      0.024,
+      1.2
+    ],
+    "defaultColor": "#718474",
+    "description": "Sixteen cream tiles with original sage diamond insets and recessed grout"
+  },
+  {
+    "id": "heritage-towel-side-table",
+    "name": "Heritage towel side table",
+    "collection": "heritage bath",
+    "category": "bathroom",
+    "sourceFilename": "Severinka TS4 Marisa - end table.package",
+    "dimensions": [
+      0.52,
+      0.59,
+      0.52
+    ],
+    "defaultColor": "#96704e",
+    "description": "Round timber table with turned legs, lower shelf and folded towels"
+  },
+  {
+    "id": "heritage-double-door-vanity",
+    "name": "Heritage double door vanity",
+    "collection": "heritage bath",
+    "category": "bathroom",
+    "sourceFilename": "Severinka TS4 Marisa - sink.package",
+    "dimensions": [
+      1.3,
+      1.06,
+      0.55
+    ],
+    "defaultColor": "#93704f",
+    "description": "Raised-panel timber vanity with three small drawer fronts, stone top and ceramic basin"
+  },
+  {
+    "id": "heritage-paper-stand",
+    "name": "Heritage paper stand",
+    "collection": "heritage bath",
+    "category": "bathroom",
+    "sourceFilename": "Severinka TS4 Marisa - toilet paper stand.package",
+    "dimensions": [
+      0.34,
+      0.7,
+      0.34
+    ],
+    "defaultColor": "#a18a58",
+    "description": "Freestanding brass paper holder with weighted turned base and hanging roll"
+  },
+  {
+    "id": "heritage-ceramic-toilet",
+    "name": "Heritage ceramic toilet",
+    "collection": "heritage bath",
+    "category": "bathroom",
+    "sourceFilename": "Severinka TS4 Marisa - toilet.package",
+    "dimensions": [
+      0.46,
+      0.79,
+      0.73
+    ],
+    "defaultColor": "#e0d9c7",
+    "description": "Ceramic pedestal, open oval bowl and seat, raised cistern and brass lever"
+  },
+  {
+    "id": "heritage-towel-stand",
+    "name": "Heritage towel stand",
+    "collection": "heritage bath",
+    "category": "bathroom",
+    "sourceFilename": "Severinka TS4 Marisa - towel stand.package",
+    "dimensions": [
+      0.42,
+      1.16,
+      0.34
+    ],
+    "defaultColor": "#a18a58",
+    "description": "Arched brass towel rail on a round base with folded linen drape"
+  },
+  {
+    "id": "heritage-footed-bathtub",
+    "name": "Heritage footed bathtub",
+    "collection": "heritage bath",
+    "category": "bathroom",
+    "sourceFilename": "Severinka TS4 Marisa - tub.package",
+    "dimensions": [
+      1.84,
+      1.03,
+      0.97
+    ],
+    "defaultColor": "#d7cdbc",
+    "description": "Oval enamel bath with brass ball feet, open bowl and standing mixer"
+  },
+  {
+    "id": "heritage-shaded-sconce",
+    "name": "Heritage shaded sconce",
+    "collection": "heritage bath",
+    "category": "bathroom",
+    "sourceFilename": "Severinka TS4 Marisa - wall lamp.package",
+    "dimensions": [
+      0.26,
+      0.46,
+      0.31
+    ],
+    "defaultColor": "#b19a74",
+    "description": "Tapered linen shade, curved brass arm, round wall plate and pull chain"
+  }
+]

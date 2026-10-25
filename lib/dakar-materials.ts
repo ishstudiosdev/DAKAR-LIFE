@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export type MaterialRole = 'plaster' | 'roof' | 'asphalt' | 'paving' | 'wood' | 'fabric' | 'stone' | 'grass' | 'bark' | 'paint' | 'metal' | 'glass';
+export type MaterialRole = 'plaster' | 'roof' | 'asphalt' | 'paving' | 'wood' | 'fabric' | 'stone' | 'grass' | 'bark' | 'paint' | 'metal' | 'glass' | 'ceramic';
 export type DakarMaterialLibrary = ReturnType<typeof createDakarMaterials>;
 const SURFACES: Partial<Record<MaterialRole, {metres:number;normal:number;roughness:number}>> = {
   plaster:{metres:2.2,normal:.36,roughness:.92}, roof:{metres:2,normal:.7,roughness:.9},
@@ -8,7 +8,7 @@ const SURFACES: Partial<Record<MaterialRole, {metres:number;normal:number;roughn
   wood:{metres:2,normal:.28,roughness:.68}, fabric:{metres:.7,normal:.28,roughness:.92}, stone:{metres:2,normal:.45,roughness:.9},
 };
 /** Shared real CC0 color/normal/roughness maps; map UVs are measured in metres. */
-export function createDakarMaterials() {
+export function createDakarMaterials(options: { surfaces?: MaterialRole[]; grass?: boolean } = {}) {
   const loader = new THREE.TextureLoader(), ownedTextures = new Set<THREE.Texture>(), cache = new Map<string, THREE.MeshStandardMaterial>();
   const maps = new Map<MaterialRole, {map:THREE.Texture;normalMap:THREE.Texture;roughnessMap:THREE.Texture}>(), failures: string[] = [];
   let disposed = false;
@@ -25,8 +25,12 @@ export function createDakarMaterials() {
     }));
     return map;
   };
-  for(const role of Object.keys(SURFACES) as MaterialRole[])maps.set(role,{map:texture(`/materials/dakar/${role}-color.jpg`,true),normalMap:texture(`/materials/dakar/${role}-normal.jpg`,false),roughnessMap:texture(`/materials/dakar/${role}-roughness.jpg`,false)});
-  const grassMap=texture('/models/foliage/grass.jpg',true);
+  for(const role of options.surfaces ?? Object.keys(SURFACES) as MaterialRole[])maps.set(role,{map:texture(`/materials/dakar/${role}-color.jpg`,true),normalMap:texture(`/materials/dakar/${role}-normal.jpg`,false),roughnessMap:texture(`/materials/dakar/${role}-roughness.jpg`,false)});
+  // Original neutral surfaces are reserved for furniture; city materials keep
+  // their existing photographic maps. Preload so ready includes these channels.
+  const furnitureMaps=new Map<MaterialRole,{map:THREE.Texture;normalMap:THREE.Texture;roughnessMap:THREE.Texture}>();
+  for(const role of ['fabric','wood'] as const)furnitureMaps.set(role,{map:texture(`/materials/furniture/${role}-color.png`,true),normalMap:texture(`/materials/furniture/${role}-normal.png`,false),roughnessMap:texture(`/materials/furniture/${role}-roughness.png`,false)});
+  const grassMap=options.grass === false ? null : texture('/models/foliage/grass.jpg',true);
   const ready=Promise.all(jobs).then(()=>undefined);
   // Attach a rejection observer immediately; consumers can still await the original promise.
   void ready.catch(()=>{});
@@ -45,7 +49,15 @@ export function createDakarMaterials() {
     else mat=new THREE.MeshStandardMaterial({color:base,roughness:role==='bark'?.95:.74});
     mat.name=`Dakar ${role} ${color??'natural'}`;mat.userData.materialRole=role;cache.set(key,mat);return mat;
   };
-  return {ready,failures,material,dispose(){disposed=true;ownedTextures.forEach(t=>t.dispose());cache.forEach(m=>m.dispose());},get textureCount(){return ownedTextures.size;},get materialCount(){return cache.size;}};
+  const furnitureMaterial=(role:MaterialRole,color?:string)=>{
+    const surface=furnitureMaps.get(role);
+    if(!surface)return material(role,color);
+    const key='furniture:'+role+':'+(color??'');let mat=cache.get(key);if(mat)return mat;
+    const strength=role==='fabric'?.08:.16;
+    mat=new THREE.MeshStandardMaterial({color:color??'#ffffff',...surface,normalScale:new THREE.Vector2(strength,strength),roughness:role==='fabric'?.92:.74,metalness:0});
+    mat.name=`Dakar furniture ${role} ${color??'natural'}`;mat.userData.materialRole=role;cache.set(key,mat);return mat;
+  };
+  return {ready,failures,material,furnitureMaterial,dispose(){disposed=true;ownedTextures.forEach(t=>t.dispose());cache.forEach(m=>m.dispose());},get textureCount(){return ownedTextures.size;},get materialCount(){return cache.size;}};
 }
 
 function inferRole(mesh:THREE.Mesh,material:THREE.MeshStandardMaterial,defaultRole?:MaterialRole):MaterialRole {

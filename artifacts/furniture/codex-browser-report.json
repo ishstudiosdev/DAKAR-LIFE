@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "url": "http://127.0.0.1:3102/dev/furniture",
+  "liveCodex": true,
+  "liveCheck": "Selected sofa moved exactly +0.5m in X and recolored #779080; unrelated pieces unchanged; room unchanged before Apply; one Undo restores the entire proposal.",
+  "fixtureChecks": ["stale proposal blocked", "discard preserves room", "cancel reaches server and preserves room"],
+  "thumbnails": {"count": 78, "loaded": 78, "width": 160, "height": 160},
+  "cityDraftsUnchanged": true,
+  "originalRoomDraftRestored": true,
+  "errors": [],
+  "captures": ["furniture-codex-desktop.png", "furniture-codex-mobile.png", "furniture-thumbnails-mobile.png", "furniture-thumbnails-desktop.png"]
+}

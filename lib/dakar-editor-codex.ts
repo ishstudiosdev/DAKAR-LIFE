@@ -1,5 +1,6 @@
 import { parseEditorDocument, duplicateEditorMap, appendEditorArea, editorMapBounds, type EditorDocument, type EditorObject } from './dakar-editor-data';
 import { CITY_BASE_BUILDINGS } from './dakar-city-layout';
+import { FURNITURE_CATALOG, getFurnitureDefinition } from './furniture-catalog';
 
 export type CodexMapChange={id:string;label:string;kind:'added'|'updated'|'removed'};
 export type CodexMapProposal={summary:string;document:EditorDocument;changes:CodexMapChange[];warnings:string[]};
@@ -52,7 +53,7 @@ export function buildCodexMapProposal(base:EditorDocument,value:unknown,assetUrl
   return Object.fromEntries(Object.entries(item).filter(([,v])=>v!==null));
  });
  const upserts=parseEditorDocument({version:1,objects:normalized}).objects;
- const templates=new Set([...CITY_BASE_BUILDINGS.map(b=>b.id),...PROP_IDS,...base.objects.map(o=>o.sourceId)]);
+ const templates=new Set([...CITY_BASE_BUILDINGS.map(b=>b.id),...FURNITURE_CATALOG.map(item=>'furniture:'+item.id),...PROP_IDS,...base.objects.map(o=>o.sourceId)]);
  for(const item of upserts){
   if(removeIds.includes(item.id))throw Error('An object cannot be changed and removed in the same proposal.');
   if(!templates.has(item.sourceId))throw Error('Codex selected an asset that is not in this editor.');
@@ -61,7 +62,7 @@ export function buildCodexMapProposal(base:EditorDocument,value:unknown,assetUrl
  }
  const replacements=new Map(upserts.map(o=>[o.id,o]));
  const next=parseEditorDocument({...document,...(raw.roads!==undefined&&raw.roads!==null?{roads:raw.roads}:{}),...(raw.areas!==undefined&&raw.areas!==null?{areas:raw.areas}:{}),objects:[...document.objects.filter(o=>!removeIds.includes(o.id)).map(o=>replacements.get(o.id)??o),...upserts.filter(o=>!original.has(o.id))]});
- const label=(item:EditorObject)=>CITY_BASE_BUILDINGS.find(b=>b.id===item.id)?.name??CITY_BASE_BUILDINGS.find(b=>b.id===item.sourceId)?.name??item.sourceId.replace('prop:','');
+ const label=(item:EditorObject)=>getFurnitureDefinition(item.sourceId)?.name??CITY_BASE_BUILDINGS.find(b=>b.id===item.id)?.name??CITY_BASE_BUILDINGS.find(b=>b.id===item.sourceId)?.name??item.sourceId.replace('prop:','');
  const changes:CodexMapChange[]=[...upserts.filter(o=>JSON.stringify(o)!==JSON.stringify(original.get(o.id))).map(o=>({id:o.id,label:label(o),kind:original.has(o.id)?'updated' as const:'added' as const})),...removeIds.map(id=>({id:id as string,label:label(original.get(id as string)!),kind:'removed' as const}))];
  const warnings:string[]=[];
  for(const id of removeIds){const b=CITY_BASE_BUILDINGS.find(b=>b.id===id);if(b&&!b.home)warnings.push(`Removes the ${b.name} destination from the game map.`);}
