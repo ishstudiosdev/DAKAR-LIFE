@@ -1,0 +1,38 @@
+{
+  "date": "2026-10-25",
+  "mode": "Production Next.js build in the same local headless browser",
+  "viewport": [
+    1440,
+    1000
+  ],
+  "mobileViewport": [
+    390,
+    844
+  ],
+  "mobileIsViewportEmulation": true,
+  "sampleSeconds": 3,
+  "city": {
+    "meanFrameMs": 51.69491525423729,
+    "p95FrameMs": 67.5,
+    "drawCalls": 400,
+    "triangles": 399276,
+    "cpuFrameMs": 11.4,
+    "renderSubmitMs": 10.7,
+    "dpr": 1
+  },
+  "home": {
+    "meanFrameMs": 21.38936170212767,
+    "p95FrameMs": 33.6,
+    "drawCalls": 473,
+    "triangles": 156784,
+    "gpuCallsPerSecond": 22032,
+    "hiddenCityGpuCalls": 0
+  },
+  "mobileHome": {
+    "meanFrameMs": 16.855617977528105,
+    "p95FrameMs": 17.1,
+    "drawCalls": 473,
+    "gpuCallsPerSecond": 28092,
+    "hiddenCityGpuCalls": 0
+  }
+}

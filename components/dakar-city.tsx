@@ -4,11 +4,8 @@ import {useEffect,useRef,useState} from 'react';
 import dynamic from 'next/dynamic';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import type { CityPostProcessing } from '@/lib/city-post-processing';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
-import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
-import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
-import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {CITY_LAYOUT,applyCityEditorDocument,createDefaultEditorDocument,CITY_WALK_RADIUS,cityEntrance,cityWalkable,cityPath,type Point,type CityBuilding} from '@/lib/dakar-city-layout';
 import {createDakarCityArt,CITY_PERSONAL_CARS_ENABLED,type CityCar} from '@/lib/dakar-city-art';
 import {loadEditorDocument,parseEditorDocument} from '@/lib/dakar-editor-data';
@@ -92,13 +89,13 @@ function DakarCityRuntime(){
     let renderer:THREE.WebGLRenderer;
     try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch{setError('The 3D world could not start. Enable hardware acceleration and reload.');return;}
     const mobile=host.clientWidth<700;renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.setSize(host.clientWidth,host.clientHeight);
-    renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+    renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
     renderer.domElement.style.touchAction='none';renderer.domElement.setAttribute('aria-label','Explore Dakar. WASD moves, drag turns the camera, E enters buildings, M opens the map.');host.appendChild(renderer.domElement);
-    const scene=new THREE.Scene();scene.background=new THREE.Color('#c1c9c5');scene.fog=new THREE.Fog('#c1c9c5',135,330);
+    const scene=new THREE.Scene();scene.background=new THREE.Color('#c1c9c5');scene.fog=new THREE.Fog('#c1c9c5',100,180);
     const pmrem=new THREE.PMREMGenerator(renderer),envScene=new RoomEnvironment(),env=pmrem.fromScene(envScene,.08);scene.environment=env.texture;scene.environmentIntensity=.3;envScene.dispose();pmrem.dispose();
     scene.add(new THREE.HemisphereLight('#ece8db','#827f6e',1.15));
     const sun=new THREE.DirectionalLight('#fff0d7',2.8);sun.position.set(-32,54,24);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:160});sun.shadow.bias=-.00018;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
-    const camera=new THREE.PerspectiveCamera(48,host.clientWidth/host.clientHeight,.15,500),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.1;controls.enablePan=false;controls.minDistance=3;controls.maxDistance=34;controls.minPolarAngle=.12;controls.maxPolarAngle=Math.PI*.485;controls.rotateSpeed=.65;controls.zoomSpeed=.75;
+    const camera=new THREE.PerspectiveCamera(48,host.clientWidth/host.clientHeight,.15,180),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.1;controls.enablePan=false;controls.minDistance=3;controls.maxDistance=34;controls.minPolarAngle=.12;controls.maxPolarAngle=Math.PI*.485;controls.rotateSpeed=.65;controls.zoomSpeed=.75;
     const materials=createDakarMaterials(),city=createDakarCityArt(materials);scene.add(city.root);
     const actor=createWorld3DPlayerAvatar(gameRef.current.player,()=>{if(!disposed)setError('The supplied character could not load; refresh to retry.');});scene.add(actor);
     let pos={...CITY_LAYOUT.spawn};try{const saved=JSON.parse(localStorage.getItem('dakarlife-rebuilt-city-position-v1')??'null');if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)&&cityWalkable(saved,.4))pos=saved;}catch{}
@@ -108,9 +105,20 @@ function DakarCityRuntime(){
     let shadowAt=0;const shadowCenter=new THREE.Vector3(Infinity,0,Infinity),shadowPosition=new THREE.Vector3(),sunOffset=new THREE.Vector3(-32,54,24),followTarget=new THREE.Vector3(),desiredMotion=new THREE.Vector2();
     const targetCamera=new THREE.Vector3(),targetLook=new THREE.Vector3();
     const keys=new Set<string>(),forward=new THREE.Vector3(),right=new THREE.Vector3(),offset=new THREE.Vector3(),v=new THREE.Vector2();
-    const aaTarget=new THREE.WebGLRenderTarget(host.clientWidth,host.clientHeight,{samples:4,type:THREE.HalfFloatType});
-    const composer=new EffectComposer(renderer,aaTarget);composer.addPass(new RenderPass(scene,camera));
-    const ao=mobile?null:new GTAOPass(scene,camera,host.clientWidth,host.clientHeight);if(ao){ao.updateGtaoMaterial({radius:.45,distanceExponent:1.2,thickness:.6,scale:.75,samples:8});composer.addPass(ao);}composer.addPass(new OutputPass());
+    let post:CityPostProcessing|null=null,postLoading:Promise<void>|null=null;
+    const ensurePost=()=>{
+      if(post||postLoading||mobile)return;
+      postLoading=import('@/lib/city-post-processing').then(({createCityPostProcessing})=>{
+        if(disposed||qualityMode!=='high')return;
+        post=createCityPostProcessing(renderer,scene,camera,host.clientWidth,host.clientHeight);
+      }).catch(()=>{if(!disposed)setStatus('High-detail effects could not load. Standard rendering is active.');}).finally(()=>{postLoading=null;});
+    };
+    const updateViewRange=()=>{
+      const street=activeView==='street',far=qualityMode==='high'?330:qualityMode==='performance'?110:180;
+      camera.far=street?far:activeView==='overview'?600:500;camera.updateProjectionMatrix();
+      (scene.fog as THREE.Fog).near=street?(qualityMode==='high'?135:qualityMode==='performance'?65:100):activeView==='overview'?300:135;
+      (scene.fog as THREE.Fog).far=street?far:activeView==='overview'?480:330;
+    };
     const npcActors:THREE.Group[]=[],npcRoutes:Point[][]=[];const traffic:Array<{car:CityCar;path:Point[];at:number;t:number;speed:number}>=[];
     // Cache architectural shadows; moving subjects keep a soft contact shadow
     // in browser presets. High detail renders their full shadows every frame.
@@ -126,7 +134,7 @@ function DakarCityRuntime(){
       if(next==='street'){const p=drive??pos;targetLook.set(p.x,1.35,p.z);targetCamera.set(p.x+10,9,p.z+15);controls.maxDistance=34;controls.enablePan=false;}
       else {targetLook.set(...VIEWS[next].target);targetCamera.set(...VIEWS[next].camera);controls.maxDistance=300;controls.enablePan=true;}
       city.setOverview(next==='overview');
-      (scene.fog as THREE.Fog).near=next==='overview'?300:135;(scene.fog as THREE.Fog).far=next==='overview'?480:330;shadowAt=0;
+      updateViewRange();shadowAt=0;
       if(instant){camera.position.copy(targetCamera);controls.target.copy(targetLook);controls.update();transitioning=false;}
     };
     const go=(id:string)=>{
@@ -146,8 +154,8 @@ function DakarCityRuntime(){
       if(!car){route=cityPath(pos,{x:carPosition.x+2,z:carPosition.z})??[];setStatus('Walk to the parked sea-green car on Avenue Sandaga, then press F.');return;}
       playerCar=car;drive=initialDriveState(car.position.x,car.position.z,car.yaw);actor.visible=false;route=[];keys.clear();setDriving(true);setCamera('street');setStatus('W / S accelerate & reverse · A / D steer · Space brake · F park & exit');
     };
-    const applyQuality=(q:Quality)=>{qualityMode=q;frames=0;frameTime=0;resolutionAt=performance.now();setQuality(q);renderer.setPixelRatio(Math.min(devicePixelRatio,q==='performance'?.75:q==='high'?1.5:1));renderer.setSize(host.clientWidth,host.clientHeight);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(host.clientWidth,host.clientHeight);sun.shadow.mapSize.set(q==='high'?2048:1024,q==='high'?2048:1024);sun.shadow.map?.dispose();sun.shadow.map=null;shadowAt=0;try{localStorage.setItem('dakarlife-graphics-quality',q);}catch{}};
-    const diagnostics=()=>({ready:loaded,view:activeView,quality:qualityMode,driving:!!drive,speed:drive?.speed??0,position:{...(drive??pos)},near:nearId,route:route.length,buildings:CITY_LAYOUT.buildings.length,businesses:40,foliage:city.foliageCount,cars:city.cars.length,npcs:npcActors.length,render:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures},frameMs:frames?frameTime/frames:0,cpuFrameMs:cpuFrame,renderSubmitMs:renderSubmit,materials:materials.materialCount,textureFailures:materials.failures,dpr:renderer.getPixelRatio(),ao:qualityMode==='high'&&!!ao,antialias:qualityMode==='high'?'4x MSAA render target':'native browser MSAA'});
+    const applyQuality=(q:Quality)=>{qualityMode=q;frames=0;frameTime=0;resolutionAt=performance.now();setQuality(q);renderer.setPixelRatio(Math.min(devicePixelRatio,q==='performance'?.75:q==='high'?1.5:1));renderer.setSize(host.clientWidth,host.clientHeight);if(q==='high')ensurePost();else{post?.dispose();post=null;}post?.composer.setPixelRatio(renderer.getPixelRatio());post?.composer.setSize(host.clientWidth,host.clientHeight);updateViewRange();sun.shadow.mapSize.set(q==='high'?2048:1024,q==='high'?2048:1024);sun.shadow.map?.dispose();sun.shadow.map=null;shadowAt=0;try{localStorage.setItem('dakarlife-graphics-quality',q);}catch{}};
+    const diagnostics=()=>({ready:loaded,view:activeView,quality:qualityMode,driving:!!drive,speed:drive?.speed??0,position:{...(drive??pos)},near:nearId,route:route.length,buildings:CITY_LAYOUT.buildings.length,businesses:40,foliage:city.foliageCount,cars:city.cars.length,npcs:npcActors.length,render:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures},frameMs:frames?frameTime/frames:0,cpuFrameMs:cpuFrame,renderSubmitMs:renderSubmit,materials:materials.materialCount,textureFailures:materials.failures,dpr:renderer.getPixelRatio(),ao:qualityMode==='high'&&!!post,postProcessingLoaded:!!post,farClip:camera.far,antialias:qualityMode==='high'&&post?'4x MSAA render target':'native browser MSAA'});
     const emote=(id:AvatarAnimationId)=>{if(paused.current||drive)return;keys.clear();route=[];v.set(0,0);touch.current={x:0,y:0};triggerWorld3DAvatarAnimation(actor,id);setEmotesOpen(false);};
     runtime.current={view:setCamera,go,interact,vehicle,animate:emote,quality:applyQuality,camera:()=>setCamera(activeView==='overview'?'street':'overview'),diagnostics};
     try{const savedQuality=localStorage.getItem('dakarlife-graphics-quality');if(savedQuality==='performance'||savedQuality==='balanced'||savedQuality==='high')applyQuality(savedQuality);}catch{}
@@ -165,7 +173,7 @@ function DakarCityRuntime(){
     const pointerdown=(e:PointerEvent)=>{if(e.button===0)pointerStart={x:e.clientX,z:e.clientY};transitioning=false;unlockAudio();};
     const pointerup=(e:PointerEvent)=>{if(!pointerStart||Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.z)>5){pointerStart=null;return;}pointerStart=null;if(drive||paused.current)return;const rect=renderer.domElement.getBoundingClientRect();raycaster.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);if(raycaster.ray.intersectPlane(groundPlane,hit)){const path=cityPath(pos,{x:hit.x,z:hit.z});if(path){route=path;setCamera('street');}}};
     renderer.domElement.addEventListener('pointerdown',pointerdown);renderer.domElement.addEventListener('pointerup',pointerup);
-    const resize=()=>{const w=host.clientWidth,h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);composer.setSize(w,h);};const observer=new ResizeObserver(resize);observer.observe(host);
+    const resize=()=>{const w=host.clientWidth,h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);post?.composer.setSize(w,h);};const observer=new ResizeObserver(resize);observer.observe(host);
     const animate=(now:number)=>{
       raf=requestAnimationFrame(animate);const sample=performance.now(),rawMs=Math.max(0,sample-lastSample);lastSample=sample;const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(document.hidden||insideRef.current||paused.current&&!freeze)return;const cpuStart=performance.now();
       const running=!paused.current&&!freeze;if(running)time+=dt;let moving=false;
@@ -202,12 +210,12 @@ function DakarCityRuntime(){
       if(shadowAt===0||shadowPosition.distanceToSquared(shadowCenter)>9||qualityMode==='high'){
         shadowCenter.copy(shadowPosition);sun.target.position.copy(shadowPosition);sun.position.copy(shadowPosition).add(sunOffset);const range=activeView==='overview'?125:30;Object.assign(sun.shadow.camera,{left:-range,right:range,top:range,bottom:-range});sun.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;shadowAt=now;
       }
-      controls.update();renderer.info.autoReset=false;renderer.info.reset();const renderStart=performance.now();if(qualityMode==='high'&&ao)composer.render();else renderer.render(scene,camera);renderSubmit=performance.now()-renderStart;cpuFrame=performance.now()-cpuStart;
+      controls.update();renderer.info.autoReset=false;renderer.info.reset();const renderStart=performance.now();if(qualityMode==='high'&&post)post.composer.render();else renderer.render(scene,camera);renderSubmit=performance.now()-renderStart;cpuFrame=performance.now()-cpuStart;
       if(loaded&&rawMs>0&&rawMs<1000){frames++;frameTime+=rawMs;if(frames>180){frames=90;frameTime/=2;}}
       if(qualityMode==='balanced'&&frames>=90&&now-resolutionAt>5000){
         const mean=frameTime/frames,dpr=renderer.getPixelRatio(),cap=Math.min(devicePixelRatio,1);
         const next=mean>38?Math.max(.7,dpr-.1):mean<24?Math.min(cap,dpr+.05):dpr;
-        if(Math.abs(next-dpr)>.001){renderer.setPixelRatio(next);renderer.setSize(host.clientWidth,host.clientHeight);composer.setPixelRatio(next);composer.setSize(host.clientWidth,host.clientHeight);frames=0;frameTime=0;}
+        if(Math.abs(next-dpr)>.001){renderer.setPixelRatio(next);renderer.setSize(host.clientWidth,host.clientHeight);post?.composer.setPixelRatio(next);post?.composer.setSize(host.clientWidth,host.clientHeight);frames=0;frameTime=0;}
         resolutionAt=now;
       }
       if(now-lastHud>250){let n:string|null=null,best=3.0;for(const b of CITY_LAYOUT.buildings){const e=cityEntrance(b),distance=Math.hypot(e.x-pos.x,e.z-pos.z);if(distance<best){best=distance;n=b.id;}}nearId=n;setNear(n);setPosition({...pos});setSpeed(Math.round(Math.abs(drive?.speed??0)*3.6));lastHud=now;}
@@ -234,7 +242,7 @@ function DakarCityRuntime(){
       debugWindow.__THREE_GAME_DIAGNOSTICS__={renderer:renderer.info,geometryBudget:()=>scene.children.map(root=>{let triangles=0,meshes=0;root.traverse(o=>{if(o instanceof THREE.Mesh){meshes++;triangles+=(o.geometry.index?.count??o.geometry.getAttribute('position').count)/3*(o instanceof THREE.InstancedMesh?o.count:1);}});return{name:root.name||root.type,triangles,meshes};}),get state(){return diagnostics();}};
       debugWindow.__THREE_GAME_TEST_HOOKS__={async setState(name:string){if(!(name in VIEWS)&&name!=='street')throw new Error('Unknown state');await load;setCamera(name as View,true);return{state:name};},setPausedForScreenshot(on:boolean){freeze=on;}};
     }
-    return()=>{disposed=true;runtime.current=null;delete debugWindow.__dakarCity;delete debugWindow.__THREE_GAME_DIAGNOSTICS__;delete debugWindow.__THREE_GAME_TEST_HOOKS__;cancelAnimationFrame(raf);clearInterval(heartbeatTimer);observer.disconnect();release();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',release);document.removeEventListener('visibilitychange',visibility);renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointerup',pointerup);controls.dispose();npcActors.forEach(disposeStudy);city.dispose();materials.dispose();disposeStudy(actor);contacts.forEach(c=>c.mesh.removeFromParent());contactGeometry.dispose();contactMaterial.dispose();contactTexture.dispose();env.dispose();ao?.dispose();composer.dispose();renderer.dispose();renderer.domElement.remove();if(missionRef.current){clearTimeout(missionRef.current.timer);missionRef.current=null;}};
+    return()=>{disposed=true;runtime.current=null;delete debugWindow.__dakarCity;delete debugWindow.__THREE_GAME_DIAGNOSTICS__;delete debugWindow.__THREE_GAME_TEST_HOOKS__;cancelAnimationFrame(raf);clearInterval(heartbeatTimer);observer.disconnect();release();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',release);document.removeEventListener('visibilitychange',visibility);renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointerup',pointerup);controls.dispose();npcActors.forEach(disposeStudy);city.dispose();materials.dispose();disposeStudy(actor);contacts.forEach(c=>c.mesh.removeFromParent());contactGeometry.dispose();contactMaterial.dispose();contactTexture.dispose();env.dispose();post?.dispose();renderer.dispose();renderer.domElement.remove();if(missionRef.current){clearTimeout(missionRef.current.timer);missionRef.current=null;}};
   },[]);
   return <>
     <div ref={mount} className="absolute inset-0 bg-[#a9b5ae]"/>

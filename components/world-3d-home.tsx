@@ -23,6 +23,7 @@ import { eligibleForMealAid, needsWalkMultiplier } from "@/lib/needs-effects";
 import type { QuestEvent } from "@/lib/first-day";
 import { createDakarMaterials } from "@/lib/dakar-materials";
 
+import { batchHomeSurfaces, disposeHomeSurfaces } from '@/lib/home-render-batching';
 import { addHomeRoomArt } from '@/lib/home-room-art';
 import { createDakarFurniture } from '@/lib/dakar-furniture-art';
 import { home3DPlacementError, home3DSavedLayout } from '@/lib/home-3d-furnishing';
@@ -250,14 +251,15 @@ export function World3DHome({ onLeave, onQuestEvent, houseName }: { onLeave: () 
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" }); }
     catch { setError("WebGL unavailable."); return; }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(mount.clientWidth, mount.clientHeight);
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const highQuality=localStorage.getItem('dakarlife-graphics-quality')==='high';
+    renderer.setPixelRatio(Math.min(devicePixelRatio,highQuality?1.5:1)); renderer.setSize(mount.clientWidth, mount.clientHeight);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false; renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; mount.appendChild(renderer.domElement);
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc8bb9e);
     const materialLibrary = createDakarMaterials({surfaces:['plaster'],grass:false});
     scene.add(new THREE.HemisphereLight(0xf0f1e8, 0x756b5b, 1.55));
     const sun = new THREE.DirectionalLight(0xffe8cd, 2.4); sun.position.set(-5, 12, 9); sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left=-16; sun.shadow.camera.right=16; sun.shadow.camera.top=16; sun.shadow.camera.bottom=-16; sun.shadow.camera.far=45; sun.shadow.normalBias=.025; sun.shadow.bias=-.00015; scene.add(sun);
+    sun.shadow.mapSize.set(highQuality?2048:1024, highQuality?2048:1024); sun.shadow.camera.left=-16; sun.shadow.camera.right=16; sun.shadow.camera.top=16; sun.shadow.camera.bottom=-16; sun.shadow.camera.far=45; sun.shadow.normalBias=.025; sun.shadow.bias=-.00015; scene.add(sun);
     const ceilingGlow = new THREE.PointLight(0xffd6a1, 1.25, 11, 2);
     ceilingGlow.position.set(0, 2.35, 0); scene.add(ceilingGlow);
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
@@ -275,6 +277,7 @@ export function World3DHome({ onLeave, onQuestEvent, houseName }: { onLeave: () 
         const glow=new THREE.PointLight(0xffc77b,gameRef.current.player.homeLights?.['iso-lamp']?.85:0,4,2);glow.position.set(x,1.45,z);scene.add(glow);lampGlow.current=glow;
       }
     }
+    pickMeshes.splice(0,pickMeshes.length,...batchHomeSurfaces(scene));
     const preview = new THREE.Mesh(new THREE.BoxGeometry(1, 0.3, 1), new THREE.MeshBasicMaterial({ color: 0x55bd82, transparent: true, opacity: 0.5, depthWrite: false }));
     preview.visible = false; preview.renderOrder = 3; scene.add(preview); candidateMesh.current = preview;
     const avatar = createWorld3DPlayerAvatar(gameRef.current.player, () => gameRef.current.notify("Le personnage 3D n’a pas pu charger.")); scene.add(avatar); avatarRef.current = avatar;
@@ -344,9 +347,12 @@ export function World3DHome({ onLeave, onQuestEvent, houseName }: { onLeave: () 
     const resize = () => { camera.aspect = mount.clientWidth / Math.max(1, mount.clientHeight); camera.updateProjectionMatrix(); renderer.setSize(mount.clientWidth, mount.clientHeight); };
     window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("resize", resize);
     renderer.domElement.addEventListener("pointerdown", pdown); renderer.domElement.addEventListener("pointermove", pmove); renderer.domElement.addEventListener("pointerup", pup); renderer.domElement.addEventListener("pointercancel", pup); renderer.domElement.addEventListener("wheel", wheel, { passive: false }); resize();
-    const clock = new THREE.Clock(); let frame = 0, stepDistance = 0;
+    const clock = new THREE.Clock(); let frame = 0, stepDistance = 0,lastShadow=0,lastRig:unknown;
+    const obstacles=layout.map(footprint);
+    const suspendInput=()=>{keys.clear();touchRef.current={x:0,y:0};clock.getDelta();};
+    window.addEventListener('blur',suspendInput);document.addEventListener('visibilitychange',suspendInput);
     const tick = () => {
-      frame = requestAnimationFrame(tick); const dt = world3DFrameSeconds(clock.getDelta()); const p = posRef.current;
+      frame = requestAnimationFrame(tick); const dt = world3DFrameSeconds(clock.getDelta()); const p = posRef.current;if(document.hidden){keys.clear();touchRef.current={x:0,y:0};return;}
       const beforeX = p.x, beforeY = p.y;
       syncWorld3DAvatar(avatar, gameRef.current.player);
       const avatarLocked = world3DAvatarLocked(avatar);
@@ -359,7 +365,6 @@ export function World3DHome({ onLeave, onQuestEvent, houseName }: { onLeave: () 
       else if (!editorRef.current && !actionTimer.current && routeRef.current.length) { const heading = advanceWorld3DRoute(p, routeRef.current, dt, (world3DAvatarRunning(avatar) ? 5.7 : 3.8) * needsWalkMultiplier(gameRef.current.player)); if (heading.x || heading.y) avatar.rotation.y = Math.atan2(heading.x, heading.y); }
       if (!editorRef.current && !actionTimer.current && (ix || iz)) {
         const step = world3DWalkStep(dt, (world3DAvatarRunning(avatar) ? 5.7 : 3.8) * needsWalkMultiplier(gameRef.current.player));
-        const obstacles = layout.map(footprint);
         if (home3DCanMove(p, {x:p.x+vx*step,y:p.y}, rooms, obstacles)) p.x += vx * step;
         if (home3DCanMove(p, {x:p.x,y:p.y+vz*step}, rooms, obstacles)) p.y += vz * step;
         avatar.rotation.y = Math.atan2(vx, vz);
@@ -383,23 +388,27 @@ export function World3DHome({ onLeave, onQuestEvent, houseName }: { onLeave: () 
         }
       }
       if(resetVersion!==cameraControl.current.reset){yaw=.25;pitch=.98;distance=mount.clientWidth/mount.clientHeight<.8?48:23;resetVersion=cameraControl.current.reset;}
-      desiredFocus.set(0,.25,1);if(cameraControl.current.follow)desiredFocus.copy(avatar.position).add(new THREE.Vector3(0,.8,0));
+      desiredFocus.set(0,.25,1);if(cameraControl.current.follow)desiredFocus.copy(avatar.position);if(cameraControl.current.follow)desiredFocus.y+=.8;
       focus.lerp(desiredFocus,1-Math.exp(-5*Math.min(dt,.1)));
       offset.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(distance);
       camera.position.copy(focus).add(offset);camera.lookAt(focus);
+      let wallChanged=false;
       for(const wall of art.walls){
         const far=wall.exterior&&((wall.y<0&&camera.position.z>0)||(wall.x<0&&camera.position.x>0)||(wall.x>9&&camera.position.x<0)||(wall.y>9&&camera.position.z<0));
-        const h=cameraControl.current.walls||far?wall.fullHeight:.62;wall.mesh.scale.y=h/wall.fullHeight;wall.mesh.position.y=h/2;
+        const h=cameraControl.current.walls||far?wall.fullHeight:.62;if(wall.mesh.position.y!==h/2){wallChanged=true;wall.mesh.scale.y=h/wall.fullHeight;wall.mesh.position.y=h/2;}
       }
+      const now=performance.now();
+      const shadowInterval=walked>.003||motion?.phase==='enter'||motion?.phase==='exit'?33:125;
+      if(highQuality||wallChanged||lastRig!==avatar.userData.playerRig||now-lastShadow>=shadowInterval){renderer.shadowMap.needsUpdate=true;lastShadow=now;lastRig=avatar.userData.playerRig;}
       renderer.render(scene, camera);
     }; tick();
     const debug=window as typeof window&{__dakarHome?:unknown};
     if(process.env.NODE_ENV!=='production'||new URLSearchParams(location.search).get('inspect')==='1')debug.__dakarHome={
-      diagnostics:()=>({ready:!!avatar.children.length,position:{...posRef.current},rooms:rooms.map(r=>({...r})),walls:art.walls.length,decor:art.decorCount,roof:false,floor:0,follow:cameraControl.current.follow,wallHeight:cameraControl.current.walls?2.5:.62,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textureFailures:materialLibrary.failures,route:routeRef.current.length}),
+      diagnostics:()=>({ready:!!avatar.userData.playerRig,position:{...posRef.current},rooms:rooms.map(r=>({...r})),walls:art.walls.length,decor:art.decorCount,roof:false,floor:0,follow:cameraControl.current.follow,wallHeight:cameraControl.current.walls?2.5:.62,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textureFailures:materialLibrary.failures,route:routeRef.current.length}),
       goTo:(to:Point)=>{routeRef.current=home3DPath(posRef.current,to,rooms,layout.map(footprint));pendingRef.current=null;return routeRef.current.length;},
       project:(point:Point)=>{const p=new THREE.Vector3(point.x-5,.02,point.y-5).project(camera);const r=renderer.domElement.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},
     };
-    return () => { avatar.userData.disposed = true; delete debug.__dakarHome; cancelAnimationFrame(frame); candidateMesh.current = null; if (sleepTimer.current) clearTimeout(sleepTimer.current); furnitureMotion.current = null; lampShade.current = null; lampGlow.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) { for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose(); m.dispose(); } } }); materialLibrary.dispose(); renderer.dispose(); renderer.domElement.remove(); };
+    return () => { avatar.userData.disposed = true; delete debug.__dakarHome; window.removeEventListener('blur',suspendInput);document.removeEventListener('visibilitychange',suspendInput);cancelAnimationFrame(frame); candidateMesh.current = null; if (sleepTimer.current) clearTimeout(sleepTimer.current); furnitureMotion.current = null; lampShade.current = null; lampGlow.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); disposeHomeSurfaces(scene,avatar); materialLibrary.dispose(); renderer.dispose(); renderer.domElement.remove(); };
   }, [layout, rooms, theme.floorColors, theme.grout, theme.skirting, theme.wall, visual.wallHeight, visual.furniture, visual.upholstery]);
   useEffect(() => () => { if (actionTimer.current) clearInterval(actionTimer.current); }, []);
   return <div className="absolute inset-0 z-20 bg-[#c8bb9e] text-white">

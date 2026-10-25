@@ -1,0 +1,242 @@
+{
+  "city": {
+    "frames": 59,
+    "meanFrameMs": 52.82881355932206,
+    "p95FrameMs": 67.90000000000146,
+    "draws": {
+      "canvas-1": {
+        "calls": 27286,
+        "callsPerSecond": 8848
+      }
+    },
+    "city": {
+      "ready": true,
+      "view": "street",
+      "quality": "balanced",
+      "driving": false,
+      "speed": 0,
+      "position": {
+        "x": -17.5,
+        "z": -17
+      },
+      "near": null,
+      "route": 0,
+      "buildings": 96,
+      "businesses": 40,
+      "foliage": 0,
+      "cars": 1,
+      "npcs": 4,
+      "render": {
+        "calls": 400,
+        "triangles": 399276,
+        "geometries": 880,
+        "textures": 51
+      },
+      "frameMs": 51.02666666656732,
+      "cpuFrameMs": 22.30000001192093,
+      "renderSubmitMs": 21.400000005960464,
+      "materials": 138,
+      "textureFailures": [],
+      "dpr": 1,
+      "ao": false,
+      "postProcessingLoaded": false,
+      "farClip": 180,
+      "antialias": "native browser MSAA",
+      "characterState": "idle"
+    }
+  },
+  "home": {
+    "frames": 169,
+    "meanFrameMs": 17.75147928994083,
+    "p95FrameMs": 33.200000000004366,
+    "draws": {
+      "canvas-1": {
+        "calls": 0,
+        "callsPerSecond": 0
+      },
+      "canvas-2": {
+        "calls": 29869,
+        "callsPerSecond": 9883
+      }
+    },
+    "city": {
+      "ready": true,
+      "view": "street",
+      "quality": "balanced",
+      "driving": false,
+      "speed": 0,
+      "position": {
+        "x": 43.02717804947502,
+        "z": -8.833659800093137
+      },
+      "near": "residential-se-north-1",
+      "route": 0,
+      "buildings": 96,
+      "businesses": 40,
+      "foliage": 0,
+      "cars": 1,
+      "npcs": 4,
+      "render": {
+        "calls": 444,
+        "triangles": 470062,
+        "geometries": 1058,
+        "textures": 63
+      },
+      "frameMs": 36.96619718301464,
+      "cpuFrameMs": 16.30000001192093,
+      "renderSubmitMs": 15.599999994039536,
+      "materials": 138,
+      "textureFailures": [],
+      "dpr": 0.7000000000000001,
+      "ao": false,
+      "postProcessingLoaded": false,
+      "farClip": 180,
+      "antialias": "native browser MSAA",
+      "characterState": "run"
+    },
+    "home": {
+      "ready": true,
+      "position": {
+        "x": 5,
+        "y": 8
+      },
+      "rooms": [
+        {
+          "name": "Chambre",
+          "x": 0,
+          "y": 0,
+          "w": 4.5,
+          "d": 5.5
+        },
+        {
+          "name": "Salle de bains",
+          "x": 0,
+          "y": 5.5,
+          "w": 4.5,
+          "d": 4.5
+        },
+        {
+          "name": "Cuisine à aménager",
+          "x": 4.5,
+          "y": 0,
+          "w": 5.5,
+          "d": 5.5
+        },
+        {
+          "name": "Salon",
+          "x": 4.5,
+          "y": 5.5,
+          "w": 5.5,
+          "d": 4.5
+        }
+      ],
+      "walls": 11,
+      "decor": 19,
+      "roof": false,
+      "floor": 0,
+      "follow": false,
+      "wallHeight": 0.62,
+      "drawCalls": 155,
+      "triangles": 79904,
+      "textureFailures": [],
+      "route": 0
+    }
+  },
+  "mobile": {
+    "frames": 179,
+    "meanFrameMs": 16.759217877095022,
+    "p95FrameMs": 17.10000000000582,
+    "draws": {
+      "canvas-1": {
+        "calls": 0,
+        "callsPerSecond": 0
+      },
+      "canvas-2": {
+        "calls": 31419,
+        "callsPerSecond": 10432
+      }
+    },
+    "city": {
+      "ready": true,
+      "view": "street",
+      "quality": "balanced",
+      "driving": false,
+      "speed": 0,
+      "position": {
+        "x": 43.02717804947502,
+        "z": -8.833659800093137
+      },
+      "near": "residential-se-north-1",
+      "route": 0,
+      "buildings": 96,
+      "businesses": 40,
+      "foliage": 0,
+      "cars": 1,
+      "npcs": 4,
+      "render": {
+        "calls": 444,
+        "triangles": 470062,
+        "geometries": 1058,
+        "textures": 63
+      },
+      "frameMs": 36.96619718301464,
+      "cpuFrameMs": 16.30000001192093,
+      "renderSubmitMs": 15.599999994039536,
+      "materials": 138,
+      "textureFailures": [],
+      "dpr": 0.7000000000000001,
+      "ao": false,
+      "postProcessingLoaded": false,
+      "farClip": 180,
+      "antialias": "native browser MSAA",
+      "characterState": "run"
+    },
+    "home": {
+      "ready": true,
+      "position": {
+        "x": 5,
+        "y": 8
+      },
+      "rooms": [
+        {
+          "name": "Chambre",
+          "x": 0,
+          "y": 0,
+          "w": 4.5,
+          "d": 5.5
+        },
+        {
+          "name": "Salle de bains",
+          "x": 0,
+          "y": 5.5,
+          "w": 4.5,
+          "d": 4.5
+        },
+        {
+          "name": "Cuisine à aménager",
+          "x": 4.5,
+          "y": 0,
+          "w": 5.5,
+          "d": 5.5
+        },
+        {
+          "name": "Salon",
+          "x": 4.5,
+          "y": 5.5,
+          "w": 5.5,
+          "d": 4.5
+        }
+      ],
+      "walls": 11,
+      "decor": 19,
+      "roof": false,
+      "floor": 0,
+      "follow": false,
+      "wallHeight": 0.62,
+      "drawCalls": 155,
+      "triangles": 79904,
+      "textureFailures": [],
+      "route": 0
+    }
+  }
+}
