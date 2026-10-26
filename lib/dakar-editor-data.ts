@@ -2,14 +2,14 @@
 export type EditorObject = {
   id: string; sourceId: string;
   position: [number, number, number]; rotation: [number, number, number]; scale: [number, number, number];
-  color?: string; hidden?: boolean; assetUrl?: string;
+  color?: string; hidden?: boolean; assetUrl?: string; neighborhoodStyle?: "suburban" | "downtown";
   textureUrl?: string; textureRepeat?: [number, number]; textureRotation?: number; textureFlipY?: boolean;
 };
 export type EditorSurface = { color?: string; textureUrl?: string; metres?: number };
 export type EditorSurfaceRole = 'ground' | 'paving' | 'asphalt' | 'grass';
 export type EditorArea = { id: string; name: string; minX: number; maxX: number; minZ: number; maxZ: number; kind?: "city" | "blank" | "topo"; theme?: 'residential' | 'downtown'; groundRole?: 'ground' | 'grass'; surfaces?: Partial<Record<EditorSurfaceRole, EditorSurface>> };
 export type EditorRoad = { id: string; points: { x: number; z: number }[]; width: number; kind: "arterial" | "local"; sidewalkWidth?: number };
-export type EditorDocument = { version: 1; cityId?: "dakar" | "topoexport" | "topoexport-0e170d"; objects: EditorObject[]; areas?: EditorArea[]; roads?: EditorRoad[]; environmentVersion?: 1; designVersion?: 1; riverVersion?: 1; frontageVersion?: 1 };
+export type EditorDocument = { version: 1; cityId?: "dakar" | "topoexport" | "topoexport-0e170d"; objects: EditorObject[]; areas?: EditorArea[]; roads?: EditorRoad[]; environmentVersion?: 1; designVersion?: 1; riverVersion?: 1; frontageVersion?: 1; gardenCityVersion?: 1 };
 export const EDITOR_STORAGE_KEY = "dakarlife-developer-scene-v1";
 
 export function parseEditorDocument(input: unknown): EditorDocument {
@@ -60,6 +60,7 @@ export function parseEditorDocument(input: unknown): EditorDocument {
   const ids = new Set<string>();
   if (value.environmentVersion !== undefined && value.environmentVersion !== 1) throw new Error("Unsupported environment version.");
   if (value.designVersion !== undefined && value.designVersion !== 1) throw new Error('Unsupported design version.');
+  if (value.gardenCityVersion !== undefined && value.gardenCityVersion !== 1) throw new Error('Unsupported garden city version.');
   if (value.frontageVersion !== undefined && value.frontageVersion !== 1) throw new Error('Unsupported frontage version.');
   if (value.riverVersion !== undefined && value.riverVersion !== 1) throw new Error('Unsupported river version.');
   const tuple = (v: unknown, min: number, max: number): [number, number, number] => {
@@ -67,12 +68,13 @@ export function parseEditorDocument(input: unknown): EditorDocument {
       throw new Error("Scene transforms contain an invalid number.");
     return [...v] as [number, number, number];
   };
-  return { version: 1, ...(value.frontageVersion === 1 ? { frontageVersion: 1 } : {}), ...(value.riverVersion === 1 ? { riverVersion: 1 } : {}), ...(value.cityId ? { cityId: value.cityId as EditorDocument["cityId"] } : {}), ...(value.designVersion === 1 ? { designVersion: 1 } : {}), ...(value.environmentVersion === 1 ? { environmentVersion: 1 } : {}), ...(areas !== undefined ? { areas } : {}), ...(roads !== undefined ? { roads } : {}), objects: value.objects.map((o: unknown): EditorObject => {
+  return { version: 1, ...(value.gardenCityVersion === 1 ? { gardenCityVersion: 1 } : {}), ...(value.frontageVersion === 1 ? { frontageVersion: 1 } : {}), ...(value.riverVersion === 1 ? { riverVersion: 1 } : {}), ...(value.cityId ? { cityId: value.cityId as EditorDocument["cityId"] } : {}), ...(value.designVersion === 1 ? { designVersion: 1 } : {}), ...(value.environmentVersion === 1 ? { environmentVersion: 1 } : {}), ...(areas !== undefined ? { areas } : {}), ...(roads !== undefined ? { roads } : {}), objects: value.objects.map((o: unknown): EditorObject => {
     if (!o || typeof o !== "object") throw new Error("Invalid scene object.");
     const item = o as Record<string, unknown>;
     if (typeof item.id !== "string" || !/^[a-zA-Z0-9_-]{1,100}$/.test(item.id) || ids.has(item.id) ||
       typeof item.sourceId !== "string" || !/^[a-zA-Z0-9_:-]{1,100}$/.test(item.sourceId)) throw new Error("Scene object IDs must be unique.");
     ids.add(item.id);
+    if (item.neighborhoodStyle !== undefined && item.neighborhoodStyle !== 'suburban' && item.neighborhoodStyle !== 'downtown') throw new Error('Invalid neighborhood style.');
     if (item.color !== undefined && (typeof item.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(item.color))) throw new Error("Use a six digit hex color.");
     if (item.hidden !== undefined && typeof item.hidden !== "boolean") throw new Error("Invalid visibility value.");
     if (item.assetUrl !== undefined && (typeof item.assetUrl !== "string" || !/^\/models\/[a-zA-Z0-9_./-]+\.glb$/.test(item.assetUrl) || item.assetUrl.includes("..")))
@@ -84,7 +86,7 @@ export function parseEditorDocument(input: unknown): EditorDocument {
     if (item.textureRotation !== undefined && (typeof item.textureRotation !== "number" || !Number.isFinite(item.textureRotation) || item.textureRotation < -1000 || item.textureRotation > 1000))
       throw new Error("Texture rotation is invalid.");
     if (item.textureFlipY !== undefined && typeof item.textureFlipY !== "boolean") throw new Error("Texture flip setting is invalid.");
-    return { id: item.id, sourceId: item.sourceId, position: tuple(item.position, -2000, 2000), rotation: tuple(item.rotation, -1000, 1000),
+    return { id: item.id, sourceId: item.sourceId, ...(item.neighborhoodStyle ? {neighborhoodStyle: item.neighborhoodStyle as EditorObject["neighborhoodStyle"]} : {}), position: tuple(item.position, -2000, 2000), rotation: tuple(item.rotation, -1000, 1000),
       scale: tuple(item.scale, .05, 20), ...(item.color ? { color: item.color as string } : {}),
       ...(item.hidden !== undefined ? { hidden: item.hidden as boolean } : {}), ...(item.assetUrl ? { assetUrl: item.assetUrl as string } : {}),
       ...(item.textureUrl ? { textureUrl: item.textureUrl as string } : {}), ...(item.textureRepeat ? { textureRepeat: [item.textureRepeat[0], item.textureRepeat[1]] as [number, number] } : {}),

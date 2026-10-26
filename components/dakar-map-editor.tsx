@@ -18,7 +18,7 @@ const MapAssetImporter = dynamic(() => import("./map-asset-importer"), { ssr: fa
 type Mode = "translate" | "rotate" | "scale";
 type RoadMode = "select" | "draw" | "points";
 type Direction = "east" | "west" | "north" | "south";
-const props = ["bench", "lamp", "planter", "tree", "bush", "pole", "bus-stop", "street-art", "rail", "bin", "crossing", "manhole", "seawall", "cable", "monument", "rapide", "river-bridge", "river-channel"];
+const props = ["bench", "lamp", "planter", "tree", "bush", "pole", "bus-stop", "street-art", "rail", "bin", "crossing", "manhole", "seawall", "cable", "monument", "rapide", "river-bridge", "river-channel", "garden-compound", "coastal-tree", "fan-palm", "flower-planter", "shade-pergola", "market-kiosk", "city-plaza", "garden-path"];
 const templates = [...CITY_BASE_BUILDINGS.map(b => ({ id: b.id, name: b.name })), ...FURNITURE_CATALOG.map(item => ({id:'furniture:'+item.id,name:item.name})), ...props.map(id => ({ id: "prop:" + id, name: id === "rapide" ? "Car rapide" : id.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ") }))];
 const mappedNames = new Map([
   ...topoTemplates.buildings.map(building => ["topo:building:" + building.key, building.name] as const),

@@ -46,7 +46,7 @@ export async function createEditorObject(item:EditorObject,materials:DakarMateri
   else if(/^topo2?:building:/.test(item.sourceId)){const {createTopoBuilding}=await import('./topo-city-art');root.add(createTopoBuilding(item.sourceId,materials));}
   else {
     const building=CITY_BASE_BUILDINGS.find(b=>b.id===item.sourceId);
-    if(building)root.add(createEditorBuilding({...building,...(item.color?{wall:item.color}:{})},materials));
+    if(building)root.add(createEditorBuilding({...building,...(item.color?{wall:item.color}:{})},materials,item.neighborhoodStyle));
     else root.add(createEditorStreetProp(item.sourceId,materials));
   }
   let customTexture:THREE.Texture|undefined;

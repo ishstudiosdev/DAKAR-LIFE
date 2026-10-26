@@ -1,3 +1,5 @@
+import {applyDakarGardenCity} from './dakar-garden-city';
+import {neighborhoodObstacles} from './dakar-neighborhood-props';
 import {applyDakarBusinessFrontages} from './dakar-business-frontages';
 import {applyDakarRiver,dakarRiverBlocked} from './dakar-river';
 import {applyDakarDistrictDesign} from './dakar-district-design';
@@ -168,7 +170,7 @@ export function createDefaultEditorDocument(): EditorDocument {
 }
 /** Migrate old editor scenes once; the version marker keeps deleted scenery deleted. */
 export function normalizeEditorDocument(input: EditorDocument): EditorDocument {
-  const document = applyDakarBusinessFrontages(applyDakarRiver(applyDakarDistrictDesign(parseEditorDocument(input)))), defaults = createDefaultEditorDocument();
+  const document = applyDakarGardenCity(applyDakarBusinessFrontages(applyDakarRiver(applyDakarDistrictDesign(parseEditorDocument(input))))), defaults = createDefaultEditorDocument();
   if (document.environmentVersion !== 1) {
     const existing = new Set(document.objects.map(o => o.id));
     document.objects.push(...defaults.objects.filter(o => (o.id.startsWith("environment-") && !existing.has(o.id))));
@@ -214,6 +216,7 @@ export function applyCityEditorDocument(input: EditorDocument): void {
     id: `${a.id}-${p.id}`, x: p.x + (a.minX + a.maxX) / 2, z: p.z + (a.minZ + a.maxZ) / 2 }))) : CITY_BASE_PLAZAS.map(p => ({ ...p }))));
   obstacles.splice(0, obstacles.length, ...document.objects.filter(o => !o.hidden && o.sourceId === "prop:monument").map(o => ({
     id: o.id, x: o.position[0] - 2.2 * o.scale[0], z: o.position[2] - 2.2 * o.scale[2], w: 4.4 * o.scale[0], d: 4.4 * o.scale[2] })));
+  obstacles.push(...document.objects.filter(o=>!o.hidden).flatMap(neighborhoodObstacles));
   solids.splice(0, solids.length, ...buildings.filter(b => !b.outdoor).map(b => ({ id: b.id,
     x: b.x - b.w / 2, z: b.z - b.d / 2, w: b.w, d: b.d })), ...obstacles);
   walkingGrid = null; lastStart = -1; lastParents = null;

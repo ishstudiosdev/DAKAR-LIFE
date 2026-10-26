@@ -57,7 +57,8 @@ export function createDakarMaterials(options: { surfaces?: MaterialRole[]; grass
     mat=new THREE.MeshStandardMaterial({color:color??'#ffffff',...surface,normalScale:new THREE.Vector2(strength,strength),roughness:role==='fabric'?.92:.74,metalness:0});
     mat.name=`Dakar furniture ${role} ${color??'natural'}`;mat.userData.materialRole=role;cache.set(key,mat);return mat;
   };
-  return {ready,failures,material,furnitureMaterial,dispose(){disposed=true;ownedTextures.forEach(t=>t.dispose());cache.forEach(m=>m.dispose());},get textureCount(){return ownedTextures.size;},get materialCount(){return cache.size;}};
+  const neighborhoodMaterial=(role:string,color:string)=>{const key='neighborhood:'+role+':'+color;let m=cache.get(key);if(m)return m;const original=material(role==='leaf'?'paint':role as MaterialRole,color);m=original.clone();m.color.set(color);m.map=null;m.roughness=.87;if(role==='leaf')m.side=THREE.DoubleSide;m.name=key;m.userData.materialRole=role;cache.set(key,m);return m;};
+  return {ready,failures,material,furnitureMaterial,neighborhoodMaterial,dispose(){disposed=true;ownedTextures.forEach(t=>t.dispose());cache.forEach(m=>m.dispose());},get textureCount(){return ownedTextures.size;},get materialCount(){return cache.size;}};
 }
 
 function inferRole(mesh:THREE.Mesh,material:THREE.MeshStandardMaterial,defaultRole?:MaterialRole):MaterialRole {

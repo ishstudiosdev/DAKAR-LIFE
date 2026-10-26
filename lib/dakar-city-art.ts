@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {createNeighborhoodProp,NEIGHBORHOOD_PROPS} from './dakar-neighborhood-art';
 import {createRiverAsset} from './dakar-river-art';
 import {createNeighborhoodSurfaces} from './dakar-neighborhood-surfaces';
 import {roadCurbs,ROAD_CURB} from './road-curbs';
@@ -260,16 +261,19 @@ export function createDakarCityArt(materials:DakarMaterialLibrary, options:{envi
 function kPlaque(k:StudyKit,g:THREE.Group,x:number,z:number){k.label(g,'TERANGA',[x,.8,z+2.12],1.1,.42,{bg:'#514a39',sub:'DAKAR · SÉNÉGAL'});}
 
 /** Individually batched shells for developer authoring, with the same runtime materials. */
-export function createEditorBuilding(b:CityBuilding,materials:DakarMaterialLibrary){
+export function createEditorBuilding(b:CityBuilding,materials:DakarMaterialLibrary,style?:"suburban"|"downtown"){
   const kit=new CityKit(),root=new THREE.Group();
   buildShell(kit,root,{...b,x:0,z:0,facing:0,w:b.facing%2?b.d:b.w,d:b.facing%2?b.w:b.d});
   if(!root.children.length){const marker=kit.box(root,[0,.15,0],[b.w,.2,b.d],b.wall);marker.name=b.name;}
-  applyDakarMaterials(root,materials,'plaster');bakeStudyGroup(root,Infinity,false);
+  applyDakarMaterials(root,materials,'plaster');
+  if(style)root.traverse(o=>{if(!(o instanceof THREE.Mesh))return;const convert=(m:THREE.Material)=>{const role=m.userData.materialRole;if(role==='plaster')return materials.neighborhoodMaterial(role,b.wall);if(role==='fabric'){const hex=m.name.match(/#([0-9a-f]{6})$/i)?.[1],c=new THREE.Color(hex?'#'+hex:'#ffffff'),hsl={h:0,s:0,l:0};c.getHSL(hsl);return materials.neighborhoodMaterial(role,hsl.l>.65?'#fff0d6':style==='suburban'?'#418d86':b.wall);}return m;};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);});
+  bakeStudyGroup(root,Infinity,false);
   return root;
 }
 
 /** Local-origin street furniture, identical to the original city prop kit. */
 export function createEditorStreetProp(sourceId:string,materials:DakarMaterialLibrary){
+  if(NEIGHBORHOOD_PROPS.includes(sourceId.slice(5)))return createNeighborhoodProp(sourceId.slice(5),materials);
   if(sourceId==='prop:river-channel'||sourceId==='prop:river-bridge')return createRiverAsset(sourceId);
   const kit=new CityKit(),root=new THREE.Group();
   switch(sourceId){
