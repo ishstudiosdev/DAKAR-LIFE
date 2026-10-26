@@ -1,0 +1,12 @@
+{
+  "outfitCombinations": 12,
+  "skinTones": 5,
+  "sampledFrames": 20,
+  "originalShoeTriangles": 3136,
+  "triangles": {
+    "everyday-sneakers": 3968,
+    "leather-sandals": 5336
+  },
+  "sourcePreserved": true,
+  "footwearDrawCalls": 8
+}

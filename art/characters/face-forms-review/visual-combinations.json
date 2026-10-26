@@ -1,0 +1,52 @@
+[
+  [
+    {
+      "nose": "narrow",
+      "mouth": "thin",
+      "eyes": "small",
+      "face": "round"
+    },
+    "braids",
+    false
+  ],
+  [
+    {
+      "nose": "original",
+      "mouth": "original",
+      "eyes": "original",
+      "face": "oval"
+    },
+    "original",
+    false
+  ],
+  [
+    {
+      "nose": "wide",
+      "mouth": "full",
+      "eyes": "large",
+      "face": "square"
+    },
+    "original",
+    true
+  ],
+  [
+    {
+      "nose": "defined",
+      "mouth": "wide",
+      "eyes": "almond",
+      "face": "heart"
+    },
+    "braids",
+    true
+  ],
+  [
+    {
+      "nose": "rounded",
+      "mouth": "narrow",
+      "eyes": "round",
+      "face": "long"
+    },
+    "bald",
+    false
+  ]
+]

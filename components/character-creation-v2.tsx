@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef,useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useGame } from "./game-provider";
 import {
@@ -12,7 +12,10 @@ import { DEFAULT_NEIGHBORHOOD, NEIGHBORHOODS } from "@/lib/isometric-world";
 import { newFirstDay } from "@/lib/first-day";
 import { ModelPreview } from "./model-preview";
 import { SKIN_TONES, closestSkinTone } from "@/lib/skin-tones";
-import { outfitTop, outfitPants, combineOutfit } from "@/lib/modular-top";
+import { outfitTop, outfitPants, outfitShoes, combineOutfit, SHOE_STYLES } from "@/lib/modular-top";
+import {DEFAULT_FACE,FACIAL_OPTIONS,normalizeFace,faceKey,type FacialFeatures} from '@/lib/facial-features';
+import {MaleWardrobeControls} from './male-wardrobe-controls';
+import {isMalePlayer} from '@/lib/male-customization';
 
 const hairColors = ["#120b08", "#3d2414", "#7a2a1d", "#c99a3e", "#9a9a9a"];
 const outfitColors = ["#2d6a4f", "#e8a045", "#d9724a", "#2a4a6a", "#f5e6d3", "#1a140d"];
@@ -36,13 +39,21 @@ export function CharacterCreationV2({ previewOnly = false }: { previewOnly?: boo
   const { update, player } = useGame();
   const [step, setStep] = useState(0);
   const [name, setName] = useState(previewOnly ? player.username : "");
-  // The original imported FBX is a fixed character; no Blender variants.
-  const gender = "Femme";
+  const [gender,setGender]=useState<'Femme'|'Homme'>(()=>isMalePlayer(player.gender)?'Homme':'Femme');
   const [skinTone, setSkinTone] = useState(() => closestSkinTone(player.skinTone));
-  const [hairStyle, setHairStyle] = useState<"braids" | "short" | "bald">("braids");
-  const [accessory, setAccessory] = useState<"none" | "glasses">("none");
+  const [hairStyle, setHairStyle] = useState<"braids" | "short" | "bald">(()=>player.hairStyle==='bald' ? 'bald' : player.hairStyle==='braids' ? 'braids' : 'short');
+  const [accessory, setAccessory] = useState<"none" | "glasses">(()=>player.accessory==='glasses' ? 'glasses' : 'none');
   const [outfit, setOutfit] = useState(player.outfit || "streetwear");
-  const [equippedTop, setEquippedTop] = useState<string | null>(null);
+  const [facialFeatures,setFacialFeatures]=useState<FacialFeatures>(()=>normalizeFace(player.facialFeatures));
+  const drafts=useRef<Record<string,{skinTone:string;hairStyle:'braids'|'short'|'bald';accessory:'none'|'glasses';outfit:string;facialFeatures:FacialFeatures}>>({});
+  const chooseGender=(next:'Femme'|'Homme')=>{
+    if(next===gender)return;
+    drafts.current[gender]={skinTone,hairStyle,accessory,outfit,facialFeatures};
+    const draft=drafts.current[next]??{skinTone,hairStyle:'braids' as const,accessory:'none' as const,outfit:next==='Homme'?'male-original|original|original':'streetwear',facialFeatures:{...DEFAULT_FACE}};
+    setGender(next);setSkinTone(draft.skinTone);setHairStyle(draft.hairStyle);setAccessory(draft.accessory);setOutfit(draft.outfit);setFacialFeatures(draft.facialFeatures);
+  };
+  const [savedAppearance, setSavedAppearance] = useState<string | null>(null);
+  const appearanceKey=[gender,outfit,skinTone,hairStyle,accessory,faceKey(facialFeatures)].join('|');
   const [job, setJob] = useState("Vendeur ambulant");
   const [background, setBackground] = useState("Classe moyenne");
   const [hood, setHood] = useState("Centre Ville Park");
@@ -59,6 +70,7 @@ export function CharacterCreationV2({ previewOnly = false }: { previewOnly?: boo
       eyeShape: player.eyeShape || "round",
       accessory,
       outfit,
+      facialFeatures,
       outfitColor: player.outfitColor || outfitColors[0],
       location: hood,
       neighborhood: neighborhoods.find((x) => x.name === hood)?.id ?? DEFAULT_NEIGHBORHOOD,
@@ -75,7 +87,7 @@ export function CharacterCreationV2({ previewOnly = false }: { previewOnly?: boo
   };
 
   return (
-    <main className="relative min-h-[100dvh] overflow-hidden bg-[#1a0f0a] text-white">
+    <main className="relative min-h-[100dvh] overflow-clip bg-[#1a0f0a] text-white">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_88%_8%,#b84e29_0%,transparent_30%),radial-gradient(circle_at_0%_92%,#196044_0%,transparent_38%)]" />
       <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(#f7d77b_1px,transparent_1px)] [background-size:22px_22px]" />
       <div className="relative mx-auto flex min-h-[100dvh] max-w-5xl flex-col px-4 py-5 md:px-8 md:py-8">
@@ -85,7 +97,7 @@ export function CharacterCreationV2({ previewOnly = false }: { previewOnly?: boo
           </b>
           <span className="text-xs font-bold text-white/55">CRÉE TON PERSONNAGE</span>
         </header>
-        {previewOnly && <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#e8a045]/35 bg-[#e8a045]/10 px-4 py-3 text-xs text-[#f3d49e]"><span>Mode essai : les choix restent en aperçu, sauf si tu équipes la tenue.</span><a href="/world-3d" className="shrink-0 font-bold underline">Retour au jeu</a></div>}
+        {previewOnly && <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#e8a045]/35 bg-[#e8a045]/10 px-4 py-3 text-xs text-[#f3d49e]"><span>Mode essai : clique sur « Enregistrer le personnage » pour appliquer tes choix au jeu.</span><a href="/world-3d" className="shrink-0 font-bold underline">Retour au jeu</a></div>}
         <nav className="mt-5 grid grid-cols-5 gap-1">
           {STEP_LABELS.map((_, i) => (
             <div key={i} className={`h-1 rounded-full transition-colors ${i <= step ? "bg-[#e8a045]" : "bg-white/10"}`} />
@@ -108,20 +120,28 @@ export function CharacterCreationV2({ previewOnly = false }: { previewOnly?: boo
               </Step>
             )}
             {step === 1 && (
-              <Step key="gender" eyebrow="À ton image" title="Ton personnage 3D">
+              <Step key="gender" eyebrow="À ton image" title="Ton personnage 3D" wide>
+                <fieldset className="mt-5"><legend className="mb-2 text-sm font-bold">Personnage</legend><div className="flex gap-2">{(['Femme','Homme'] as const).map(value=><button type="button" key={value} aria-pressed={gender===value} onClick={()=>chooseGender(value)} className={`min-h-11 rounded-xl px-5 py-3 ${gender===value?'bg-[#e8a045] text-black':'bg-white/10'}`}>{value}</button>)}</div></fieldset>
                 <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1.7fr)_minmax(220px,1fr)] md:items-start">
-                  <ModelPreview skinTone={skinTone} hairStyle={hairStyle} accessory={accessory} gender={gender} outfit={outfit} />
+                  <div className="md:sticky md:top-6"><ModelPreview skinTone={skinTone} hairStyle={hairStyle} accessory={accessory} gender={gender} outfit={outfit} facialFeatures={facialFeatures} /></div>
                   <div className="space-y-5 text-sm">
                     <p className="leading-relaxed text-white/65">Choisis ton teint, ta coiffure et tes accessoires. Fais glisser le personnage pour le regarder sous tous les angles.</p>
                     <fieldset><legend className="mb-2 font-bold">Teint</legend><div className="flex flex-wrap gap-2">{SKIN_TONES.map(tone=><button type="button" key={tone.color} aria-pressed={skinTone===tone.color} onClick={()=>setSkinTone(tone.color)} className={`flex min-h-11 items-center gap-2 rounded-xl border-2 px-3 py-2 ${skinTone===tone.color ? "border-[#e8a045] bg-[#e8a045]/15" : "border-transparent bg-white/10"}`}><span aria-hidden="true" className="h-6 w-6 rounded-full border border-white/30" style={{backgroundColor:tone.color}} />{tone.label}</button>)}</div></fieldset>
-                    <fieldset><legend className="mb-2 font-bold">Haut</legend><div className="flex flex-wrap gap-2">{[["streetwear","Haut original"],["indigo-tank","Débardeur indigo"]].map(([id,label])=>{
+                    <div className="space-y-4 border-y border-white/15 py-4">
+                      <p className="text-xs leading-relaxed text-white/65">Utilise le cadrage « Visage » pour comparer. Chaque choix modifie le véritable modèle 3D.</p>
+                      {(['face','eyes','nose','mouth'] as const).map(group=><fieldset key={group}><legend className="mb-2 font-bold">{{face:'Forme du visage',eyes:'Yeux',nose:'Nez',mouth:'Bouche'}[group]}</legend><div className="flex flex-wrap gap-2">{Object.entries(FACIAL_OPTIONS[group]).map(([id,option])=><button type="button" key={id} aria-pressed={facialFeatures[group]===id} onClick={()=>setFacialFeatures(current=>normalizeFace({...current,[group]:id}))} className={`min-h-11 rounded-xl px-3 py-3 ${facialFeatures[group]===id ? 'bg-[#e8a045] text-black' : 'bg-white/10'}`}>{option.label}</button>)}</div></fieldset>)}
+                      <button type="button" onClick={()=>setFacialFeatures({...DEFAULT_FACE})} className="min-h-11 rounded-xl border border-white/25 px-3 text-xs">Rétablir le visage original</button>
+                    </div>
+                    {gender==='Homme'?<MaleWardrobeControls outfit={outfit} onChange={setOutfit}/>:<><fieldset><legend className="mb-2 font-bold">Haut</legend><div className="flex flex-wrap gap-2">{[["streetwear","Haut original"],["indigo-tank","Débardeur indigo"]].map(([id,label])=>{
                       const active=id==='indigo-tank' ? outfitTop(outfit)===id : outfitTop(outfit)!=='indigo-tank';
-                      return <button type="button" key={id} aria-pressed={active} onClick={()=>setOutfit(current=>combineOutfit(id,outfitPants(current)))} className={`min-h-11 rounded-xl px-3 py-3 ${active ? "bg-[#e8a045] text-black" : "bg-white/10"}`}>{label}</button>;
+                      return <button type="button" key={id} aria-pressed={active} onClick={()=>setOutfit(current=>combineOutfit(id,outfitPants(current),outfitShoes(current)))} className={`min-h-11 rounded-xl px-3 py-3 ${active ? "bg-[#e8a045] text-black" : "bg-white/10"}`}>{label}</button>;
                     })}</div></fieldset>
-                    <fieldset><legend className="mb-2 font-bold">Pantalon</legend><div className="flex flex-wrap gap-2">{[['original','Pantalon jaune'],['dakar-print','Imprimé Dakar']].map(([id,label])=><button type="button" key={id} aria-pressed={outfitPants(outfit)===id} onClick={()=>setOutfit(current=>combineOutfit(outfitTop(current),id))} className={`min-h-11 rounded-xl px-3 py-3 ${outfitPants(outfit)===id ? 'bg-[#e8a045] text-black' : 'bg-white/10'}`}>{label}</button>)}</div><p className="mt-2 text-xs leading-relaxed text-white/55">Motif géométrique original, inspiré des imprimés contemporains de Dakar. Indigo, ocre et crème. Essai gratuit · chaussures inchangées.</p></fieldset>
-                    {previewOnly && <div><button type="button" onClick={()=>{update({outfit});setEquippedTop(outfit);}} className="min-h-11 rounded-xl border border-[#e8a045]/60 px-4 py-2 font-semibold text-[#f3d49e]">Équiper cette tenue en jeu</button><p role="status" className="mt-2 text-xs text-[#9ad3b0]">{equippedTop===outfit ? 'Tenue équipée. Tu peux retourner au jeu.' : ''}</p></div>}
-                    <div><p className="mb-2 font-bold">Coiffure</p><div className="flex flex-wrap gap-2">{([["braids", "Nattes collées"], ["short", "Coiffure originale"], ["bald", "Sans cheveux"]] as const).map(([id,label]) => <button key={id} onClick={() => setHairStyle(id)} className={`rounded-xl px-3 py-3 ${hairStyle === id ? "bg-[#e8a045] text-black" : "bg-white/10"}`}>{label}</button>)}</div></div>
-                    <div><p className="mb-2 font-bold">Lunettes</p><div className="flex gap-2">{([["none", "Sans"], ["glasses", "Avec lunettes"]] as const).map(([id,label]) => <button key={id} onClick={() => setAccessory(id)} className={`rounded-xl px-3 py-3 ${accessory === id ? "bg-[#e8a045] text-black" : "bg-white/10"}`}>{label}</button>)}</div></div>
+                    <fieldset><legend className="mb-2 font-bold">Pantalon</legend><div className="flex flex-wrap gap-2">{[['original','Pantalon jaune'],['dakar-print','Imprimé Dakar']].map(([id,label])=><button type="button" key={id} aria-pressed={outfitPants(outfit)===id} onClick={()=>setOutfit(current=>combineOutfit(outfitTop(current),id,outfitShoes(current)))} className={`min-h-11 rounded-xl px-3 py-3 ${outfitPants(outfit)===id ? 'bg-[#e8a045] text-black' : 'bg-white/10'}`}>{label}</button>)}</div><p className="mt-2 text-xs leading-relaxed text-white/55">Motif géométrique original, inspiré des imprimés contemporains de Dakar. Indigo, ocre et crème. Essai gratuit.</p></fieldset>
+                    <fieldset><legend className="mb-2 font-bold">Chaussures</legend><div className="flex flex-wrap gap-2">{SHOE_STYLES.map(id=><button type="button" key={id} aria-pressed={outfitShoes(outfit)===id} onClick={()=>setOutfit(current=>combineOutfit(outfitTop(current),outfitPants(current),id))} className={`min-h-11 rounded-xl px-3 py-3 ${outfitShoes(outfit)===id ? 'bg-[#e8a045] text-black' : 'bg-white/10'}`}>{{original:'Baskets originales','everyday-sneakers':'Baskets crème','leather-sandals':'Sandales en cuir'}[id]}</button>)}</div><p className="mt-2 text-xs leading-relaxed text-white/55">Change de chaussures sans changer le haut ni le pantalon. Essai gratuit.</p></fieldset>
+                    </>}
+                    {previewOnly && <div><button type="button" onClick={()=>{update({gender,outfit,facialFeatures,skinTone,hairStyle,accessory});setSavedAppearance(appearanceKey);}} className="min-h-11 rounded-xl border border-[#e8a045]/60 px-4 py-2 font-semibold text-[#f3d49e]">Enregistrer le personnage</button><p role="status" className="mt-2 text-xs text-[#9ad3b0]">{savedAppearance===appearanceKey ? 'Personnage enregistré. Tu peux retourner au jeu.' : ''}</p></div>}
+                    <div><p className="mb-2 font-bold">Coiffure</p><div className="flex flex-wrap gap-2">{([["braids", "Nattes collées"], ["short", gender==='Homme'?'Coupe courte':'Coiffure originale'], ["bald", "Sans cheveux"]] as const).map(([id,label]) => <button type="button" key={id} aria-pressed={hairStyle===id} onClick={() => setHairStyle(id)} className={`min-h-11 rounded-xl px-3 py-3 ${hairStyle === id ? "bg-[#e8a045] text-black" : "bg-white/10"}`}>{label}</button>)}</div></div>
+                    {gender==='Femme'&&<div><p className="mb-2 font-bold">Lunettes</p><div className="flex gap-2">{([["none", "Sans"], ["glasses", "Avec lunettes"]] as const).map(([id,label]) => <button key={id} onClick={() => setAccessory(id)} className={`rounded-xl px-3 py-3 ${accessory === id ? "bg-[#e8a045] text-black" : "bg-white/10"}`}>{label}</button>)}</div></div>}
                   </div>
                 </div>
               </Step>
@@ -218,14 +238,14 @@ export function CharacterCreationV2({ previewOnly = false }: { previewOnly?: boo
   );
 }
 
-function Step({ eyebrow, title, children }: { eyebrow: string; title: string; children: React.ReactNode }) {
+function Step({ eyebrow, title, children,wide=false }: { eyebrow: string; title: string; children: React.ReactNode;wide?:boolean }) {
   return (
     <motion.div
       initial={{ opacity: 0, x: 45 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -45 }}
       transition={{ type: "spring", damping: 24 }}
-      className="mx-auto max-w-2xl"
+      className={`mx-auto ${wide?'max-w-5xl':'max-w-2xl'}`}
     >
       <p className="font-bold text-[#e8a045]">{eyebrow}</p>
       <h1 className="mt-2 text-4xl font-black leading-[.95] tracking-[-.045em] md:text-6xl">{title}</h1>

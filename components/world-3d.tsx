@@ -33,7 +33,10 @@ import { world3DFoliageLayout } from "@/lib/world-3d-foliage-layout";
 import { fitBuildingToLot } from "@/lib/world-3d-building-fit";
 import { world3DBuildingStyle } from "@/lib/world-3d-building-style";
 import { outdoorMarker } from "@/lib/world-3d-outdoor";
-import { createWorld3DAvatar, createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar, triggerWorld3DAvatarAnimation, world3DAvatarLocked, world3DAvatarRunning, world3DAvatarState } from "@/lib/world-3d-avatar";
+import { createWorld3DAvatar, createWorld3DCharacterAvatar, createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar, triggerWorld3DAvatarAnimation, world3DAvatarLocked, world3DAvatarRunning, world3DAvatarState } from "@/lib/world-3d-avatar";
+import { npcForResident, npcForPlace } from '@/lib/npc-catalog';
+import { npcOutdoorAnchor } from '@/lib/npc-placement';
+import {decodeFace} from '@/lib/facial-features';
 import { AVATAR_ANIMATION_LABELS, AVATAR_EMOTES } from "@/lib/world-3d-animation-catalog";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { advanceWorld3DResident } from "@/lib/world-3d-residents";
@@ -423,12 +426,24 @@ export default function World3D() {
     scene.add(lampPosts, lampBulbs);
     const residentActors = new Map<string, THREE.Group>();
     for (const resident of residents) {
-      const person = createWorld3DAvatar(resident.look); scene.add(person);
+      // Distant residents keep a cheap proxy. Load the detailed rig only when
+      // the player approaches; names, routes and population counts stay intact.
+      const person = createWorld3DAvatar(resident.look);
+      scene.add(person);
       person.position.set(X(resident.position.x + 0.5), 0, Z(resident.position.y + 0.5));
       person.rotation.y = (resident.position.x + resident.position.y) % 4 * Math.PI / 2;
       residentActors.set(resident.name, person);
     }
     const peerActors = new Map<string, THREE.Group>();
+    const outdoorHosts:THREE.Group[]=[];
+    for(const place of places.filter(p=>p.outdoor)){
+      const profile=npcForPlace(place.id),point=npcOutdoorAnchor(map,place);
+      if(!profile||profile.gender!=='female'||!point)continue;
+      const actor=createWorld3DCharacterAvatar(profile.appearance,profile.id);
+      actor.position.set(X(point.x+.5),0,Z(point.y+.5));
+      const target=entrance(place);actor.rotation.y=Math.atan2(target.x-point.x,target.y-point.y);
+      scene.add(actor);outdoorHosts.push(actor);
+    }
     const syncPeers = () => {
       const visible = new Set<string>();
       for (const peer of peersRef.current) {
@@ -436,12 +451,13 @@ export default function World3D() {
         visible.add(peer.id);
         let actor = peerActors.get(peer.id);
         if (!actor) {
-          actor = createWorld3DAvatar({ skinTone: peer.skin_tone, outfitColor: peer.outfit_color }); scene.add(actor);
+          actor = createWorld3DPlayerAvatar({ gender:peer.outfit?.startsWith('male-')?'Homme':'Femme',skinTone: peer.skin_tone, outfitColor: peer.outfit_color, outfit:peer.outfit,hairStyle:peer.hair_style,facialFeatures:decodeFace(peer.eye_shape) }); scene.add(actor);
           peerActors.set(peer.id, actor);
         }
         actor.position.set(X(peer.position_x + 0.5), 0, Z(peer.position_z + 0.5));
+        syncWorld3DAvatar(actor,{gender:peer.outfit?.startsWith('male-')?'Homme':'Femme',skinTone:peer.skin_tone,outfitColor:peer.outfit_color,outfit:peer.outfit,hairStyle:peer.hair_style,facialFeatures:decodeFace(peer.eye_shape)});
       }
-      for (const [id, actor] of peerActors) if (!visible.has(id)) { scene.remove(actor); actor.traverse((part) => { if (part instanceof THREE.Mesh) { part.geometry.dispose(); const mats = Array.isArray(part.material) ? part.material : [part.material]; for (const material of mats) material.dispose(); } }); peerActors.delete(id); }
+      for (const [id, actor] of peerActors) if (!visible.has(id)) { actor.userData.disposed=true;scene.remove(actor); actor.traverse((part) => { if (part instanceof THREE.Mesh) { part.geometry.dispose(); const mats = Array.isArray(part.material) ? part.material : [part.material]; for (const material of mats) material.dispose(); } }); peerActors.delete(id); }
     };
     const character = createWorld3DPlayerAvatar(gameRef.current.player, () => gameRef.current.notify("Le personnage 3D n’a pas pu charger.")); scene.add(character); characterRef.current = character;
     let yaw = 0.6, pitch = 0.65, distance = 13, dragging = false, px = 0, py = 0, downX = 0, downY = 0, moved = false;
@@ -495,12 +511,23 @@ export default function World3D() {
       frame = requestAnimationFrame(tick);
       const dt = world3DFrameSeconds(clock.getDelta());
       if (cityHiddenRef.current || document.hidden) { keys.clear(); return; }
+      for(const actor of outdoorHosts)poseWorld3DAvatar(actor,false,null,clock.elapsedTime);
       for (const resident of residents) {
         const heading = advanceWorld3DResident(resident, map, dt);
-        const actor = residentActors.get(resident.name)!;
+        let actor = residentActors.get(resident.name)!;
+        const nearDistance=Math.hypot(resident.position.x-positionRef.current.x,resident.position.y-positionRef.current.y);
+        const profile=npcForResident(resident.name);
+        if(profile?.gender==='female' && nearDistance<36 && !actor.userData.npcDetailRequested){
+          const detail=createWorld3DCharacterAvatar(profile.appearance,profile.id);
+          detail.userData.npcDetailRequested=true;detail.position.copy(actor.position);detail.rotation.copy(actor.rotation);
+          actor.userData.disposed=true;scene.remove(actor);
+          actor.traverse(part=>{if(part instanceof THREE.Mesh){part.geometry.dispose();for(const material of Array.isArray(part.material)?part.material:[part.material])material.dispose();}});
+          scene.add(detail);residentActors.set(resident.name,detail);actor=detail;
+        }
+        actor.visible=nearDistance<45;
         actor.position.set(X(resident.position.x + 0.5), 0, Z(resident.position.y + 0.5));
         if (heading.x || heading.y) actor.rotation.y = Math.atan2(heading.x, heading.y);
-        if (Math.hypot(resident.position.x - positionRef.current.x, resident.position.y - positionRef.current.y) < 32)
+        if (nearDistance < 32)
           poseWorld3DAvatar(actor, !!(heading.x || heading.y), null, clock.elapsedTime);
       }
       if (clock.elapsedTime - lastLight > 10) {
@@ -515,6 +542,7 @@ export default function World3D() {
         setClockLabel((prior) => { const next = world3DClockLabel(hour); return prior === next ? prior : next; });
       }
       syncWorld3DAvatar(character, gameRef.current.player);
+      for(const actor of peerActors.values())poseWorld3DAvatar(actor,false,null,clock.elapsedTime);
       const pos = positionRef.current;
       const beforeX = pos.x, beforeY = pos.y;
       const avatarLocked = world3DAvatarLocked(character);
@@ -590,6 +618,9 @@ export default function World3D() {
       foliage.dispose();
       houses.dispose();
       buildings.dispose();
+      for(const actor of residentActors.values())actor.userData.disposed=true;
+      for(const actor of outdoorHosts)actor.userData.disposed=true;
+      for(const actor of peerActors.values())actor.userData.disposed=true;
       if (characterRef.current === character) characterRef.current = null;
       cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); window.removeEventListener("pagehide", savePosition);
       renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove);

@@ -1,0 +1,150 @@
+{
+  "parts": {
+    "male-body": {
+      "vertices": 4253,
+      "triangles": 7804,
+      "shapes": [
+        "Basis",
+        "nose_narrow",
+        "nose_wide",
+        "nose_rounded",
+        "nose_defined",
+        "mouth_thin",
+        "mouth_full",
+        "mouth_wide",
+        "mouth_narrow",
+        "eyes_small",
+        "eyes_large",
+        "eyes_almond",
+        "eyes_round",
+        "face_round",
+        "face_square",
+        "face_heart",
+        "face_long"
+      ]
+    },
+    "male-hair": {
+      "vertices": 4261,
+      "triangles": 8415,
+      "shapes": [
+        "Basis",
+        "nose_narrow",
+        "nose_wide",
+        "nose_rounded",
+        "nose_defined",
+        "mouth_thin",
+        "mouth_full",
+        "mouth_wide",
+        "mouth_narrow",
+        "eyes_small",
+        "eyes_large",
+        "eyes_almond",
+        "eyes_round",
+        "face_round",
+        "face_square",
+        "face_heart",
+        "face_long"
+      ]
+    },
+    "male-top": {
+      "vertices": 2542,
+      "triangles": 4747,
+      "shapes": [
+        "Basis",
+        "nose_narrow",
+        "nose_wide",
+        "nose_rounded",
+        "nose_defined",
+        "mouth_thin",
+        "mouth_full",
+        "mouth_wide",
+        "mouth_narrow",
+        "eyes_small",
+        "eyes_large",
+        "eyes_almond",
+        "eyes_round",
+        "face_round",
+        "face_square",
+        "face_heart",
+        "face_long"
+      ]
+    },
+    "male-pants": {
+      "vertices": 3147,
+      "triangles": 6043,
+      "shapes": [
+        "Basis"
+      ]
+    },
+    "male-shoes": {
+      "vertices": 1954,
+      "triangles": 3796,
+      "shapes": [
+        "Basis"
+      ]
+    },
+    "male-top-alternate": {
+      "vertices": 2542,
+      "triangles": 4747,
+      "shapes": [
+        "Basis",
+        "face_round",
+        "face_square",
+        "face_heart",
+        "face_long"
+      ]
+    },
+    "male-pants-alternate": {
+      "vertices": 3147,
+      "triangles": 6043,
+      "shapes": [
+        "Basis"
+      ]
+    },
+    "male-shoes-alternate": {
+      "vertices": 1954,
+      "triangles": 3796,
+      "shapes": [
+        "Basis"
+      ]
+    },
+    "male-scalp": {
+      "vertices": 811,
+      "triangles": 810,
+      "shapes": [
+        "Basis",
+        "eyes_small",
+        "eyes_large",
+        "eyes_almond",
+        "eyes_round",
+        "face_round",
+        "face_square",
+        "face_heart",
+        "face_long"
+      ]
+    },
+    "male-crop": {
+      "vertices": 7765,
+      "triangles": 9648,
+      "shapes": [
+        "Basis",
+        "face_round",
+        "face_square",
+        "face_heart",
+        "face_long"
+      ]
+    }
+  },
+  "tones": [
+    "3e2720",
+    "62402d",
+    "89583c",
+    "b78059",
+    "dba982"
+  ],
+  "sourceUnchanged": true,
+  "notes": [
+    "23 original joints; fingers are not independently rigged",
+    "Garments replace complete covered surfaces; no unclothed body claimed"
+  ]
+}

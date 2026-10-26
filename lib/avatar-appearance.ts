@@ -1,4 +1,5 @@
 export type AvatarAppearance = {
+  facialFeatures?: import('./facial-features').FacialFeatures;
   skinTone: string;
   outfitColor: string;
   outfit?: string;

@@ -1,5 +1,7 @@
 import * as THREE from "three";
-import { loadModularTop, loadModularPants, coveredTopTriangles, triangleKey, attachModularTop, INDIGO_TOP, DAKAR_PANTS, outfitTop, outfitPants } from "./modular-top";
+import {prepareFacialCustomization,applyFacialCustomization} from './facial-customization';
+import type {FacialFeatures} from './facial-features';
+import { loadModularTop, loadModularPants, loadModularShoes, coveredTopTriangles, triangleKey, attachModularTop, INDIGO_TOP, DAKAR_PANTS, outfitTop, outfitPants, outfitShoes } from "./modular-top";
 
 type HairData = { regions: Record<string, number[][]>; position: number[]; normal: number[]; scalpPosition: number[]; scalpNormal: number[]; scalpUv: number[]; scalpColor: number[] };
 let dataPromise: Promise<HairData> | undefined;
@@ -13,9 +15,8 @@ export async function preparePlayerCustomization(model: THREE.Group) {
   const data: HairData = await (dataPromise ??= fetch("/avatars/customization/cornrows-source.json?v=2").then(r => { if (!r.ok) throw new Error("Hair asset unavailable"); return r.json() as Promise<HairData>; }));
   const repaired = await (headPromise ??= fetch("/avatars/customization/head-rebuild.json?v=2").then(r => { if (!r.ok) throw new Error("Head asset unavailable"); return r.json() as Promise<HeadData>; }));
   const cleanup = new Map(repaired.retouch.map(p => [key(p[0],p[1],p[2]),p[3]]));
-  const top=await loadModularTop();
+  const [top,pants,shoes]=await Promise.all([loadModularTop(),loadModularPants(),loadModularShoes()]);
   const covered=coveredTopTriangles(top);
-  const pants=await loadModularPants();
   const coveredPants=coveredTopTriangles(pants);
   const bodyCells=new Map<string,number[][]>();
   for(const [index,p] of repaired.skinBody.entries()) {
@@ -75,6 +76,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, playerSkinTone, skinCoverage);`);
     const pantsIndex=materials.length;
     const pantsMaterial=original.clone();pantsMaterial.onBeforeCompile=original.onBeforeCompile;pantsMaterial.customProgramCacheKey=original.customProgramCacheKey;
     materials.push(pantsMaterial);
+    const shoesIndex=materials.length;
+    const shoesMaterial=original.clone();shoesMaterial.onBeforeCompile=original.onBeforeCompile;shoesMaterial.customProgramCacheKey=original.customProgramCacheKey;
+    materials.push(shoesMaterial);
     geometry.clearGroups();
     const counts: Record<string, number> = {};
     let last = -1, start = 0;
@@ -93,7 +97,11 @@ diffuseColor.rgb = mix(diffuseColor.rgb, playerSkinTone, skinCoverage);`);
       const isCovered=covered.has(triangleKey(ids.map(id=>bodyIndices[id])));
       const isPants=coveredPants.has(triangleKey(ids.map(id=>bodyIndices[id])));
       if(isCovered && isPants) throw new Error('Top/pants coverage overlaps');
-      const material = isPants ? pantsIndex : isCovered ? coveredIndex : region+1;
+      // Only the imported sole/upper islands are below 13 cm and outside the
+      // body vertex map. Never hide the actual ankle or toes with the shoes.
+      const isShoes=ids.every(id=>bodyIndices[id]<0 && positions.getY(id)<13);
+      const material = isShoes ? shoesIndex : isPants ? pantsIndex : isCovered ? coveredIndex : region+1;
+      if(isShoes) counts.modularShoes=(counts.modularShoes ?? 0)+1;
       if(isPants) counts.modularPants=(counts.modularPants ?? 0)+1;
       if(isCovered) counts.modularTop=(counts.modularTop ?? 0)+1;
       if (region >= 0) counts[regions[region].name] = (counts[regions[region].name] ?? 0)+1;
@@ -105,6 +113,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, playerSkinTone, skinCoverage);`);
     o.userData.customizationCounts = counts;
     o.userData.coveredTopMaterialIndex=coveredIndex;
     o.userData.coveredPantsMaterialIndex=pantsIndex;
+    o.userData.coveredShoesMaterialIndex=shoesIndex;
     if(counts.modularTop!==top.expectedCoveredTriangles) throw new Error(`Top coverage mismatch: ${counts.modularTop}/${top.expectedCoveredTriangles}`);
     if(counts.modularPants!==pants.expectedCoveredTriangles) throw new Error(`Pants coverage mismatch: ${counts.modularPants}/${pants.expectedCoveredTriangles}`);
   });
@@ -115,6 +124,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, playerSkinTone, skinCoverage);`);
   model.traverse(o => { if (o instanceof THREE.SkinnedMesh) { sourceMesh=o; skinMaterial = Array.isArray(o.material) ? o.material[0] : o.material; } });
   if(sourceMesh) attachModularTop(sourceMesh,top);
   if(sourceMesh) attachModularTop(sourceMesh,pants);
+  if(sourceMesh) for(const variant of Object.values(shoes.variants)) attachModularTop(sourceMesh,variant);
   for (const scalp of [false,true]) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position",new THREE.Float32BufferAttribute(scalp ? repaired.skull.bindPosition ?? repaired.skull.position : repaired.hairPosition,3));
@@ -191,20 +201,26 @@ diffuseColor.rgb = mix(diffuseColor.rgb, playerSkinTone, skinCoverage);`);
     const material = new THREE.MeshPhongMaterial({color:new THREE.Color().setRGB(repaired.skin[0],repaired.skin[1],repaired.skin[2]),specular:new THREE.Color().setRGB(.025,.025,.025),shininess:8,side:THREE.DoubleSide});
     const mesh=new THREE.Mesh(geometry,material);mesh.name=ear.name ?? "repaired-ear";mesh.castShadow=true;head.add(mesh);
   }
+  if(sourceMesh) prepareFacialCustomization(model,sourceMesh);
 }
 
-export function applyPlayerCustomization(model: THREE.Group, hairStyle?: string, accessory?: string, skinTone?: string, outfit?: string) {
+export function applyPlayerCustomization(model: THREE.Group, hairStyle?: string, accessory?: string, skinTone?: string, outfit?: string, facialFeatures?:Partial<FacialFeatures>) {
+  applyFacialCustomization(model,facialFeatures);
   const uniform=model.userData.playerSkinUniform as {value:THREE.Color} | undefined;
   if(uniform && skinTone && /^#[0-9a-f]{6}$/i.test(skinTone)) uniform.value.set(skinTone);
   const braided = hairStyle === "braids";
   const indigo=outfitTop(outfit)===INDIGO_TOP;
   const printed=outfitPants(outfit)===DAKAR_PANTS;
+  const shoes=outfitShoes(outfit);
   model.traverse(o => {
     if (!(o instanceof THREE.Mesh)) return;
     if(o.userData.modularTop) o.visible=indigo;
     if(o.userData.modularPants) o.visible=printed;
+    if(o.userData.modularShoes) o.visible=o.userData.modularShoes===shoes;
+    if(o.userData.shoeSkin && uniform) (o.material as THREE.MeshPhongMaterial).color.copy(uniform.value);
     if(Array.isArray(o.material) && typeof o.userData.coveredTopMaterialIndex==="number") o.material[o.userData.coveredTopMaterialIndex].visible=!indigo;
     if(Array.isArray(o.material) && typeof o.userData.coveredPantsMaterialIndex==='number') o.material[o.userData.coveredPantsMaterialIndex].visible=!printed;
+    if(Array.isArray(o.material) && typeof o.userData.coveredShoesMaterialIndex==='number') o.material[o.userData.coveredShoesMaterialIndex].visible=shoes==='original';
     if (o.name === "reference-cornrows") o.visible = braided;
     if (o.name === "reference-scalp") o.visible = true;
     if(uniform && (o.name==="reference-scalp" || o.name.startsWith("HeadReference_Ear_"))) {

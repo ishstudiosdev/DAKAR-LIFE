@@ -1,0 +1,40 @@
+{
+  "version": "5.2.2 LTS",
+  "triangles": 8116,
+  "meshes": 6,
+  "boundsBlender": {
+    "min": [
+      -1.3000000715255737,
+      -1.559999942779541,
+      0.0
+    ],
+    "max": [
+      1.2999998331069946,
+      1.5799999237060547,
+      1.2000000476837158
+    ]
+  },
+  "spec": {
+    "id": "bed-teranga",
+    "name": "Lit Teranga",
+    "units": "metres",
+    "width": 2.6,
+    "depth": 3.3,
+    "height": 1.2,
+    "mattressWidth": 2.3,
+    "mattressDepth": 2.98,
+    "mattressTop": 0.845,
+    "sleepSurface": 0.9,
+    "minimumWidth": 1.8,
+    "minimumDepth": 2.7,
+    "rootLongitudinalFactor": -0.15,
+    "mainFootprint": {
+      "x": 0,
+      "y": 0,
+      "w": 3,
+      "d": 4
+    },
+    "triangleBudget": 12000,
+    "drawCallBudget": 6
+  }
+}

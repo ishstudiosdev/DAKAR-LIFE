@@ -5,7 +5,7 @@ global.window={URL:{createObjectURL:()=>''}};
 global.document={createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(v){}})};
 (async()=>{
   const files={};
-  for(const id of ['cornrows-source','head-rebuild','indigo-top','dakar-pants']) files[id]=JSON.parse(fs.readFileSync(`public/avatars/customization/${id}.json`));
+  for(const id of ['cornrows-source','head-rebuild','indigo-top','dakar-pants','shoes']) files[id]=JSON.parse(fs.readFileSync(`public/avatars/customization/${id}.json`));
   global.fetch=async url=>({ok:true,json:async()=>files[Object.keys(files).find(id=>url.includes(id))]});
   const {FBXLoader}=await import('three/addons/loaders/FBXLoader.js');
   const bytes=fs.readFileSync('public/avatars/Ch03_nonPBR.fbx');

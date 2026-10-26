@@ -14,6 +14,8 @@ assert.equal(avatarLocomotion(moveTime, true), 'run', 'run begins at exactly fiv
 moveTime = nextMoveTime(moveTime, false, 0.01);
 assert.equal(moveTime, 0, 'stopping resets the timer');
 assert.equal(avatarLocomotion(nextMoveTime(moveTime, true, 0.01), true), 'walk', 'next move starts walking');
+assert.equal(avatarLocomotion(60,true,true),'walk','fixed-speed NPC routes retain walking poses');
+assert.equal(avatarLocomotion(60,true),'run','player timed running remains unchanged');
 assert.equal(AVATAR_EMOTES.length, 10);
 
 for (const id of Object.keys(AVATAR_ANIMATIONS)) {

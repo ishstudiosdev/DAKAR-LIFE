@@ -1,0 +1,18 @@
+{
+  "id":"bed-teranga",
+  "name":"Lit Teranga",
+  "units":"metres",
+  "width":2.6,
+  "depth":3.3,
+  "height":1.2,
+  "mattressWidth":2.30,
+  "mattressDepth":2.98,
+  "mattressTop":0.845,
+  "sleepSurface":0.900,
+  "minimumWidth":1.8,
+  "minimumDepth":2.7,
+  "rootLongitudinalFactor":-0.15,
+  "mainFootprint":{"x":0,"y":0,"w":3,"d":4},
+  "triangleBudget":12000,
+  "drawCallBudget":6
+}

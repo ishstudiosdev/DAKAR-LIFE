@@ -1,0 +1,43 @@
+{
+  "groups": 4,
+  "choicesPerGroup": 5,
+  "combinedOptions": 625,
+  "paritySamples": 120,
+  "cageProbes": 43750,
+  "minDeterminant": 0.16298287790197863,
+  "actualGeometryOptions": 20,
+  "distinctMaximumDisplacementsMm": {
+    "nose": {
+      "original": 0,
+      "narrow": 5.6303322315216064,
+      "wide": 6.6860175132751465,
+      "rounded": 3.644561767578125,
+      "defined": 7.890043258666992
+    },
+    "mouth": {
+      "original": 0,
+      "thin": 4.608306884765625,
+      "full": 5.2667236328125,
+      "wide": 8.469517230987549,
+      "narrow": 8.469517230987549
+    },
+    "eyes": {
+      "original": 0,
+      "small": 5.198736190795898,
+      "large": 4.621100425720215,
+      "almond": 6.355133056640625,
+      "round": 4.5550537109375
+    },
+    "face": {
+      "round": 10.809774398803711,
+      "oval": 0,
+      "square": 21.892662048339844,
+      "heart": 12.894997596740723,
+      "long": 14.05670166015625
+    }
+  },
+  "posedSamples": 12,
+  "maxMorphUpdateMs": 285.8146999999999,
+  "resetExact": true,
+  "sourceRigUnchanged": true
+}

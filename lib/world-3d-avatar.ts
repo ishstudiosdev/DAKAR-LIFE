@@ -1,11 +1,19 @@
 import * as THREE from "three";
+import {faceKey,decodeFace,type FacialFeatures} from './facial-features';
 import { preparePlayerCustomization, applyPlayerCustomization } from "./player-customization";
 import { boubouDesign } from "./boubou-catalog";
 import type { ActionSound } from "./action-presentation";
 import { World3DAvatarAnimator } from "./world-3d-avatar-animator";
 import type { AvatarAnimationId } from "./world-3d-animation-catalog";
+import { MARIEME_APPEARANCE, prepareMariemeHair, styleMarieme } from './marieme-character';
+import { FATOU_APPEARANCE, prepareFatouOutfit, styleFatou } from './fatou-character';
+import { npcById } from './npc-catalog';
+import { prepareNpcWardrobe, styleNpcWardrobe } from './npc-wardrobe';
+import {MALE_ASSET_ROOT,MALE_PLAYER_URL,isMalePlayer,loadMaleSkinImages,loadMaleHeadImages,prepareMaleCustomization,prepareMaleClothShader,applyMaleCustomization,loadMaleAnimation} from './male-customization';
 
 export type World3DAppearance = {
+  facialFeatures?: Partial<FacialFeatures>;
+  eyeShape?: string;
   gender?: string;
   skinTone: string;
   outfitColor: string;
@@ -19,6 +27,7 @@ export type World3DAppearance = {
 
 type RigBone = { bone: THREE.Bone; rest: THREE.Quaternion };
 type PlayerRig = {
+  male?:boolean;
   model: THREE.Group;
   bones: Map<string, RigBone>;
   animator: World3DAvatarAnimator;
@@ -27,6 +36,22 @@ const PLAYER_MODEL_URL = "/avatars/Ch03_nonPBR.fbx";
 const playerAxis = new THREE.Vector3(1, 0, 0);
 const playerSwing = new THREE.Quaternion();
 let playerTemplatePromise: Promise<{ model: THREE.Group; clone: (source: THREE.Object3D) => THREE.Object3D }> | null = null;
+let maleTemplatePromise:ReturnType<typeof playerTemplate>|null=null;
+function maleTemplate(){
+  if(!maleTemplatePromise)maleTemplatePromise=Promise.all([
+    import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js'),loadMaleSkinImages(),loadMaleHeadImages(),
+  ]).then(async([{GLTFLoader},{clone},skinImages,headImages])=>{
+    const [gltf,clothMask]=await Promise.all([new GLTFLoader().loadAsync(MALE_PLAYER_URL),new THREE.TextureLoader().loadAsync(`${MALE_ASSET_ROOT}/cloth-mask.png`)]);
+    clothMask.flipY=false;clothMask.colorSpace=THREE.NoColorSpace;
+    const source=gltf.scene;
+    const model=new THREE.Group();model.add(source);model.userData.maleSkinImages=skinImages;
+    model.userData.maleHeadImages=headImages;
+    // Store only image data in cloneable userData; each avatar owns its GPU mask.
+    model.userData.maleClothMaskImage=clothMask.image;clothMask.dispose();
+    return {model,clone};
+  }).catch(error=>{maleTemplatePromise=null;throw error;});
+  return maleTemplatePromise;
+}
 
 /** Game movement owns world position; the clip only poses the skeleton in place. */
 export function inPlaceWalkClip(clip: THREE.AnimationClip): THREE.AnimationClip {
@@ -79,15 +104,55 @@ function independentPlayerCopy(source: THREE.Object3D): THREE.Group {
   return model;
 }
 
+function releaseCharacterVisuals(root:THREE.Object3D){
+  const textures=new Set<THREE.Texture>();
+  root.traverse(part=>{if(part instanceof THREE.Mesh){
+    part.geometry.dispose();
+    for(const material of Array.isArray(part.material)?part.material:[part.material]){
+      for(const value of Object.values(material))if(value instanceof THREE.Texture)textures.add(value);
+      material.dispose();
+    }
+  }});
+  for(const texture of textures)texture.dispose();
+}
+
 /** Reuse the player skeleton for a named character while keeping their styling independent. */
-export function createWorld3DCharacterAvatar(appearance: World3DAppearance, character: "player" | "fatou" = "player", onError?: () => void): THREE.Group {
+export function createWorld3DCharacterAvatar(appearance: World3DAppearance, character = "player", onError?: () => void, onReady?:()=>void): THREE.Group {
+  const profile=npcById(character);
+  if(profile)appearance=profile.appearance;
+  if (character === 'marieme') appearance = MARIEME_APPEARANCE;
+  if (character === 'fatou') appearance = FATOU_APPEARANCE;
+  appearance={...appearance,facialFeatures:appearance.facialFeatures??decodeFace(appearance.eyeShape)};
   const group = createWorld3DAvatar(appearance);
-  const ready=playerTemplate().then(async ({ model, clone }) => {
+  group.userData.character = character;
+  if(profile?.assetStatus==='male-integration-pending'){
+    group.userData.assetPending='male-integration';
+    return group; // Never render the female FBX as a claimed male character.
+  }
+  const male=character==='player'&&isMalePlayer(appearance.gender);
+  const ready=(male?maleTemplate():playerTemplate()).then(async ({ model, clone }) => {
     if (group.userData.disposed) return;
     const figure = independentPlayerCopy(clone(model));
-    await preparePlayerCustomization(figure);
-    if (group.userData.disposed) return;
-    applyPlayerCustomization(figure, appearance.hairStyle, appearance.accessory, appearance.skinTone, appearance.outfit);
+    if(male){
+      prepareMaleCustomization(figure,model.userData.maleSkinImages,model.userData.maleHeadImages);
+      const mask=new THREE.Texture(model.userData.maleClothMaskImage);mask.flipY=false;mask.minFilter=THREE.LinearFilter;mask.generateMipmaps=false;mask.needsUpdate=true;
+      prepareMaleClothShader(figure,mask);
+      // Existing avatar disposal walks material texture properties.
+      figure.traverse(part=>{if(part instanceof THREE.Mesh)for(const material of Array.isArray(part.material)?part.material:[part.material])Object.assign(material,{maleClothMask:mask});});
+    }
+    else await preparePlayerCustomization(figure);
+    if (character === 'marieme') await prepareMariemeHair(figure);
+    if (character === 'fatou') await prepareFatouOutfit(figure);
+    if(profile && character!=='marieme' && character!=='fatou')await prepareNpcWardrobe(figure,profile);
+    if (group.userData.disposed) {
+      figure.traverse(part=>{if(part instanceof THREE.Mesh){part.geometry.dispose();for(const material of Array.isArray(part.material)?part.material:[part.material]){for(const value of Object.values(material))if(value instanceof THREE.Texture)value.dispose();material.dispose();}}});
+      return;
+    }
+    if(male)applyMaleCustomization(figure,appearance);
+    else applyPlayerCustomization(figure, appearance.hairStyle, appearance.accessory, appearance.skinTone, appearance.outfit, appearance.facialFeatures);
+    if (character === 'marieme') styleMarieme(figure);
+    if (character === 'fatou') styleFatou(figure);
+    if(profile && character!=='marieme' && character!=='fatou')styleNpcWardrobe(figure,profile);
     const bones = new Map<string, RigBone>();
     figure.traverse((part) => {
       if (part instanceof THREE.Bone) bones.set(part.name, { bone: part, rest: part.quaternion.clone() });
@@ -100,39 +165,21 @@ export function createWorld3DCharacterAvatar(appearance: World3DAppearance, char
     });
     group.clear();
     group.add(figure);
-    if (character === "fatou") addFatouMarketLook(group);
-    const rig: PlayerRig = { model: figure, bones, animator: new World3DAvatarAnimator(figure, appearance.gender) };
+    const rig: PlayerRig = { model: figure, bones, male, animator: new World3DAvatarAnimator(figure, appearance.gender, male?loadMaleAnimation:undefined) };
     group.userData.playerRig = rig;
     const pending = group.userData.pendingAnimation as AvatarAnimationId | undefined;
     if (pending) { rig.animator.trigger(pending); delete group.userData.pendingAnimation; }
     const pendingPosture = group.userData.pendingPosture as "sit" | "sleep" | undefined;
     if (pendingPosture) { rig.animator.hold(pendingPosture); delete group.userData.pendingPosture; }
+    onReady?.();
   });
   group.userData.ready=ready;
-  void ready.catch((error) => { console.error("Dakar Life player FBX failed to load", error); onError?.(); });
+  void ready.catch((error) => { if(group.userData.disposed)return;console.error("Dakar Life character failed to load", error); onError?.(); });
   return group;
 }
 
 export function createWorld3DPlayerAvatar(appearance: World3DAppearance, onError?: () => void): THREE.Group {
   return createWorld3DCharacterAvatar(appearance, "player", onError);
-}
-
-/** Fatou's removable market-vendor silhouette; the common FBX mesh and animation rig remain untouched. */
-function addFatouMarketLook(group: THREE.Group): void {
-  const cloth = new THREE.MeshStandardMaterial({ color: 0xc45533, roughness: 0.95, side: THREE.DoubleSide });
-  const trim = new THREE.MeshStandardMaterial({ color: 0xf1c46f, roughness: 0.85 });
-  const wrap = new THREE.Mesh(new THREE.SphereGeometry(0.23, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.54), cloth);
-  wrap.position.set(0, 1.67, 0); wrap.scale.set(1.13, 0.62, 1.08); group.add(wrap);
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), cloth);
-  knot.position.set(0.16, 1.83, -0.11); knot.scale.set(1.2, 0.7, 0.8); group.add(knot);
-  const apron = new THREE.Mesh(new THREE.PlaneGeometry(0.57, 0.76), cloth);
-  apron.position.set(0, 0.91, 0.19); group.add(apron);
-  for (const x of [-0.24, 0.24]) {
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.42, 0.025), trim);
-    strap.position.set(x, 1.39, 0.18); strap.rotation.z = x < 0 ? -0.13 : 0.13; group.add(strap);
-  }
-  const hem = new THREE.Mesh(new THREE.BoxGeometry(0.57, 0.035, 0.02), trim);
-  hem.position.set(0, 0.54, 0.2); group.add(hem);
 }
 
 const tint = (value: string | undefined, fallback: number) => {
@@ -215,10 +262,38 @@ function drawAppearance(group: THREE.Group, appearance: World3DAppearance) {
 }
 
 export function syncWorld3DAvatar(group: THREE.Group, appearance: World3DAppearance): void {
+  appearance={...appearance,facialFeatures:appearance.facialFeatures??decodeFace(appearance.eyeShape)};
+  const profile=npcById(group.userData.character);
+  if(profile)appearance=profile.appearance;
+  if (group.userData.character === 'marieme') appearance = MARIEME_APPEARANCE;
+  if (group.userData.character === 'fatou') appearance = FATOU_APPEARANCE;
+  if(group.userData.rigReloading)return;
+  const previous=group.userData.playerRig as PlayerRig|undefined;
+  if(previous&&group.userData.character==='player'&&!!previous.male!==isMalePlayer(appearance.gender)){
+    if(group.userData.rigReloadFailed===appearance.gender)return;
+    group.userData.rigReloading=true;
+    // A model change replaces the complete private rig. Never apply a male
+    // deformation cage to the female mesh, or keep both figures in the scene.
+    const replacement=createWorld3DCharacterAvatar(appearance,'player',()=>{
+      group.userData.rigReloading=false;group.userData.rigReloadFailed=appearance.gender;
+    },()=>{
+      const next=replacement.userData.playerRig as PlayerRig;
+      if(group.userData.disposed){releaseCharacterVisuals(next.model);return;}
+      previous.animator.mixer.stopAllAction();previous.animator.mixer.uncacheRoot(previous.model);
+      releaseCharacterVisuals(previous.model);group.clear();group.add(next.model);
+      group.userData.playerRig=next;group.userData.rigAppearanceKey=undefined;
+      group.userData.rigReloading=false;group.userData.rigReloadFailed=undefined;
+    });
+    return;
+  }
   if (group.userData.playerRig) {
-    const key = `${appearance.gender}|${appearance.skinTone}|${appearance.hairStyle}|${appearance.accessory}|${appearance.outfit}`;
+    const key = `${appearance.gender}|${appearance.skinTone}|${appearance.hairStyle}|${appearance.accessory}|${appearance.outfit}|${faceKey(appearance.facialFeatures)}`;
     if (group.userData.rigAppearanceKey !== key) {
-      applyPlayerCustomization(group.userData.playerRig.model, appearance.hairStyle, appearance.accessory, appearance.skinTone, appearance.outfit);
+      if(group.userData.playerRig.male)applyMaleCustomization(group.userData.playerRig.model,appearance);
+      else applyPlayerCustomization(group.userData.playerRig.model, appearance.hairStyle, appearance.accessory, appearance.skinTone, appearance.outfit, appearance.facialFeatures);
+      if (group.userData.character === 'marieme') styleMarieme(group.userData.playerRig.model);
+      if (group.userData.character === 'fatou') styleFatou(group.userData.playerRig.model);
+      if(profile && profile.id!=='marieme' && profile.id!=='fatou')styleNpcWardrobe(group.userData.playerRig.model,profile);
       group.userData.rigAppearanceKey = key;
     }
     return;
@@ -277,7 +352,9 @@ export function world3DAvatarState(group: THREE.Group): string {
 export function poseWorld3DAvatar(group: THREE.Group, moving: boolean, action: ActionSound | null, time: number): void {
   const rig = group.userData.playerRig as PlayerRig | undefined;
   if (rig) {
-    if (rig.animator.update(moving, action, time)) { rig.model.position.y = 0; return; }
+    // Residents stroll at their existing fixed route speed. The player's timed
+    // walk-to-run rule must not turn that same slow NPC route into a running pose.
+    if (rig.animator.update(moving, action, time, !!npcById(group.userData.character))) { rig.model.position.y = 0; return; }
     const stride = moving ? Math.sin(time * 10) * 0.34 : 0;
     const rotate = (name: string, angle: number) => {
       const joint = rig.bones.get(`mixamorig${name}`);

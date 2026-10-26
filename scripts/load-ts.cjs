@@ -10,8 +10,7 @@ module.exports = function load(file) {
   new Function('module', 'exports', 'require', code)(mod, mod.exports, name => {
     if (!name.startsWith('.') && !name.startsWith('@/')) return require(name);
     const target = name.startsWith('@/') ? path.resolve(name.slice(2)) : path.resolve(path.dirname(file), name);
-    if (target.endsWith('.json')) return require(target);
-    return module.exports(target.endsWith('.ts') ? target : target + '.ts');
+    return target.endsWith('.json') ? JSON.parse(fs.readFileSync(target,'utf8')) : module.exports(target.endsWith('.ts') ? target : target + '.ts');
   });
   return mod.exports;
 };
