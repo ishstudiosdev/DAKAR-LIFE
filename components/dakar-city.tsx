@@ -16,6 +16,8 @@ import {AVATAR_EMOTES,AVATAR_ANIMATION_LABELS,type AvatarAnimationId} from '@/li
 import {disposeStudy} from '@/lib/city-study-kit';
 import {activitiesAt,quoteCityActivity,finishCityActivity} from '@/lib/city-activities';
 import {venueForPlace} from '@/lib/venues';
+import {neighborhoodArea} from '@/lib/dakar-neighborhood-surfaces';
+import {getActiveCityEditorDocument} from '@/lib/dakar-city-layout';
 import {heartbeat} from '@/lib/multiplayer';
 import {useGame} from './game-provider';
 import {useWorld3DQuest} from './world-3d-quest';
@@ -74,6 +76,7 @@ function DakarCityRuntime(){
   const [near,setNear]=useState<string|null>(null),[driving,setDriving]=useState(false),[speed,setSpeed]=useState(0),[position,setPosition]=useState<Point>(CITY_LAYOUT.spawn);
   const [selected,setSelected]=useState('sandaga-market'),[status,setStatus]=useState('WASD to walk · Drag to turn · E to enter · M for the map'),[mission,setMission]=useState('');
   const missionRef=useRef<{timer:ReturnType<typeof setTimeout>}|null>(null),paused=useRef(false);paused.current=!!inside||mapOpen||phone||!!mission;
+  const areaDocument=getActiveCityEditorDocument(),currentArea=areaDocument?neighborhoodArea(areaDocument,position.x,position.z):undefined;
   const nearBuilding=CITY_LAYOUT.buildings.find(b=>b.id===near),currentDistrict=CITY_LAYOUT.buildings.reduce((best,b)=>Math.hypot(b.x-position.x,b.z-position.z)<Math.hypot(best.x-position.x,best.z-position.z)?b:best,CITY_LAYOUT.buildings[0]??{district:'centre-ville',x:0,z:0}).district;
   const startActivity=(b:CityBuilding)=>{
     if(missionRef.current)return;const activity=activitiesAt(b.id)[0];if(!activity)return;
@@ -115,9 +118,10 @@ function DakarCityRuntime(){
     };
     const updateViewRange=()=>{
       const street=activeView==='street',far=qualityMode==='high'?330:qualityMode==='performance'?110:180;
-      camera.far=street?far:activeView==='overview'?600:500;camera.updateProjectionMatrix();
-      (scene.fog as THREE.Fog).near=street?(qualityMode==='high'?135:qualityMode==='performance'?65:100):activeView==='overview'?300:135;
-      (scene.fog as THREE.Fog).far=street?far:activeView==='overview'?480:330;
+      const expandedOverview=activeView==='overview'&&getActiveCityEditorDocument()?.designVersion===1,span=Math.max(CITY_LAYOUT.width,CITY_LAYOUT.depth);
+      camera.near=expandedOverview?2:.15;camera.far=street?far:activeView==='overview'?(expandedOverview?Math.max(600,span*3.5):600):500;camera.updateProjectionMatrix();
+      (scene.fog as THREE.Fog).near=street?(qualityMode==='high'?135:qualityMode==='performance'?65:100):activeView==='overview'?(expandedOverview?span*2.2:300):135;
+      (scene.fog as THREE.Fog).far=street?far:activeView==='overview'?(expandedOverview?span*3.3:480):330;
     };
     const npcActors:THREE.Group[]=[],npcRoutes:Point[][]=[];const traffic:Array<{car:CityCar;path:Point[];at:number;t:number;speed:number}>=[];
     // Cache architectural shadows; moving subjects keep a soft contact shadow
@@ -133,6 +137,7 @@ function DakarCityRuntime(){
       activeView=next;setView(next);transitioning=true;frames=0;frameTime=0;
       if(next==='street'){const p=drive??pos;targetLook.set(p.x,1.35,p.z);targetCamera.set(p.x+10,9,p.z+15);controls.maxDistance=34;controls.enablePan=false;}
       else {targetLook.set(...VIEWS[next].target);targetCamera.set(...VIEWS[next].camera);controls.maxDistance=300;controls.enablePan=true;}
+      if(next==='overview'&&getActiveCityEditorDocument()?.designVersion===1){const b=CITY_LAYOUT.land,cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,size=Math.max(b.maxX-b.minX,b.maxZ-b.minZ);targetLook.set(cx,0,cz);targetCamera.set(cx+size*.65,size*.9,cz+size*.8);controls.maxDistance=Math.max(300,size*2);}
       city.setOverview(next==='overview');
       updateViewRange();shadowAt=0;
       if(instant){camera.position.copy(targetCamera);controls.target.copy(targetLook);controls.update();transitioning=false;}
@@ -246,7 +251,7 @@ function DakarCityRuntime(){
   },[]);
   return <>
     <div ref={mount} className="absolute inset-0 bg-[#a9b5ae]"/>
-    <header className="pointer-events-none absolute left-4 top-4 z-10 border-l-2 border-[#bb9e70] bg-[#26372e]/85 px-4 py-3 backdrop-blur-md sm:left-6 sm:top-5"><p className="text-[10px] font-semibold uppercase tracking-[.25em] text-[#c5b18b]">Dakar Life</p><h1 className="mt-1 text-xl font-medium text-[#ede6d6]">{DISTRICT_NAMES[currentDistrict]}</h1><p className="mt-1 text-[11px] text-[#d8d2bf]">{game.player.balance.toLocaleString('fr-FR')} FCFA <span className="mx-2 text-white/30">/</span> {game.player.xp} XP</p></header>
+    <header className="pointer-events-none absolute left-4 top-4 z-10 border-l-2 border-[#bb9e70] bg-[#26372e]/85 px-4 py-3 backdrop-blur-md sm:left-6 sm:top-5"><p className="text-[10px] font-semibold uppercase tracking-[.25em] text-[#c5b18b]">Dakar Life</p><h1 className="mt-1 text-xl font-medium text-[#ede6d6]">{currentArea?.name??DISTRICT_NAMES[currentDistrict]}</h1><p className="mt-1 text-[11px] text-[#d8d2bf]">{game.player.balance.toLocaleString('fr-FR')} FCFA <span className="mx-2 text-white/30">/</span> {game.player.xp} XP</p></header>
     <nav aria-label="City tools" className="absolute right-3 top-28 z-10 flex gap-1.5 sm:right-6 sm:top-4"><button className={TOOL} onClick={()=>setMapOpen(true)}>Map <span className="ml-2 opacity-50">M</span></button><button className={TOOL} onClick={()=>setPhone(true)}>Phone</button><button className={`${TOOL} hidden sm:block`} onClick={()=>setPlacesOpen(!placesOpen)} aria-expanded={placesOpen}>Destinations</button><label className="sr-only" htmlFor="graphics-quality">Graphics quality</label><select id="graphics-quality" aria-label="Graphics quality" value={quality} onChange={e=>runtime.current?.quality(e.target.value as Quality)} className={`${TOOL} max-sm:max-w-24`}><option value="performance">Battery saver</option><option value="balanced">Balanced</option><option value="high">High detail</option></select></nav>
     <div className="absolute right-3 top-4 z-10 flex gap-1 sm:right-6 sm:top-20"><button className={TOOL} onClick={()=>chooseView(view==='overview'?'street':'overview')}>{view==='overview'?'Street view':'City view'}</button>{CITY_PERSONAL_CARS_ENABLED&&<button className={TOOL} onClick={()=>runtime.current?.vehicle()}>{driving?'Park & exit':'Find a car'}</button>}</div>
     {placesOpen&&<section aria-label="Destinations" className="absolute right-4 top-36 z-20 max-h-[60dvh] w-72 overflow-y-auto rounded-lg border border-white/20 bg-[#24362c]/95 p-3 text-[#e9e1ce]"><label className="text-xs" htmlFor="city-destination">Where would you like to go?</label><select id="city-destination" className="mt-2 min-h-11 w-full rounded bg-[#3c5042] px-2 text-sm" value={selected} onChange={e=>choose(e.target.value)}>{CITY_LAYOUT.buildings.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select><div className="mt-3 grid grid-cols-2 gap-2">{(['market','coast','monument','homes','vehicles'] as View[]).map(v=><button key={v} className={TOOL} onClick={()=>chooseView(v)}>{v[0].toUpperCase()+v.slice(1)}</button>)}</div></section>}

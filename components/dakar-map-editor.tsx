@@ -1,14 +1,16 @@
-﻿"use client";
+"use client";
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CITY_BASE_BUILDINGS, createDefaultEditorDocument, normalizeEditorDocument } from "@/lib/dakar-city-layout";
-import { type EditorDocument, type EditorObject, type EditorRoad, parseEditorDocument, duplicateEditorMap, appendEditorArea, editorMapBounds } from "@/lib/dakar-editor-data";
+import { type EditorDocument, type EditorObject, type EditorRoad, type EditorSurface, type EditorSurfaceRole, parseEditorDocument, duplicateEditorMap, appendEditorArea, editorMapBounds } from "@/lib/dakar-editor-data";
 import { CITY_PROFILES, cityProfile, type CityKey } from "@/lib/dakar-city-profiles";
 import { createEditorScene } from "@/lib/dakar-editor-scene";
 import { editorGroundHeight } from "@/lib/dakar-editor-terrain";
 import { FURNITURE_CATALOG } from "@/lib/furniture-catalog";
 import type { ImportedMapAsset } from "@/lib/dakar-editor-asset-import";
+import topoTemplates from "@/lib/generated/topo-city-templates.json";
+import secondTopoTemplates from "@/lib/generated/topo-city-0e170d-templates.json";
 import styles from "./dakar-map-editor.module.css";
 
 const DakarEditorCodex = dynamic(() => import("./dakar-editor-codex"), { ssr: false });
@@ -16,9 +18,12 @@ const MapAssetImporter = dynamic(() => import("./map-asset-importer"), { ssr: fa
 type Mode = "translate" | "rotate" | "scale";
 type RoadMode = "select" | "draw" | "points";
 type Direction = "east" | "west" | "north" | "south";
-const props = ["bench", "lamp", "planter", "tree", "bush", "pole", "bus-stop", "street-art", "rail", "bin", "crossing", "manhole", "seawall", "cable", "monument", "rapide"];
+const props = ["bench", "lamp", "planter", "tree", "bush", "pole", "bus-stop", "street-art", "rail", "bin", "crossing", "manhole", "seawall", "cable", "monument", "rapide", "river-bridge", "river-channel"];
 const templates = [...CITY_BASE_BUILDINGS.map(b => ({ id: b.id, name: b.name })), ...FURNITURE_CATALOG.map(item => ({id:'furniture:'+item.id,name:item.name})), ...props.map(id => ({ id: "prop:" + id, name: id === "rapide" ? "Car rapide" : id.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ") }))];
-const mappedNames = new Map<string, string>();
+const mappedNames = new Map([
+  ...topoTemplates.buildings.map(building => ["topo:building:" + building.key, building.name] as const),
+  ...secondTopoTemplates.buildings.map(building => ["topo2:building:" + building.key, building.name] as const),
+]);
 const nameOf = (id: string) => templates.find(t => t.id === id)?.name ?? mappedNames.get(id) ?? (id === "prop:imported" ? "Imported GLB" : id);
 const objectName = (object: EditorObject) => object.assetUrl && object.sourceId === "prop:imported" ? object.assetUrl.split("/").pop()!.replace(/^[0-9a-f-]{36}-/i, "").replace(/\.glb$/i, "").replace(/-/g, " ") : nameOf(object.sourceId);
 const roadName = (id: string) => id.replace(/[_-]/g, " ").replace(/^./, character => character.toUpperCase());
@@ -46,6 +51,9 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [textureUploading, setTextureUploading] = useState(false);
+  const [surfaceUploading, setSurfaceUploading] = useState(false);
+  const [surfaceAreaId, setSurfaceAreaId] = useState('dakar-original');
+  const [surfaceRole, setSurfaceRole] = useState<EditorSurfaceRole>('paving');
   const [assetImportOpen, setAssetImportOpen] = useState(false);
   const [droppedAssets, setDroppedAssets] = useState<File[]>([]);
   const [assetDrag, setAssetDrag] = useState(false);
@@ -59,6 +67,9 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
   const engine = useRef<ReturnType<typeof createEditorScene> | null>(null);
   const importInput = useRef<HTMLInputElement>(null);
   const textureInput = useRef<HTMLInputElement>(null);
+  const surfaceInput = useRef<HTMLInputElement>(null);
+  const surfaceArea = document.areas?.find(area => area.id === surfaceAreaId) ?? document.areas?.[0];
+  const areaSurface = surfaceArea?.surfaces?.[surfaceRole];
   const selected = document.objects.find(object => object.id === selectedId);
   const selectedRoad = selectedId?.startsWith("road:") ? document.roads?.find(road => road.id === selectedId.slice(5)) : undefined;
   const bounds = editorMapBounds(document);
@@ -84,6 +95,15 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
   const updateRoad = useCallback((id: string, values: Partial<EditorRoad>) => {
     apply({ ...documentRef.current, roads: documentRef.current.roads?.map(road => road.id === id ? { ...road, ...values } : road) });
   }, [apply]);
+  function updateAreaSurface(areaId: string, role: EditorSurfaceRole, values?: Partial<EditorSurface>) {
+    apply({ ...documentRef.current, areas: documentRef.current.areas?.map(area => {
+      if (area.id !== areaId) return area;
+      const surfaces = { ...area.surfaces };
+      if (values === undefined) delete surfaces[role];
+      else surfaces[role] = { ...surfaces[role], ...values };
+      return { ...area, surfaces };
+    }) });
+  }
   const commitRoads = useCallback((roads: EditorRoad[]) => {
     apply({ ...documentRef.current, roads });
     if (roadModeRef.current === "draw") { setRoadMode("select"); setStatus("Road added. Select it to change its width or drag its points."); }
@@ -147,6 +167,12 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
     }).catch(error => { if (!cancelled) setStatus("Could not load the editor: " + (error instanceof Error ? error.message : String(error))); });
     return () => { cancelled = true; scene.dispose(); engine.current = null; };
   }, [updateObject, commitRoads, city, normalize, profile]);
+  useEffect(() => {
+    if(process.env.NODE_ENV==='production'&&new URLSearchParams(location.search).get('inspect')!=='1')return;
+    const debug=window as typeof window&{__dakarMapEditor?:unknown};
+    debug.__dakarMapEditor={diagnostics:()=>engine.current?.diagnostics(),document:()=>copy(documentRef.current),settled:()=>engine.current?.settled()};
+    return()=>{delete debug.__dakarMapEditor;};
+  },[]);
   useEffect(() => { engine.current?.setSuspended(assetImportOpen); }, [assetImportOpen]);
   useEffect(() => { engine.current?.setMode(mode); }, [mode]);
   useEffect(() => { engine.current?.setSnap(snap); }, [snap]);
@@ -226,6 +252,21 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
     }catch(error){setStatus("Texture import failed: "+(error instanceof Error?error.message:String(error)));}
     finally{setTextureUploading(false);if(textureInput.current)textureInput.current.value="";}
   }
+  async function importAreaTexture(file?: File) {
+    if (!file || !surfaceArea) return;
+    const areaId = surfaceArea.id, role = surfaceRole;
+    setSurfaceUploading(true);
+    try {
+      const form = new FormData(); form.set('file', file);
+      const response = await fetch('/api/dev/map/textures', { method: 'POST', body: form });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error ?? 'Texture import failed.');
+      if (!documentRef.current.areas?.some(area => area.id === areaId)) throw new Error('This area no longer exists.');
+      updateAreaSurface(areaId, role, { textureUrl: result.url });
+      setStatus(file.name + ' applied to the area. Save to project when ready.');
+    } catch (error) { setStatus('Area texture import failed: ' + (error instanceof Error ? error.message : String(error))); }
+    finally { setSurfaceUploading(false); if (surfaceInput.current) surfaceInput.current.value = ''; }
+  }
   async function resetScene() {
     if (!window.confirm("Reset " + profile.name + " to its original imported layout? You can undo this.")) return;
     try {
@@ -268,6 +309,7 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
     </header>
     <input ref={importInput} type="file" accept=".json,application/json" hidden onChange={event => void importScene(event.target.files?.[0])} data-testid="import-scene" />
     <input ref={textureInput} type="file" accept=".png,image/png" hidden onChange={event => void importTexture(event.target.files?.[0])} data-testid="texture-file-input" />
+    <input ref={surfaceInput} type="file" accept=".png,image/png" hidden onChange={event => void importAreaTexture(event.target.files?.[0])} data-testid="area-texture-file-input" />
     {assetImportOpen && <MapAssetImporter initialFiles={droppedAssets} onClose={() => setAssetImportOpen(false)} onPlace={placeImportedAsset} />}
     {assetDrag && <div className={styles.assetDropOverlay}>Drop models and their texture files to import</div>}
     <aside className={styles.library}>
@@ -282,6 +324,12 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
         <button onClick={() => engine.current?.focus()} disabled={!ready}>Focus <kbd>F</kbd></button><button onClick={event => { event.currentTarget.blur(); drawRoad(); }} aria-pressed={roadMode === "draw"} disabled={!ready} data-testid="draw-road">{roadMode === "draw" ? "Cancel drawing" : "Draw road"}</button>
         {roadMode === "draw" && <label className={styles.roadWidth}>Width <input aria-label="New road width" type="number" min={2} max={30} value={roadWidth} onChange={event => setRoadWidth(Math.max(2, Math.min(30, Number(event.target.value) || 2)))} /> m</label>}
         <label><input type="checkbox" checked={snap} onChange={event => setSnap(event.target.checked)} /> Snap</label>
+        {city === 'dakar' && <div className={styles.cameraTools} role="group" aria-label="Camera view">
+          <button disabled={!ready} onClick={() => engine.current?.rotateCamera(-Math.PI / 4)} aria-label="Rotate camera left" title="Rotate camera left 45 degrees" data-testid="camera-left">↶ View</button>
+          <button disabled={!ready} onClick={() => engine.current?.rotateCamera(Math.PI / 4)} aria-label="Rotate camera right" title="Rotate camera right 45 degrees" data-testid="camera-right">View ↷</button>
+          <button disabled={!ready} onClick={() => engine.current?.setCameraView('top')} data-testid="camera-top">Top view</button>
+          <button disabled={!ready} onClick={() => engine.current?.setCameraView('angled')} data-testid="camera-reset">Angled view</button>
+        </div>}
       </div>
       <div ref={host} className={styles.canvas} data-testid="editor-canvas" />{!ready && <div className={styles.loading}>Loading the city…</div>}
       <p className={styles.canvasHelp}>{roadMode === "draw" ? "Click ground: add point · Enter: finish road · Escape: cancel" : selectedRoad ? "Drag the road's points to reshape it · Change width in Road properties" : "Click: select · Drag handles: transform · Right drag: orbit · Wheel: zoom · Middle drag: pan"}</p>
@@ -293,6 +341,7 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
         <h3>{roadName(selectedRoad.id)}</h3><p className={styles.identity}>{selectedRoad.id}</p><p className={styles.note}>Drag a road point in the map to reshape the street. Each change can be undone.</p>
         <div className={styles.row}><button onClick={duplicate} data-testid="duplicate-road">Duplicate</button><button onClick={remove} className={styles.danger} data-testid="delete-road">Delete road</button></div>
         <label className={styles.field}>Width · metres<input type="number" min={2} max={30} step={1} value={selectedRoad.width} onChange={event => { const width = Number(event.target.value); if (Number.isFinite(width)) updateRoad(selectedRoad.id, { width: Math.max(2, Math.min(30, width)) }); }} data-testid="road-width" /></label>
+        {city === 'dakar' && <label className={styles.field}>Sidewalk width · metres<input type="number" min={2} max={10} step={.5} value={selectedRoad.sidewalkWidth ?? 4} onChange={event => { const width = Number(event.target.value); if (Number.isFinite(width)) updateRoad(selectedRoad.id, { sidewalkWidth: Math.max(2, Math.min(10, width)) }); }} data-testid="sidewalk-width" /></label>}
         <label className={styles.field}>Street type<select value={selectedRoad.kind} onChange={event => updateRoad(selectedRoad.id, { kind: event.target.value as EditorRoad["kind"] })}><option value="local">Local street</option><option value="arterial">Main road</option></select></label>
         <h2>Shape points</h2><div className={styles.roadPoints}>{selectedRoad.points.map((point, index) => <div key={index}><span>{index + 1}</span>{(["x", "z"] as const).map(axis => <label key={axis}>{axis.toUpperCase()}<input aria-label={"Road point " + (index + 1) + " " + axis.toUpperCase()} type="number" step={1} min={-2000} max={2000} value={Number(point[axis].toFixed(2))} onChange={event => { const value = Number(event.target.value); if (!Number.isFinite(value)) return; updateRoad(selectedRoad.id, { points: selectedRoad.points.map((item, itemIndex) => itemIndex === index ? { ...item, [axis]: Math.max(-2000, Math.min(2000, value)) } : item) }); }} /></label>)}<button aria-label={"Remove road point " + (index + 1)} disabled={selectedRoad.points.length <= 2} onClick={() => updateRoad(selectedRoad.id, { points: selectedRoad.points.filter((_, itemIndex) => itemIndex !== index) })}>×</button></div>)}</div>
         <button className={styles.fullWidth} disabled={selectedRoad.points.length >= 100} onClick={() => { const last = selectedRoad.points[selectedRoad.points.length - 1]; updateRoad(selectedRoad.id, { points: [...selectedRoad.points, { x: Math.min(2000, last.x + 5), z: last.z }] }); }} data-testid="add-road-point">+ Add shape point</button>
@@ -311,6 +360,18 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
             <button className={styles.fullWidth} onClick={()=>updateObject(selected.id,{textureUrl:undefined,textureRepeat:undefined,textureRotation:undefined,textureFlipY:undefined})} data-testid="remove-texture">Remove texture</button></>:<p>Applies one PNG across this object’s UV mapped surfaces. Tiling lets you tune bricks, fabric, signs, and painted patterns.</p>}
         </section>
       </> : <><p>Select a building, prop, tree or road to edit it.</p><ol><li>Move, rotate, resize or change colors.</li><li>Draw roads or expand the map.</li><li>Save to project, then preview.</li></ol><p className={styles.note}>Use Codex to describe changes in words. Import GLB adds your own model files.</p></>}
+      {city === 'dakar' && surfaceArea && <section className={styles.areaPanel} aria-label="Area ground surfaces" data-testid="area-surfaces">
+        <h2>Neighborhood surfaces</h2><p>Apply a finish across this area’s ground, sidewalks, roads or lawns. Changes support Undo and Save to project.</p>
+        <label className={styles.field}>Area<select value={surfaceArea.id} onChange={event => setSurfaceAreaId(event.target.value)} data-testid="surface-area">{document.areas?.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</select></label>
+        <label className={styles.field}>Land cover<select value={surfaceArea.groundRole ?? 'ground'} onChange={event => apply({ ...documentRef.current, areas: documentRef.current.areas?.map(area => area.id === surfaceArea.id ? { ...area, groundRole: event.target.value as 'ground' | 'grass' } : area) })} data-testid="area-ground-role"><option value="ground">Sand / ground</option><option value="grass">Grass / lawn</option></select></label>
+        <label className={styles.field}>Surface<select value={surfaceRole} onChange={event => setSurfaceRole(event.target.value as EditorSurfaceRole)} data-testid="surface-role"><option value="ground">Ground / sand</option><option value="paving">Pavement / sidewalks</option><option value="asphalt">Road asphalt</option><option value="grass">Grass / lawns</option></select></label>
+        <label className={styles.color}>Tint<input aria-label="Area surface tint" type="color" value={areaSurface?.color ?? '#ffffff'} onChange={event => updateAreaSurface(surfaceArea.id, surfaceRole, { color: event.target.value })} data-testid="surface-color" /></label>
+        <label className={styles.field}>Texture<select value={areaSurface?.textureUrl ?? ''} onChange={event => updateAreaSurface(surfaceArea.id, surfaceRole, { textureUrl: event.target.value || undefined })} data-testid="surface-texture"><option value="">Area default</option>{[['sand', 'Warm sand'], ['paving-warm', 'Warm stone paving'], ['paving-cool', 'Cool downtown paving'], ['grass', 'Grass'], ['asphalt', 'Asphalt']].map(([key, label]) => <option key={key} value={'/materials/dakar-neighborhoods/' + key + '-color.jpg'}>{label}</option>)}{areaSurface?.textureUrl?.startsWith('/textures/imports/') && <option value={areaSurface.textureUrl}>Custom PNG</option>}</select></label>
+        {areaSurface?.textureUrl && <div className={styles.texturePreview}><img src={areaSurface.textureUrl} alt="Area surface preview" /><span>{areaSurface.textureUrl.split('/').pop()}</span></div>}
+        <button disabled={!ready || surfaceUploading} onClick={() => surfaceInput.current?.click()} data-testid="choose-area-texture">{surfaceUploading ? 'Importing…' : 'Upload surface PNG'}</button>
+        <label className={styles.field}>Tile size · metres<input type="number" min={.25} max={30} step={.25} value={areaSurface?.metres ?? 4} onChange={event => { const value = Number(event.target.value); if (Number.isFinite(value)) updateAreaSurface(surfaceArea.id, surfaceRole, { metres: Math.max(.25, Math.min(30, value)) }); }} data-testid="surface-metres" /></label>
+        <button onClick={() => updateAreaSurface(surfaceArea.id, surfaceRole)} data-testid="reset-area-surface">Reset this surface</button>
+      </section>}
       <button className={styles.reset} disabled={!ready} onClick={() => void resetScene()}>Reset scene</button>
     </aside>
     <footer className={styles.footer}><span role="status" data-testid="editor-status">{status}</span><small>Ctrl D duplicate · Delete remove · Ctrl Z undo · Esc deselect</small></footer>

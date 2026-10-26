@@ -18,15 +18,21 @@ Under **Map options**, choose a direction and select **Duplicate whole map** or 
 
 Open **Codex** to describe changes in words. The assistant uses the local signed-in Codex CLI and receives the map, road network, available models and selection. Review the proposal, then choose **Apply changes**. The entire proposal is one undoable edit. If the map changes while Codex is planning, the proposal cannot be applied until regenerated or the original state is restored. Cancel stops a running request. Codex can change existing scenery, roads and areas, and request map duplication/extensions. It uses available assets; import new models through the GLB button. Indoor layouts are authored separately.
 
-Each collaborator must install the Codex CLI (`npm install -g @openai/codex`) and run `codex login` using their own account, then reopen the panel. Start the editor from a normal user terminal so Codex can access that sign-in. Optional server settings: `DAKAR_CODEX_EXECUTABLE` points to a CLI executable or its JS launcher; `DAKAR_CODEX_MODEL` selects an enabled model. No browser API key is required. Codex limits and service availability follow the signed-in account.
+The local CLI is already signed in on this machine. If it signs out, run `codex login` in a terminal and reopen the panel. Optional server settings: `DAKAR_CODEX_EXECUTABLE` points to a CLI executable or its JS launcher; `DAKAR_CODEX_MODEL` selects an enabled model. No browser API key is required. Codex limits and service availability follow the signed-in account.
 
 Edits automatically create a browser draft. **Save to project** writes `public/maps/dakar-editor.json`; reload the game preview to apply it. Export / Import JSON transfers or backs up the scene. The local-demo launcher binds to 127.0.0.1. Project writes, imports and Codex jobs are local authoring endpoints.
 
 New props are decorative; building collision uses conservative world-axis footprints for arbitrary yaw. Tilt/elevation affect visuals; interior layouts are separate. Copies have unique scene IDs. Placing buildings over doors or roads can block navigation. The editor targets desktop mouse and keyboard; large duplicated scenes can be heavier than normal gameplay.
 
+## Separate mapped cities
 
-## Partner setup
+The original map remains at /dev/map. Imported source cities have separate editor drafts, saved files, reset layouts and walk/overview previews:
 
-Use Node.js 22 or newer. Check out `codex/partner-city-active`, run `npm ci`, then `npm run build` and `npm run start:local -- -p 3100`. Open http://127.0.0.1:3100/dev/map to edit, or http://127.0.0.1:3100/game/dakar to play the saved design.
+- topoexport-9FF156: /dev/map/topo and /game/topo; public/maps/topoexport-city.json.
+- topoexport-0E170D: /dev/map/topo-0e170d and /game/topo-0e170d; public/maps/topoexport-0e170d-city.json.
 
-This checkout includes only the original Dakar city. The shared saved map is `public/maps/dakar-editor.json`. Each browser also keeps a private draft; if an older draft hides a teammate’s saved changes, export it as a backup, clear only the `dakarlife-developer-scene-v1` local-storage entry, and reload. Use **Save to project** before committing. Commit referenced imports under `public/models/imports/` or `public/textures/imports/` with the map JSON. Personal Codex credentials are never committed.
+Use the city links in the editor header to switch. Each import retains all 40 branch business identities, assigned to geographic buildings. Building footprints, source terrain, trees, roads, parks and water come from the export; architecture and authored lamps/poles use the Dakar art kit. Source heights are estimates; there are no source interiors. These routes are editable city imports and walking inspection previews; the original game's full venue/economy systems stay on its original route.
+
+Nearby assets use detailed meshes; distant objects use lighter display meshes, with individually editable source objects preserved. The mapped cities adjust render resolution on slower graphics hardware while retaining antialiasing. Roads remain selectable despite shared rendering. New/imported assets and horizontal transforms follow terrain, with explicit Y positioning available.
+
+Import provenance, source credits and verification are under artifacts/topo-city/ and artifacts/topo-city-0e170d/.

@@ -1,3 +1,6 @@
+import {applyDakarBusinessFrontages} from './dakar-business-frontages';
+import {applyDakarRiver,dakarRiverBlocked} from './dakar-river';
+import {applyDakarDistrictDesign} from './dakar-district-design';
 import { NEIGHBORHOODS, type NeighborhoodId } from "./isometric-world";
 import { editorMapBounds, parseEditorDocument, type EditorDocument } from "./dakar-editor-data";
 import { createDefaultEnvironmentObjects } from "./dakar-editor-environment";
@@ -11,7 +14,7 @@ export type CityBuilding = {
   x: number; z: number; w: number; d: number; floors: number; facing: CityFacing;
   wall: string; trim: string; roof: "hip" | "terrace" | "pergola"; home?: boolean; outdoor?: boolean;
 };
-export type CityRoad = { id: string; points: Point[]; width: number; kind: "arterial" | "local" };
+export type CityRoad = { id: string; points: Point[]; width: number; kind: "arterial" | "local"; sidewalkWidth?: number };
 export type CityPlaza = {
   id: string; name: string; x: number; z: number; w: number; d: number;
   kind: "square" | "park" | "beach" | "courtyard"; radius?: number; statue?: boolean;
@@ -165,7 +168,7 @@ export function createDefaultEditorDocument(): EditorDocument {
 }
 /** Migrate old editor scenes once; the version marker keeps deleted scenery deleted. */
 export function normalizeEditorDocument(input: EditorDocument): EditorDocument {
-  const document = parseEditorDocument(input), defaults = createDefaultEditorDocument();
+  const document = applyDakarBusinessFrontages(applyDakarRiver(applyDakarDistrictDesign(parseEditorDocument(input)))), defaults = createDefaultEditorDocument();
   if (document.environmentVersion !== 1) {
     const existing = new Set(document.objects.map(o => o.id));
     document.objects.push(...defaults.objects.filter(o => (o.id.startsWith("environment-") && !existing.has(o.id))));
@@ -183,7 +186,7 @@ export function applyCityEditorDocument(input: EditorDocument): void {
   for (const object of document.objects) {
     const base = templates.get(object.sourceId) ?? templates.get(object.id);
     if (!base) {
-      if (object.sourceId.startsWith("prop:") || object.sourceId.startsWith("foliage:") || object.assetUrl) continue;
+      if (object.sourceId.startsWith("furniture:") || object.sourceId.startsWith("prop:") || object.sourceId.startsWith("foliage:") || object.assetUrl) continue;
       throw new Error(`Unknown building template: ${object.sourceId}`);
     }
     if (object.hidden) continue;
@@ -242,7 +245,7 @@ const onLand = (p: Point, radius: number) => {
 };
 
 export function cityWalkable(point: Point, radius = .3): boolean {
-  if (!finite(point, radius) || !onLand(point, radius)) return false;
+  if (!finite(point, radius) || !onLand(point, radius) || dakarRiverBlocked(activeEditorDocument,point.x,point.z,radius)) return false;
   return !solids.some(o => point.x + radius > o.x && point.x - radius < o.x + o.w && point.z + radius > o.z && point.z - radius < o.z + o.d);
 }
 export function distanceToRoadSegment(point: Point, a: Point, b: Point): number {

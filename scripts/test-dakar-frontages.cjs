@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),load=require('./load-ts.cjs'),doc=require('../public/maps/dakar-editor.json');
+const {applyDakarBusinessFrontages,isFrontageBusiness,closestRoadPoint,roadFootprintGap}=load('lib/dakar-business-frontages.ts'),{parseEditorDocument}=load('lib/dakar-editor-data.ts'),layout=load('lib/dakar-city-layout.ts'),{dakarDesignFootprint}=load('lib/dakar-district-design.ts');
+assert.deepEqual(parseEditorDocument(doc),doc,'frontage layout survives project/browser saving');assert.equal(applyDakarBusinessFrontages(doc),doc,'later placement edits survive normalization');const imported={...doc,cityId:'topoexport',frontageVersion:undefined};assert.equal(applyDakarBusinessFrontages(imported),imported,'imported maps are unchanged');
+const original={...doc,frontageVersion:undefined,roads:doc.roads.filter(r=>r.id!=='downtown-frontage-street')},migrated=applyDakarBusinessFrontages(original);assert.deepEqual(migrated.objects.filter(o=>!isFrontageBusiness(o)),original.objects.filter(o=>!isFrontageBusiness(o)),'homes, river, bridges and decorations are preserved');assert.equal(migrated.roads.filter(r=>r.id==='downtown-frontage-street').length,1);
+layout.applyCityEditorDocument(doc);const segments=doc.roads.flatMap(road=>road.points.slice(1).map((b,i)=>({road,a:road.points[i],b}))),objects=doc.objects.filter(isFrontageBusiness);let min=Infinity,max=0;
+for(const o of objects){const b=layout.CITY_LAYOUT.buildings.find(b=>b.id===o.id),entrance=layout.cityEntrance(b),f={x:Math.sin(o.rotation[1]),z:Math.cos(o.rotation[1])},rect=dakarDesignFootprint(o);
+ const nearest=segments.map(s=>{const p=closestRoadPoint(rect,s.a,s.b);return {...s,p,d:Math.hypot(p.x-rect.x,p.z-rect.z)-s.road.width/2};}).sort((a,b)=>a.d-b.d)[0];
+ const dx=nearest.p.x-rect.x,dz=nearest.p.z-rect.z,len=Math.hypot(dx,dz);assert.ok((dx*f.x+dz*f.z)/len>.999,o.id+' front door faces closest road');
+ const depth=Math.abs(f.x)*rect.w+Math.abs(f.z)*rect.d,gap=len-nearest.road.width/2-depth/2;assert.ok(gap>=2.99&&gap<=3.01,o.id+' front wall has three metre road setback: '+gap);min=Math.min(min,gap);max=Math.max(max,gap);
+ for(const s of segments)assert.ok(roadFootprintGap(rect,s.a,s.b)>=s.road.width/2+(s.road.sidewalkWidth??2.2)+.549,o.id+' stays outside sidewalks');
+ assert.ok(layout.cityWalkable(entrance,.35),o.id+' doorway is clear');assert.ok(layout.cityPath(layout.CITY_LAYOUT.spawn,entrance),o.id+' entrance is reachable');
+}
+for(let i=0;i<layout.CITY_LAYOUT.buildings.length;i++)for(let j=i+1;j<layout.CITY_LAYOUT.buildings.length;j++){const a=layout.CITY_LAYOUT.buildings[i],b=layout.CITY_LAYOUT.buildings[j];assert.ok(Math.abs(a.x-b.x)>=(a.w+b.w)/2-.001||Math.abs(a.z-b.z)>=(a.d+b.d)/2-.001,a.id+' does not overlap '+b.id);}
+for(const b of layout.CITY_LAYOUT.buildings){assert.ok(layout.cityWalkable(layout.cityEntrance(b),.35),b.id+' entrance clear');assert.ok(layout.cityPath(layout.CITY_LAYOUT.spawn,layout.cityEntrance(b)),b.id+' reachable');}
+console.log(JSON.stringify({passed:true,businesses:objects.length,setbackMetres:[min,max],reachableEntrances:layout.CITY_LAYOUT.buildings.length,doorOrientation:true,preservedOtherObjects:true}));

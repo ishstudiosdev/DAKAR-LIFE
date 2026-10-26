@@ -25,3 +25,6 @@ export default function MapAssetImporter({initialFiles,onClose,onPlace}:{initial
  <footer><span>{prepared?.name??"Choose a model to preview"}</span><button disabled={busy||!prepared} onClick={upload} className={styles.primary} data-testid="place-imported-asset">{busy?"Preparing…":"Import and add to map"}</button></footer>
  </dialog>;
 }
+
+
+

@@ -5,9 +5,11 @@ export type EditorObject = {
   color?: string; hidden?: boolean; assetUrl?: string;
   textureUrl?: string; textureRepeat?: [number, number]; textureRotation?: number; textureFlipY?: boolean;
 };
-export type EditorArea = { id: string; name: string; minX: number; maxX: number; minZ: number; maxZ: number; kind?: "city" | "blank" | "topo" };
-export type EditorRoad = { id: string; points: { x: number; z: number }[]; width: number; kind: "arterial" | "local" };
-export type EditorDocument = { version: 1; cityId?: "dakar" | "topoexport" | "topoexport-0e170d"; objects: EditorObject[]; areas?: EditorArea[]; roads?: EditorRoad[]; environmentVersion?: 1 };
+export type EditorSurface = { color?: string; textureUrl?: string; metres?: number };
+export type EditorSurfaceRole = 'ground' | 'paving' | 'asphalt' | 'grass';
+export type EditorArea = { id: string; name: string; minX: number; maxX: number; minZ: number; maxZ: number; kind?: "city" | "blank" | "topo"; theme?: 'residential' | 'downtown'; groundRole?: 'ground' | 'grass'; surfaces?: Partial<Record<EditorSurfaceRole, EditorSurface>> };
+export type EditorRoad = { id: string; points: { x: number; z: number }[]; width: number; kind: "arterial" | "local"; sidewalkWidth?: number };
+export type EditorDocument = { version: 1; cityId?: "dakar" | "topoexport" | "topoexport-0e170d"; objects: EditorObject[]; areas?: EditorArea[]; roads?: EditorRoad[]; environmentVersion?: 1; designVersion?: 1; riverVersion?: 1; frontageVersion?: 1 };
 export const EDITOR_STORAGE_KEY = "dakarlife-developer-scene-v1";
 
 export function parseEditorDocument(input: unknown): EditorDocument {
@@ -32,23 +34,40 @@ export function parseEditorDocument(input: unknown): EditorDocument {
     const minX = number(a.minX), maxX = number(a.maxX), minZ = number(a.minZ), maxZ = number(a.maxZ);
     if (maxX - minX < 1 || maxZ - minZ < 1) throw new Error("Map area must have positive dimensions.");
     if (a.kind !== undefined && a.kind !== "city" && a.kind !== "blank" && a.kind !== "topo") throw new Error("Invalid area kind.");
-    return { id: a.id as string, name: a.name, minX, maxX, minZ, maxZ, ...(a.kind ? { kind: a.kind as EditorArea["kind"] } : {}) };
+    if (a.theme !== undefined && a.theme !== 'residential' && a.theme !== 'downtown') throw new Error('Invalid neighborhood theme.');
+    if (a.groundRole !== undefined && a.groundRole !== 'ground' && a.groundRole !== 'grass') throw new Error('Invalid ground surface role.');
+    let surfaces: EditorArea['surfaces'];
+    if (a.surfaces !== undefined) {
+      if (!a.surfaces || typeof a.surfaces !== 'object' || Array.isArray(a.surfaces)) throw new Error('Invalid area surfaces.');
+      surfaces = {};
+      for (const [role, raw] of Object.entries(a.surfaces)) {
+        if (!['ground', 'paving', 'asphalt', 'grass'].includes(role) || !raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid surface role.');
+        const s = raw as Record<string, unknown>;
+        if (s.color !== undefined && (typeof s.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(s.color))) throw new Error('Use a six digit surface color.');
+        if (s.textureUrl !== undefined && (typeof s.textureUrl !== 'string' || !/^(?:\/textures\/imports\/[a-zA-Z0-9_-]+\.png|\/materials\/dakar-neighborhoods\/[a-zA-Z0-9_-]+\.jpg)$/.test(s.textureUrl))) throw new Error('Use an imported PNG or neighborhood texture.');
+        surfaces[role as EditorSurfaceRole] = { ...(s.color !== undefined ? { color: s.color as string } : {}), ...(s.textureUrl !== undefined ? { textureUrl: s.textureUrl as string } : {}), ...(s.metres !== undefined ? { metres: number(s.metres, .25, 30) } : {}) };
+      }
+    }
+    return { id: a.id as string, name: a.name, minX, maxX, minZ, maxZ, ...(a.kind ? { kind: a.kind as EditorArea["kind"] } : {}), ...(a.theme ? { theme: a.theme as EditorArea['theme'] } : {}), ...(a.groundRole ? { groundRole: a.groundRole as EditorArea['groundRole'] } : {}), ...(surfaces ? { surfaces } : {}) };
   });
   const roads = value.roads === undefined ? undefined : collection(value.roads, 1200).map((r): EditorRoad => {
     if (!Array.isArray(r.points) || r.points.length < 2 || r.points.length > 100 || !["arterial", "local"].includes(r.kind as string)) throw new Error("Roads need 2–100 points and a valid kind.");
-    return { id: r.id as string, width: number(r.width, 2, 30), kind: r.kind as EditorRoad["kind"], points: r.points.map(p => {
+    return { id: r.id as string, width: number(r.width, 2, 30), ...(r.sidewalkWidth !== undefined ? { sidewalkWidth: number(r.sidewalkWidth, 2, 10) } : {}), kind: r.kind as EditorRoad["kind"], points: r.points.map(p => {
       if (!p || typeof p !== "object") throw new Error("Invalid road point.");
       return { x: number(p.x), z: number(p.z) };
     }) };
   });
   const ids = new Set<string>();
   if (value.environmentVersion !== undefined && value.environmentVersion !== 1) throw new Error("Unsupported environment version.");
+  if (value.designVersion !== undefined && value.designVersion !== 1) throw new Error('Unsupported design version.');
+  if (value.frontageVersion !== undefined && value.frontageVersion !== 1) throw new Error('Unsupported frontage version.');
+  if (value.riverVersion !== undefined && value.riverVersion !== 1) throw new Error('Unsupported river version.');
   const tuple = (v: unknown, min: number, max: number): [number, number, number] => {
     if (!Array.isArray(v) || v.length !== 3 || !v.every(n => typeof n === "number" && Number.isFinite(n) && n >= min && n <= max))
       throw new Error("Scene transforms contain an invalid number.");
     return [...v] as [number, number, number];
   };
-  return { version: 1, ...(value.cityId ? { cityId: value.cityId as EditorDocument["cityId"] } : {}), ...(value.environmentVersion === 1 ? { environmentVersion: 1 } : {}), ...(areas !== undefined ? { areas } : {}), ...(roads !== undefined ? { roads } : {}), objects: value.objects.map((o: unknown): EditorObject => {
+  return { version: 1, ...(value.frontageVersion === 1 ? { frontageVersion: 1 } : {}), ...(value.riverVersion === 1 ? { riverVersion: 1 } : {}), ...(value.cityId ? { cityId: value.cityId as EditorDocument["cityId"] } : {}), ...(value.designVersion === 1 ? { designVersion: 1 } : {}), ...(value.environmentVersion === 1 ? { environmentVersion: 1 } : {}), ...(areas !== undefined ? { areas } : {}), ...(roads !== undefined ? { roads } : {}), objects: value.objects.map((o: unknown): EditorObject => {
     if (!o || typeof o !== "object") throw new Error("Invalid scene object.");
     const item = o as Record<string, unknown>;
     if (typeof item.id !== "string" || !/^[a-zA-Z0-9_-]{1,100}$/.test(item.id) || ids.has(item.id) ||

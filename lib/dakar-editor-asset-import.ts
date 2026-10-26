@@ -54,3 +54,4 @@ export async function prepareMapAsset(files:File[],primary:File,height?:number):
   return {file,name,dimensions:[size.x*scale,size.y*scale,size.z*scale],triangles:Math.round(triangles),dispose:cleanup};
  }catch(error){cleanup();if(error instanceof Error&&/DRACOLoader|MeshoptDecoder|KTX2Loader/.test(error.message))throw Error('This model uses compressed geometry or textures. Export an uncompressed GLB before importing.');throw error;}
 }
+
