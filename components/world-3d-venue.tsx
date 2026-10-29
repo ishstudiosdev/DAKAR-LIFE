@@ -174,12 +174,17 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     const sun = new THREE.DirectionalLight(0xffe7c9, 2.4); sun.position.set(-6, 12, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left=-16; sun.shadow.camera.right=16; sun.shadow.camera.top=16; sun.shadow.camera.bottom=-16; sun.shadow.camera.far=45; sun.shadow.normalBias=.025; sun.shadow.bias=-.00015; scene.add(sun);
     const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 70);
     cube(scene, room.width, 0.15, room.depth, 0, -0.1, 0, room.floor).userData.materialRole = room.material === "wood" ? "wood" : room.material === "carpet" || room.material === "rubber" ? "fabric" : room.material === "concrete" ? "stone" : "paving";
-    cube(scene, room.width, 2.7, 0.17, 0, 1.35, -room.depth / 2, room.wall).userData.materialRole = "plaster";
-    cube(scene, 0.17, 2.7, room.depth, -room.width / 2, 1.35, 0, room.wall).userData.materialRole = "plaster";
+    const backWall = cube(scene, room.width, 2.7, 0.17, 0, 1.35, -room.depth / 2, room.wall);
+    const sideWall = cube(scene, 0.17, 2.7, room.depth, -room.width / 2, 1.35, 0, room.wall);
+    for (const wall of [backWall, sideWall]) {
+      wall.userData.materialRole = "plaster";
+      if (room.id === "cafe" || room.id === "book-cafe") wall.userData.dakarTextured = true;
+    }
     cube(scene, room.width, 0.13, 0.2, 0, 0.1, -room.depth / 2 + 0.15, room.trim);
     const furnishing = addDakarInterior(scene, room);
-    addDakarVenueDetails(scene, room);
+    if (!['cafe','book-cafe','street-kitchen','juice-bar','la-pointe','beach-club','dibiterie','business-cafe','garden-club','wave','salon','sandaga-market'].includes(room.id)) addDakarVenueDetails(scene, room);
     applyDakarMaterials(scene, materialLibrary);
+    if (['cafe','book-cafe','street-kitchen','juice-bar','la-pointe','beach-club','dibiterie','business-cafe','garden-club','wave','salon','sandaga-market'].includes(room.id)) addDakarVenueDetails(scene, room);
     void furnishing.ready.then(() => { if (!avatar.userData.disposed) applyDakarMaterials(furnishing.group, materialLibrary); });
     const sellerStop = config.stops[config.sellerTarget];
     const hostAnchor=npcHostAnchor(config);
