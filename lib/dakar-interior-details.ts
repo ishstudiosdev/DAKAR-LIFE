@@ -74,7 +74,7 @@ export function addDakarVenueDetails(parent: THREE.Object3D,room: BusinessInteri
     if(f.kind==='table'){k.cup(x-.2,.82,z+.09);k.books(x+.2,.82,z-.12);k.cylinder([x,.86,z-.25],.07,.13,'paint','#a69478');}
     if(f.kind==='counter'){k.box([x-f.w*.2,1.1,z],[.45,.055,.3],'wood','#b29a77');k.cup(x-f.w*.2,1.13,z);k.box([x,1.14,z-.13],[.3,.2,.27],'metal','#788078');k.cylinder([x,1.27,z-.13],.095,.025,'metal','#a6aa9e');}
     if(f.kind==='desk'){k.books(x-f.w*.27,.84,z);k.cup(x+f.w*.27,.83,z);k.box([x,.825,z+.15],[.53,.018,.19],'paint','#acb0a4');}
-    if(f.kind==='shelf'&&!['book-cafe','street-kitchen','juice-bar','dibiterie','garden-club','sandaga-market'].includes(room.id)){for(let row=0;row<3;row++)k.books(x+f.w*.26,.43+row*.41,z+.03);}
+    if(f.kind==='shelf'&&!['book-cafe','street-kitchen','juice-bar','dibiterie','garden-club','sandaga-market','record-shop','craft-house','fish-market'].includes(room.id)){for(let row=0;row<3;row++)k.books(x+f.w*.26,.43+row*.41,z+.03);}
     if(f.kind==='sofa'){for(const side of [-1,1]){const pillow=k.box([x+side*f.w*.24,.62,z+.1],[Math.min(.48,f.w*.23),.35,.19],'fabric',side===1?'#a78c6d':'#788779',.12);pillow.rotation.z=side*.13;}}
     if(f.kind==='rack'){for(let i=0;i<5;i++){const px=x-f.w*.29+i*f.w*.145;k.box([px,1.12,z+.102],[.015,.64,.008],'fabric','#c9bfa7');}}
     if(f.kind==='basin'){k.box([x,1.12,z-.25],[f.w*.75,.13,.1],'metal','#b5b4a9');for(const side of [-1,1])k.cylinder([x+side*.22,1.15,z-.24],.03,.1,'metal','#b5b4a9');}
@@ -94,7 +94,170 @@ export function addDakarVenueDetails(parent: THREE.Object3D,room: BusinessInteri
   if(room.id==='wave') addWaveServiceDressing(k,room);
   if(room.id==='salon') addSalonDressing(k,room);
   if(room.id==='sandaga-market') addSandagaMarketDressing(k,room);
+  if(room.id==='fashion') addFashionAtelierDressing(k,room);
+  if(room.id==='record-shop') addRecordShopDressing(k,room);
+  if(room.id==='craft-house') addCraftHouseDressing(k,room);
+  if(room.id==='furniture') addFurnitureShowroomDressing(k,room);
+  if(room.id==='ocean-photo') addOceanPhotoDressing(k,room);
+  if(room.id==='fish-market') addFishMarketDressing(k,room);
   return k.finish();
+}
+
+function addFishMarketDressing(k:ReturnType<typeof interiorKit>,room:BusinessInterior){
+  const {box,cylinder,shape}=k,back=-room.depth/2,left=-room.width/2;
+  const blue='#347b88',deep='#305465',ice='#dcebe5',wood='#8a6848',silver='#9bb5b3',coral='#c5765c';
+  // Washable tile wall and a simple fishing motif.
+  for(let i=0;i<20;i++)for(let j=0;j<3;j++)box([-room.width/2+.32+i*.59,.6+j*.3,back+.11],[.56,.27,.035],'paint',(i+j)%5===0?blue:ice,.004);
+  for(let i=0;i<16;i++)for(let j=0;j<6;j++)box([left+.12,.3+j*.3,-room.depth/2+.32+i*.59],[.035,.27,.56],'paint',(i+j)%6===0?blue:ice,.004);
+  // Flat ceramic tiles remain visually and physically below the player.
+  for(let i=0;i<room.width*2;i++)for(let j=0;j<room.depth*2;j++)box([left+.25+i*.5,.005,back+.25+j*.5],[.48,.01,.48],'paint',(i+j)%7===0?'#c8ddda':'#e4eeea',.002);
+  for(const z of [-2.7,0,2.7]){box([left+.13,1.65,z],[.05,.9,1.2],'wood',wood);box([left+.17,1.65,z],[.02,.8,1.1],'paint',ice);const fish=shape(new THREE.SphereGeometry(.18,12,8),[left+.2,1.65,z],[.08,.55,1.9],'paint',blue);fish.rotation.x=.08;box([left+.21,1.65,z+.34],[.015,.15,.12],'paint',deep,.003);}
+  // Iced fish trays sit within the existing display-table footprints.
+  for(const f of room.fixtures.filter(v=>v.kind==='fish')){const x=f.x+f.w/2-room.width/2,z=f.y+f.d/2-room.depth/2;
+    box([x,.64,z],[f.w*.8,.13,f.d*.72],'wood',wood);for(const side of [-1,1])box([x+side*f.w*.34,.3,z],[.1,.6,f.d*.6],'wood',wood);
+    box([x,.73,z],[f.w*.72,.08,f.d*.62],'paint',ice);
+    // Three staggered layers: contrasting backs, fins, eyes and forked tails.
+    for(let layer=0;layer<3;layer++)for(let i=0;i<12-layer*3;i++){
+      const col=i%4,row=Math.floor(i/4),scale=[.72,.88,1.05,1.17][(i+layer)%4];
+      const px=x-f.w*.3+col*f.w*.2+(layer%2)*.11,pz=z-.3+row*.3+(layer%2)*.05,y=.83+layer*.12;
+      const color=[silver,'#6f93a0','#c88e79','#829b79','#c6c9b7','#b98a72'][(i+layer*2)%6];
+      const body=shape(new THREE.SphereGeometry(.14,16,10),[px,y,pz],[.63*scale,.48*scale,1.3*scale],'paint',color);body.rotation.y=(i%3-1)*.12;
+      shape(new THREE.SphereGeometry(.115,12,8),[px,y+.045*scale,pz],[.65*scale,.22*scale,1.35*scale],'paint',i%2?deep:'#60818a');
+      const fin=shape(new THREE.ConeGeometry(.07*scale,.13*scale,3),[px,y+.085*scale,pz],[1,.5,1],'paint',deep);fin.rotation.x=.3;
+      for(const side of [-1,1]){const tail=shape(new THREE.ConeGeometry(.065*scale,.14*scale,3),[px+side*.055*scale,y,pz+.22*scale],[1,.4,1],'paint',color);tail.rotation.x=Math.PI/2;tail.rotation.z=side*.45;}
+      shape(new THREE.SphereGeometry(.018,8,6),[px+.07*scale,y+.055*scale,pz-.12*scale],[1,1,1],'paint',deep);
+      shape(new THREE.SphereGeometry(.007,6,4),[px+.082*scale,y+.061*scale,pz-.13*scale],[1,1,1],'paint',ice);
+    }
+  }
+  const shelf=room.fixtures.find(v=>v.kind==='shelf');
+  if(shelf){const x=shelf.x+shelf.w/2-room.width/2,z=shelf.y+shelf.d/2-room.depth/2;
+    // A shallow open-top crustacean tank replaces the shelf, within its collision area.
+    box([x,.32,z],[shelf.w*.8,.62,shelf.d*.65],'paint',deep);
+    box([x,.65,z],[shelf.w*.76,.035,shelf.d*.61],'paint','#6eafb2');
+    for(let i=0;i<4;i++){const px=x-shelf.w*.27+i*shelf.w*.18,pz=z+(i%2?-.12:.12);
+      shape(new THREE.SphereGeometry(.12,10,6),[px,.72,pz],[1,.42,.75],'paint',coral);
+      for(const side of [-1,1]){const claw=shape(new THREE.SphereGeometry(.06,8,6),[px+side*.15,.72,pz+.08],[1,.5,.7],'paint',coral);claw.rotation.y=side*.4;}
+    }
+  }
+  const produce=room.fixtures.find(v=>v.kind==='produce');
+  if(produce){const x=produce.x+produce.w/2-room.width/2,z=produce.y+produce.d/2-room.depth/2;for(let i=0;i<6;i++)shape(new THREE.SphereGeometry(.1,8,6),[x-.5+(i%3)*.4,.95,z-.16+Math.floor(i/3)*.3],[1,.9,1],'paint',i%2?'#d2b452':'#6c8d5a');}
+}
+
+function addOceanPhotoDressing(k:ReturnType<typeof interiorKit>,room:BusinessInterior){
+  const {box,cylinder,shape}=k,back=-room.depth/2,left=-room.width/2;
+  const ocean='#376f79', deep='#294756', sand='#e5d2ab', coral='#c87d65', charcoal='#303b40';
+  box([0,.4,back+.11],[room.width-.2,.68,.04],'paint',ocean);box([left+.11,.4,0],[.04,.68,room.depth-.2],'paint',ocean);
+  // Original framed coast studies: sea, sand and a small pirogue silhouette.
+  for(const [z,color] of [[-2.7,coral],[0,sand],[2.7,coral]] as const){
+    box([left+.13,1.66,z],[.05,1.1,1.5],'wood','#674d3e');box([left+.17,1.66,z],[.02,.99,1.39],'paint',sand);
+    box([left+.19,1.49,z],[.015,.31,1.28],'paint',ocean);box([left+.2,1.4,z],[.015,.06,1.28],'paint',deep);
+    const sun=shape(new THREE.CircleGeometry(.14,20),[left+.2,1.91,z+.32],[1,1,1],'paint',color);sun.rotation.y=Math.PI/2;
+    box([left+.21,1.59,z-.25],[.015,.06,.42],'paint',deep,.005);
+  }
+  const camera=room.fixtures.find(v=>v.kind==='camera');
+  if(camera){const x=camera.x+camera.w/2-room.width/2,z=camera.y+camera.d/2-room.depth/2;
+    box([x,1.55,z],[.42,.27,.25],'metal',charcoal,.025);
+    const lens=shape(new THREE.CylinderGeometry(.11,.11,.18,20),[x,1.55,z+.18],[1,1,1],'metal',charcoal);lens.rotation.x=Math.PI/2;
+    const glass=shape(new THREE.CircleGeometry(.08,20),[x,1.55,z+.28],[1,1,1],'paint',ocean);
+    for(const side of [-1,1]){const leg=box([x+side*.15,.42,z],[.035,.8,.035],'metal',charcoal);leg.rotation.z=side*.25;}glass.receiveShadow=true;
+  }
+  const desk=room.fixtures.find(v=>v.kind==='desk');
+  if(desk){const x=desk.x+desk.w/2-room.width/2,z=desk.y+desk.d/2-room.depth/2;for(let i=0;i<3;i++){box([x+.35+i*.18,.84,z+.12],[.15,.015,.18],'paint',[sand,coral,ocean][i],.002);}}
+  box([.1,.015,2.6],[2.3,.018,1.1],'fabric',sand,.005);for(let i=0;i<6;i++)box([-.8+i*.36,.028,2.6],[.04,.008,1],'fabric',i%2?ocean:coral,.002);
+}
+
+function addFurnitureShowroomDressing(k:ReturnType<typeof interiorKit>,room:BusinessInterior){
+  const {box,cylinder,shape}=k,back=-room.depth/2,left=-room.width/2;
+  const forest='#486b5d',clay='#b86e55',sand='#e9d7b4',gold='#c9a35f',wood='#79573e';
+  box([0,.39,back+.11],[room.width-.2,.66,.04],'paint',forest);
+  box([left+.11,.39,0],[.04,.66,room.depth-.2],'paint',forest);
+  // Framed textile studies and woven trays give the displays a residential context.
+  for(const [z,color] of [[-2.7,clay],[0,gold],[2.7,forest]] as const){
+    box([left+.13,1.65,z],[.05,1.05,1.3],'wood',wood);box([left+.17,1.65,z],[.02,.94,1.19],'fabric',sand);
+    for(let row=0;row<3;row++)for(let i=0;i<4;i++){const d=box([left+.19,1.4+row*.24,z-.38+i*.25],[.015,.14,.14],'fabric',(row+i)%2?color:forest,.003);d.rotation.x=Math.PI/4;}
+  }
+  // Rugs are flat and do not change existing furniture collision or shopping targets.
+  for(const f of room.fixtures.filter(v=>v.kind==='sofa'||v.kind==='bed')){const x=f.x+f.w/2-room.width/2,z=f.y+f.d/2-room.depth/2;
+    box([x,.013,z],[f.w*.95,.016,f.d*.95],'fabric',sand,.005);
+    for(let i=0;i<5;i++)box([x-f.w*.36+i*f.w*.18,.026,z],[.035,.008,f.d*.8],'fabric',i%2?forest:clay,.002);
+  }
+  const table=room.fixtures.find(v=>v.kind==='table');
+  if(table){const x=table.x+table.w/2-room.width/2,z=table.y+table.d/2-room.depth/2;cylinder([x+.35,.9,z],.1,.16,'stone',clay,.07);shape(new THREE.SphereGeometry(.13,8,6),[x+.35,1.07,z],[.7,1,.7],'paint',forest);}
+  const counter=room.fixtures.find(v=>v.kind==='counter');
+  if(counter){const x=counter.x+counter.w/2-room.width/2,z=counter.y+counter.d/2-room.depth/2;for(let i=0;i<3;i++)box([x-.55+i*.3,1.11,z+.12],[.23,.035,.2],'fabric',[sand,clay,forest][i],.006);}
+}
+
+function addCraftHouseDressing(k:ReturnType<typeof interiorKit>,room:BusinessInterior){
+  const {box,cylinder,shape}=k,back=-room.depth/2,left=-room.width/2;
+  const clay='#b5684b', ochre='#d0a35e', indigo='#385b6d', cream='#ecd8b5',wood='#79533b';
+  box([0,.4,back+.11],[room.width-.2,.68,.04],'paint',clay);
+  box([left+.11,.4,0],[.04,.68,room.depth-.2],'paint',clay);
+  // Wheel-thrown forms, sized to their existing display-table footprints.
+  const vase=(x:number,y:number,z:number,color:string,scale:number)=>{
+    const points=[[0,0],[.13,0],[.2,.09],[.22,.26],[.17,.39],[.1,.49],[.12,.53]].map(([r,h])=>new THREE.Vector2(r*scale,h*scale));
+    shape(new THREE.LatheGeometry(points,20),[x,y,z],[1,1,1],'stone',color);
+    cylinder([x,y+.25*scale,z],.21*scale,.025,'paint',cream,.21*scale);
+  };
+  for(const [idx,f] of room.fixtures.filter(v=>v.kind==='pottery').entries()){const x=f.x+f.w/2-room.width/2,z=f.y+f.d/2-room.depth/2;
+    box([x,.67,z],[f.w*.8,.12,f.d*.7],'wood',wood);for(const side of [-1,1])box([x+side*f.w*.34,.33,z],[.12,.65,f.d*.6],'wood',wood);
+    for(let i=0;i<4;i++)vase(x-f.w*.28+i*f.w*.19,.74,z+(i%2?-.2:.2),[clay,ochre,indigo,clay][(i+idx)%4],.8+(i%2)*.25);
+  }
+  const shelf=room.fixtures.find(v=>v.kind==='shelf');
+  if(shelf){const x=shelf.x+shelf.w/2-room.width/2,z=shelf.y+shelf.d/2-room.depth/2;
+    for(let row=0;row<3;row++){const y=.35+row*.4;box([x,y,z],[shelf.w*.8,.07,.42],'wood',wood);for(let i=0;i<4;i++)vase(x-shelf.w*.27+i*shelf.w*.18,y+.04,z,[clay,ochre,indigo,cream][(i+row)%4],.48);}
+    for(const side of [-1,1])box([x+side*shelf.w*.38,.8,z],[.07,1.1,.4],'wood',wood);
+  }
+  // Woven circular pieces introduce natural fibres and colour on the walls.
+  for(const [z,r] of [[-2.7,.42],[0,.48],[2.7,.38]] as const){
+    const disc=shape(new THREE.CircleGeometry(r,32),[left+.13,1.65,z],[1,1,1],'fabric',cream);disc.rotation.y=Math.PI/2;
+    for(const [radius,color] of [[r*.8,clay],[r*.55,indigo],[r*.3,ochre]] as const){const ring=shape(new THREE.RingGeometry(radius-.035,radius,32),[left+.15,1.65,z],[1,1,1],'fabric',color);ring.rotation.y=Math.PI/2;}
+  }
+}
+
+function addRecordShopDressing(k:ReturnType<typeof interiorKit>,room:BusinessInterior){
+  const {box,cylinder,shape}=k,back=-room.depth/2,left=-room.width/2;
+  const navy='#263f4c', teal='#3c807d', coral='#c46e56', gold='#d2a44e', cream='#e9d6b5', wood='#80573b';
+  box([0,.4,back+.11],[room.width-.2,.68,.04],'paint',navy);
+  box([left+.11,.4,0],[.04,.68,room.depth-.2],'paint',navy);
+  const covers=[coral,teal,gold,cream,navy,'#a06a83'];
+  for(const f of room.fixtures.filter(v=>v.kind==='shelf')){const x=f.x+f.w/2-room.width/2,z=f.y+f.d/2-room.depth/2;
+    box([x,.45,z],[f.w*.78,.85,f.d*.55],'wood',wood);
+    for(let i=0;i<12;i++){const px=x-f.w*.31+i*f.w*.056;box([px,.97,z],[.12,.42,.4],'fabric',covers[i%covers.length],.004);}
+    box([x,.82,z+f.d*.27],[f.w*.8,.12,.06],'wood',wood);
+  }
+  // Framed record sleeves and vinyl discs are original graphic objects.
+  for(const [z,color] of [[-2.6,coral],[0,teal],[2.6,gold]] as const){
+    box([left+.13,1.65,z],[.05,1.16,1.16],'wood',wood);box([left+.17,1.65,z],[.02,1.05,1.05],'paint',color);
+    const disc=shape(new THREE.CircleGeometry(.34,32),[left+.19,1.65,z],[1,1,1],'paint','#22292b');disc.rotation.y=Math.PI/2;
+    const label=shape(new THREE.CircleGeometry(.12,24),[left+.2,1.65,z],[1,1,1],'paint',cream);label.rotation.y=Math.PI/2;
+  }
+  const desk=room.fixtures.find(v=>v.kind==='desk');
+  if(desk){const x=desk.x+desk.w/2-room.width/2,z=desk.y+desk.d/2-room.depth/2;
+    box([x+.4,.86,z+.16],[.62,.09,.48],'metal','#343b3c');cylinder([x+.4,.92,z+.16],.19,.025,'paint','#1d2528');cylinder([x+.4,.94,z+.16],.055,.01,'paint',gold);
+    box([x+.65,.96,z+.14],[.04,.035,.3],'metal',cream);
+  }
+  box([0,.015,2.6],[2.4,.018,1.2],'fabric',coral,.005);for(let i=0;i<7;i++)box([-.96+i*.32,.028,2.6],[.045,.008,1.05],'fabric',i%2?navy:cream,.002);
+}
+
+function addFashionAtelierDressing(k:ReturnType<typeof interiorKit>,room:BusinessInterior){
+  const {box,cylinder,shape}=k,back=-room.depth/2,left=-room.width/2;
+  const indigo='#284e5a', rust='#bc624d', gold='#d4a64f', cream='#ead8b6', green='#537b68',wood='#78523d';
+  box([0,.42,back+.11],[room.width-.2,.72,.04],'paint',green);
+  box([left+.11,.42,0],[.04,.72,room.depth-.2],'paint',green);
+  // Framed patterned textiles, authored as layered fabric rather than borrowed imagery.
+  for(const [z,base] of [[-2.7,indigo],[0,rust],[2.7,gold]] as const){
+    box([left+.13,1.65,z],[.05,1.2,1.35],'wood',wood);box([left+.17,1.65,z],[.02,1.1,1.25],'fabric',base);
+    for(let row=0;row<4;row++)for(let i=0;i<5;i++){const diamond=box([left+.19,1.27+row*.24,z-.48+i*.24],[.015,.13,.13],'fabric',(i+row)%2?cream:green,.003);diamond.rotation.x=Math.PI/4;}
+  }
+  const counter=room.fixtures.find(v=>v.kind==='counter');
+  if(counter){const x=counter.x+counter.w/2-room.width/2,z=counter.y+counter.d/2-room.depth/2;
+    // Folded fabric, thread spools and a compact sewing machine.
+    for(let i=0;i<3;i++)box([x-.6,1.1+i*.055,z],[.45,.05,.32],'fabric',[indigo,gold,rust][i],.01);
+    for(let i=0;i<4;i++)cylinder([x-.08+i*.15,1.18,z+.1],.045,.12,'paint',[cream,rust,gold,indigo][i]);
+    box([x+.58,1.2,z-.08],[.48,.22,.25],'paint',cream,.025);box([x+.7,1.37,z-.08],[.18,.18,.25],'paint',cream,.02);box([x+.48,1.12,z+.08],[.4,.035,.16],'metal','#6d7371');
+  }
+  box([0,.015,2.8],[2.4,.018,1.1],'fabric',cream,.005);for(let i=0;i<7;i++)box([-.96+i*.32,.028,2.8],[.045,.008,1.02],'fabric',i%2?indigo:rust,.002);
+  for(const x of [-2.5,2.5]){cylinder([x,2.45,-.4],.015,.38,'metal',gold);cylinder([x,2.18,-.4],.25,.2,'fabric',cream,.12);}
 }
 
 function addSandagaMarketDressing(k:ReturnType<typeof interiorKit>,room:BusinessInterior){

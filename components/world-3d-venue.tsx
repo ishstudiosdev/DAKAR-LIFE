@@ -182,9 +182,9 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     }
     cube(scene, room.width, 0.13, 0.2, 0, 0.1, -room.depth / 2 + 0.15, room.trim);
     const furnishing = addDakarInterior(scene, room);
-    if (!['cafe','book-cafe','street-kitchen','juice-bar','la-pointe','beach-club','dibiterie','business-cafe','garden-club','wave','salon','sandaga-market'].includes(room.id)) addDakarVenueDetails(scene, room);
+    if (!['cafe','book-cafe','street-kitchen','juice-bar','la-pointe','beach-club','dibiterie','business-cafe','garden-club','wave','salon','sandaga-market','fashion','record-shop','craft-house','furniture','ocean-photo','fish-market'].includes(room.id)) addDakarVenueDetails(scene, room);
     applyDakarMaterials(scene, materialLibrary);
-    if (['cafe','book-cafe','street-kitchen','juice-bar','la-pointe','beach-club','dibiterie','business-cafe','garden-club','wave','salon','sandaga-market'].includes(room.id)) addDakarVenueDetails(scene, room);
+    if (['cafe','book-cafe','street-kitchen','juice-bar','la-pointe','beach-club','dibiterie','business-cafe','garden-club','wave','salon','sandaga-market','fashion','record-shop','craft-house','furniture','ocean-photo','fish-market'].includes(room.id)) addDakarVenueDetails(scene, room);
     void furnishing.ready.then(() => { if (!avatar.userData.disposed) applyDakarMaterials(furnishing.group, materialLibrary); });
     const sellerStop = config.stops[config.sellerTarget];
     const hostAnchor=npcHostAnchor(config);

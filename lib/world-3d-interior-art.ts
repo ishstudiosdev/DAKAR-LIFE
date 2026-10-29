@@ -13,7 +13,9 @@ export function addDakarInterior(scene:THREE.Scene,room:BusinessInterior){
  const render=(f:InteriorFixture)=>{
   const x=f.x+f.w/2-room.width/2,z=f.y+f.d/2-room.depth/2,w=f.w*.86,d=f.d*.86;
   if(room.id==='book-cafe'&&f.kind==='shelf')return; // The custom wall bookcases replace these displays.
-  if(['street-kitchen','juice-bar','dibiterie','garden-club','sandaga-market'].includes(room.id)&&f.kind==='shelf')return;
+  if(['street-kitchen','juice-bar','dibiterie','garden-club','sandaga-market','record-shop','craft-house','fish-market'].includes(room.id)&&f.kind==='shelf')return;
+  if(room.id==='fish-market'&&f.kind==='fish')return;
+  if(room.id==='craft-house'&&f.kind==='pottery')return;
   if(room.id==='sandaga-market'&&f.kind==='produce')return;
   if(room.id==='garden-club'&&f.kind==='planter')return;
   if(room.id==='salon'&&f.kind==='chair')return;
@@ -53,7 +55,7 @@ export function addDakarInterior(scene:THREE.Scene,room:BusinessInterior){
    const h=f.kind==='screen'?Math.min(2,w*.58):1.8;
    box(w,h,.12,x,1.5,z,room.trim);box(w-.12,h-.12,.04,x,1.5,z+.085,f.kind==='mirror'?0xa6c5c5:f.kind==='screen'?0x253847:room.wall);
    if(f.kind==='art'){for(let i=0;i<6;i++)box(w*.1,.4+(i%3)*.28,.025,x-w*.38+i*w*.15,1.4,z+.12,[0xba634b,0xd4af59,0x358681][i%3]);}
-   if(f.kind==='screen')citySign(scene,room.id==='cinema'?'CINÉ DAKAR':room.id==='wave'?'SERVICES':'DAKAR LIVE',w*.7,x,1.5,z+.12,'#233e50',.5);return;
+   if(f.kind==='screen')citySign(scene,room.id==='cinema'?'CINÉ DAKAR':room.id==='wave'?'SERVICES':room.id==='ocean-photo'?'STUDIO PHOTO':'DAKAR LIVE',w*.7,x,1.5,z+.12,'#233e50',.5);return;
   }
   if(f.kind==='rack'){
    for(const side of [-1,1])box(.07,1.8,.07,x+side*w*.43,.9,z,0x434e4e);
