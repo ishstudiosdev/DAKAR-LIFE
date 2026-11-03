@@ -4,8 +4,8 @@ import { entrance, pedestrianWalkable, isRoad, type Place, type CityMap } from '
 
 /** Feet and a small personal-space radius must clear real room fixtures.
  * Preserve the interaction stop and room layout; move only the host actor. */
-export function npcHostAnchor(config:VenueConfig):Point {
-  const stop=config.stops[config.sellerTarget],radius=.28;
+export function npcHostAnchor(config:VenueConfig, radius=.28):Point {
+  const stop=config.stops[config.sellerTarget];
   const clear=(p:Point)=>p.x>=radius && p.y>=radius && p.x<=config.width-radius && p.y<=config.depth-radius &&
     !config.obstacles.some(r=>p.x+radius>r.x && p.x-radius<r.x+r.w && p.y+radius>r.y && p.y-radius<r.y+r.d);
   for(const distance of [.7,.9,1.15])for(const [dx,dy] of [[0,-1],[-1,0],[1,0],[0,1],[-.707,-.707],[.707,-.707],[-.707,.707],[.707,.707]]){

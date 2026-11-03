@@ -2,6 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { disposeStudy } from '@/lib/city-study-kit';
+import { World3DAvatarAnimator } from '@/lib/world-3d-avatar-animator';
+import type { AvatarAnimationId } from '@/lib/world-3d-animation-catalog';
 import { money, useGame } from "@/components/game-provider";
 import { activitiesAt, finishCityActivity, quoteCityActivity } from "@/lib/city-activities";
 import { finishShift, needsWalkMultiplier, quoteShift } from "@/lib/needs-effects";
@@ -10,15 +14,18 @@ import { luxuryBonuses } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
 import { actionPresentation, type ActionSound } from "@/lib/action-presentation";
 import { coin, footstep, startActionSound } from "@/lib/sound";
-import { createWorld3DAvatar, createWorld3DCharacterAvatar, createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar, triggerWorld3DAvatarAnimation, world3DAvatarLocked, world3DAvatarRunning } from "@/lib/world-3d-avatar";
+import { createWorld3DAvatar, createWorld3DCharacterAvatar, createWorld3DPlayerAvatar, createDakarTestPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar, triggerWorld3DAvatarAnimation, world3DAvatarLocked, world3DAvatarRunning } from "@/lib/world-3d-avatar";
 import {decodeFace} from '@/lib/facial-features';
 import { npcForPlace } from '@/lib/npc-catalog';
+import { vertexNpcDesign } from '@/lib/vertex-npc-design';
 import { npcHostAnchor } from '@/lib/npc-placement';
 import { AVATAR_EMOTES } from "@/lib/world-3d-animation-catalog";
 import { advanceWorld3DRoute, world3DFrameSeconds, world3DWalkStep } from "@/lib/world-3d-motion";
 import { businessInterior, type BusinessId } from "@/lib/business-interiors";
 import { addDakarInterior } from "@/lib/world-3d-interior-art";
 import { addDakarVenueDetails } from "@/lib/dakar-interior-details";
+import { addDakarVenueDetails as addLegacyVenueDetails } from "@/lib/legacy-venue-details";
+import { addDakarInterior as addLegacyVenueInterior } from "@/lib/legacy-venue-art";
 import { applyDakarMaterials, createDakarMaterials } from "@/lib/dakar-materials";
 import { venue, venueForPlace, venuePath } from "@/lib/venues";
 import { DISTRICTS, type Point } from "@/lib/isometric-world";
@@ -39,14 +46,15 @@ const cube = (scene: THREE.Scene, w: number, h: number, d: number, x: number, y:
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
   mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); return mesh;
 };
-export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { placeId: string; onLeave: () => void; onGoHome: () => void; onQuestEvent: (event: QuestEvent) => void }) {
+export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent, vertexMarieme = false }: { placeId: string; onLeave: () => void; onGoHome: () => void; onQuestEvent: (event: QuestEvent) => void; vertexMarieme?: boolean }) {
   const kind = venueForPlace(placeId);
   const config = kind ? venue(kind) : null;
   const room = useMemo(() => {
-    const source = businessInterior(placeId as BusinessId);
+    const base = businessInterior(placeId as BusinessId);
+    const source = vertexMarieme && placeId === 'cafe' ? {...base,wall:'#d96d53',floor:'#695046',accent:'#bd3f3a',trim:'#493832',material:'wood' as const} : base;
     const muted = (value: string) => { const color = new THREE.Color(value), hsl = {h:0,s:0,l:0}; color.getHSL(hsl); return `#${color.setHSL(hsl.h, Math.min(.25, hsl.s * .6), hsl.l).getHexString()}`; };
     return {...source, wall: muted(source.wall), floor: muted(source.floor), accent: muted(source.accent), trim: muted(source.trim)};
-  }, [placeId]);
+  }, [placeId,vertexMarieme]);
   const place = useMemo(() => DISTRICTS.flatMap((district) => district.places).find((item) => item.id === placeId), [placeId]);
   const mount = useRef<HTMLDivElement>(null);
   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
@@ -54,6 +62,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
   peersRef.current = game.onlinePlayers.filter((peer) => peer.id !== game.supabaseId && peer.space_name === config?.space);
   const [shopOpen, setShopOpen] = useState(false);
   const [businessOpen, setBusinessOpen] = useState(false);
+  const [hostGreetingOpen, setHostGreetingOpen] = useState(false);
   const [luxuryOpen, setLuxuryOpen] = useState(false);
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [nearPeerId, setNearPeerId] = useState<string | null>(null);
@@ -63,7 +72,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
   const [actionSound, setActionSound] = useState<ActionSound | null>(null);
   const actionSoundRef = useRef(actionSound); actionSoundRef.current = actionSound;
   useEffect(() => actionSound ? startActionSound(actionSound) : undefined, [actionSound]);
-  const shopOpenRef = useRef(false); shopOpenRef.current = shopOpen || businessOpen || luxuryOpen || !!challengeId || !!selectedPeer || !!busy;
+  const shopOpenRef = useRef(false); shopOpenRef.current = shopOpen || businessOpen || hostGreetingOpen || luxuryOpen || !!challengeId || !!selectedPeer || !!busy;
   const [nearHost, setNearHost] = useState(false);
   const [nearSeller, setNearSeller] = useState(false);
   const [error, setError] = useState("");
@@ -178,22 +187,81 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     const sideWall = cube(scene, 0.17, 2.7, room.depth, -room.width / 2, 1.35, 0, room.wall);
     for (const wall of [backWall, sideWall]) {
       wall.userData.materialRole = "plaster";
-      if (room.id === "cafe" || room.id === "book-cafe") wall.userData.dakarTextured = true;
+      if (vertexMarieme && (room.id === "cafe" || room.id === "book-cafe")) wall.userData.dakarTextured = true;
     }
     cube(scene, room.width, 0.13, 0.2, 0, 0.1, -room.depth / 2 + 0.15, room.trim);
-    const furnishing = addDakarInterior(scene, room);
-    if (!['cafe','book-cafe','street-kitchen','juice-bar','la-pointe','beach-club','dibiterie','business-cafe','garden-club','wave','salon','sandaga-market','fashion','record-shop','craft-house','furniture','ocean-photo','fish-market'].includes(room.id)) addDakarVenueDetails(scene, room);
+    const furnishing = (vertexMarieme ? addDakarInterior : addLegacyVenueInterior)(scene, room);
+    const customDakarInterior = vertexMarieme && ['cafe','book-cafe','street-kitchen','juice-bar','la-pointe','beach-club','dibiterie','business-cafe','garden-club','wave','salon','sandaga-market','fashion','record-shop','craft-house','furniture','ocean-photo','fish-market'].includes(room.id);
+    if (!customDakarInterior) (vertexMarieme ? addDakarVenueDetails : addLegacyVenueDetails)(scene, room);
     applyDakarMaterials(scene, materialLibrary);
-    if (['cafe','book-cafe','street-kitchen','juice-bar','la-pointe','beach-club','dibiterie','business-cafe','garden-club','wave','salon','sandaga-market','fashion','record-shop','craft-house','furniture','ocean-photo','fish-market'].includes(room.id)) addDakarVenueDetails(scene, room);
+    if (customDakarInterior) addDakarVenueDetails(scene, room);
     void furnishing.ready.then(() => { if (!avatar.userData.disposed) applyDakarMaterials(furnishing.group, materialLibrary); });
     const sellerStop = config.stops[config.sellerTarget];
-    const hostAnchor=npcHostAnchor(config);
+    const hostProfile=npcForPlace(placeId);
+    // The full skirt is wider than the previous standing character. Reserve
+    // room for the garment when selecting a host position in Original Dakar.
+    const hostDesign=vertexMarieme&&hostProfile?vertexNpcDesign(hostProfile):null;
+    let hostAnchor;
+    try { hostAnchor=npcHostAnchor(config,hostDesign?.variant==='fatou'?.52:.28); }
+    catch { hostAnchor=npcHostAnchor(config); }
     const hostX = hostAnchor.x - room.width / 2;
     const hostZ = hostAnchor.y - room.depth / 2;
     let fatou: THREE.Group | null = null;
-    const hostProfile=npcForPlace(placeId);
-    if (hostProfile && hostProfile.assetStatus!=='male-integration-pending') {
-      fatou = createWorld3DCharacterAvatar(hostProfile.appearance,hostProfile.id);
+    let venueDisposed = false;
+    let breathingBone: THREE.Bone | null = null;
+    let breathingRest: THREE.Quaternion | null = null;
+    let meshNpcAnimator: World3DAvatarAnimator | null = null;
+    let azizBreathingMixer: THREE.AnimationMixer | null = null;
+    const breathingRotation = new THREE.Quaternion(), breathingEuler = new THREE.Euler();
+    if (vertexMarieme && placeId === 'record-shop') {
+      // Load Aziz afresh and play only his adapted breathing clip. Do not
+      // carry over the earlier arm poses, procedural movement, or yawns.
+      void Promise.all([
+        new GLTFLoader().loadAsync('/api/aziz-preview'),
+        fetch('/api/meshy-npc-clip?npc=aziz&clip=shopIdle').then(response=>{if(!response.ok)throw new Error('Aziz breathing animation unavailable');return response.json();}).then(json=>THREE.AnimationClip.parse(json)),
+      ]).then(([gltf,clip])=>{
+        const model=gltf.scene;if(venueDisposed){disposeStudy(model);return;}
+        const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+        if(!Number.isFinite(size.y)||size.y<=0){disposeStudy(model);setError('Aziz model has invalid dimensions.');return;}
+        const scale=1.75/size.y;model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+        model.traverse(part=>{if(part instanceof THREE.Mesh){part.castShadow=true;part.frustumCulled=false;}});
+        const host=new THREE.Group();host.position.set(hostX,0,hostZ);host.rotation.y=Math.atan2(sellerStop.x-hostAnchor.x,sellerStop.y-hostAnchor.y);host.add(model);scene.add(host);
+        azizBreathingMixer=new THREE.AnimationMixer(model);const action=azizBreathingMixer.clipAction(clip);action.time=Math.random()*clip.duration;action.play();
+      }).catch(error=>{console.error('Aziz breathing test failed',error);if(!venueDisposed)setError('Aziz or his breathing animation could not load.');});
+    } else if (vertexMarieme && placeId === 'car') {
+      // Use only arm rotations from the character's own walking clip for a neutral
+      // stance. Leave the original legs and body rig untouched.
+      const hostModelUrl=placeId==='car'?'/api/mamadou-preview?rigged=1':'/api/aziz-preview';
+      void new GLTFLoader().loadAsync(hostModelUrl).then(({scene:model,animations})=>{
+        if(venueDisposed){disposeStudy(model);return;}
+        const bones=new Map<string,THREE.Bone>();
+        model.traverse(part=>{if(part instanceof THREE.Bone)bones.set(part.name.replace(/[^a-z0-9]/gi,'').toLowerCase(),part);});
+        const walk=animations.find(clip=>clip.name.toLowerCase()==='walking');
+        for(const track of walk?.tracks??[]){
+          if(!track.name.endsWith('.quaternion'))continue;
+          const key=track.name.slice(0,-'.quaternion'.length).replace(/[^a-z0-9]/gi,'').toLowerCase();
+          if(!/^mixamorig(left|right)(shoulder|arm|forearm)$/.test(key))continue;
+          const bone=bones.get(key);if(!bone)continue;
+          const interpolate=track.InterpolantFactoryMethodLinear(),sum=new THREE.Vector4(),reference=new THREE.Quaternion();
+          for(let i=0;i<24;i++){const sample=interpolate.evaluate(walk!.duration*i/24),q=new THREE.Quaternion().fromArray(sample);if(i===0)reference.copy(q);if(q.dot(reference)<0)q.set(-q.x,-q.y,-q.z,-q.w);sum.add(new THREE.Vector4(q.x,q.y,q.z,q.w));}
+          bone.quaternion.set(sum.x,sum.y,sum.z,sum.w).normalize();
+        }
+        model.traverse(part=>{if(part instanceof THREE.Bone&&part.name.replace(/[^a-z0-9]/gi,'').toLowerCase()==='mixamorigspine2'){breathingBone=part;breathingRest=part.quaternion.clone();}});
+        const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+        if(!Number.isFinite(size.y)||size.y<=0){disposeStudy(model);setError('The shopkeeper model has invalid dimensions.');return;}
+        const scale=1.75/size.y;model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+        model.traverse(part=>{if(part instanceof THREE.Mesh){part.castShadow=true;part.frustumCulled=false;}});
+        const host=new THREE.Group();host.position.set(hostX,0,hostZ);host.rotation.y=Math.atan2(sellerStop.x-hostAnchor.x,sellerStop.y-hostAnchor.y);host.add(model);scene.add(host);
+        const npc=placeId==='car'?'mamadou':'aziz';
+        void Promise.all(['shopIdle','yawn'].map(async id=>{const response=await fetch(`/api/meshy-npc-clip?npc=${npc}&clip=${id}`);if(!response.ok)throw new Error(`${npc} ${id} unavailable`);return THREE.AnimationClip.parse(await response.json());})).then(([idle,yawn])=>{
+          if(venueDisposed)return;const byName=new Map<string,THREE.AnimationClip>([['idle',idle],['yawn',yawn]]);
+          for(const clip of animations){const name=clip.name.toLowerCase();if(name==='walking')byName.set('walk',clip);if(name==='running')byName.set('run',clip);}
+          const loader=async(id:AvatarAnimationId)=>{const clip=byName.get(id);if(!clip)throw new Error(`${npc} ${id} unavailable`);return clip;};
+          meshNpcAnimator=new World3DAvatarAnimator(model,'Homme',loader,true);meshNpcAnimator.mixer.timeScale=.92+Math.random()*.16;
+        }).catch(error=>console.warn('NPC idle unavailable; retaining the standing fallback',error));
+      }).catch(()=>{if(!venueDisposed)setError('The shopkeeper could not load. Check the local rigged model.');});
+    } else if (hostProfile && hostProfile.assetStatus!=='male-integration-pending') {
+      fatou = createWorld3DCharacterAvatar(hostProfile.appearance,hostProfile.id,()=>setError("The venue character could not load. Check local assets."),undefined,vertexMarieme,vertexMarieme);
       fatou.position.set(hostX, 0, hostZ);
       fatou.rotation.y = Math.atan2(sellerStop.x-hostAnchor.x,sellerStop.y-hostAnchor.y);
       scene.add(fatou);
@@ -205,7 +273,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
     if (activityStop && Math.hypot(activityStop.x - sellerStop.x, activityStop.y - sellerStop.y) > 1) {
       cube(scene, 0.62, 0.025, 0.62, activityStop.x - room.width / 2, 0.015, activityStop.y - room.depth / 2, room.accent);
     }
-    const avatar = createWorld3DPlayerAvatar(gameRef.current.player, () => gameRef.current.notify("Le personnage 3D n’a pas pu charger.")); scene.add(avatar);
+    const avatar = (vertexMarieme ? createDakarTestPlayerAvatar : createWorld3DPlayerAvatar)(gameRef.current.player, () => gameRef.current.notify("Le personnage 3D n’a pas pu charger.")); scene.add(avatar);
     const peerActors = new Map<string, THREE.Group>();
     const syncPeers = () => {
       const visible = new Set<string>();
@@ -260,6 +328,11 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
       const walked = Math.hypot(p.x - beforeX, p.y - beforeY);
       poseWorld3DAvatar(avatar, walked > 0.003, actionSoundRef.current, clock.elapsedTime);
       if (fatou) poseWorld3DAvatar(fatou, false, null, clock.elapsedTime);
+      azizBreathingMixer?.update(dt);
+      if(meshNpcAnimator)meshNpcAnimator.update(false,null,clock.elapsedTime);
+      else {
+        if(breathingBone&&breathingRest){const chest=breathingBone as THREE.Bone,t=clock.elapsedTime,aziz=placeId==='record-shop';chest.quaternion.copy(breathingRest).multiply(breathingRotation.setFromEuler(breathingEuler.set(Math.sin(t*1.35)*(aziz ? .045 : .025),0,aziz ? Math.sin(t*.55)*.018 : 0)));}
+      }
       stepDistance += walked;
       if (stepDistance >= 1.1) { footstep(); stepDistance %= 1.1; }
       avatar.position.set(p.x - room.width / 2, 0, p.y - room.depth / 2);
@@ -268,7 +341,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
       if (clock.elapsedTime - hudAt > 0.3) { hudAt = clock.elapsedTime; syncPeers(); const target = config.stops.activity ?? config.stops[config.sellerTarget]; setNearHost(!!target && Math.hypot(target.x - p.x, target.y - p.y) < 2.1); setNearSeller(Math.hypot(sellerStop.x - p.x, sellerStop.y - p.y) < 2.1); const nearPeer = peersRef.current.find((peer) => Math.hypot(peer.position_x - p.x, peer.position_z - p.y) < 2.3); setNearPeerId((prior) => prior === (nearPeer?.id ?? null) ? prior : nearPeer?.id ?? null); }
     }; tick();
     return () => {
-      avatar.userData.disposed = true; if (fatou) fatou.userData.disposed = true; furnishing.dispose();
+      venueDisposed = true; azizBreathingMixer?.stopAllAction(); meshNpcAnimator?.mixer.stopAllAction(); avatar.userData.disposed = true; if (fatou) fatou.userData.disposed = true; furnishing.dispose();
       for(const actor of peerActors.values())actor.userData.disposed=true;
       cancelAnimationFrame(frame); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize);
       renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel);
@@ -278,6 +351,7 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
   useEffect(() => () => { if (actionRef.current) clearInterval(actionRef.current.timer); }, []);
   if (!config) return null;
   const mission = activitiesAt(placeId)[0];
+  const femaleHost = vertexMarieme ? npcForPlace(placeId) : undefined;
   const nearPeer = game.onlinePlayers.find((peer) => peer.id === nearPeerId && peer.space_name === config.space);
   const shift = quoteShift(game.player, getJobSalary(game.player.job), luxuryBonuses(game.player.luxury));
   const voiceLocation = placeId === "car" ? "Garage Mamadou" : placeId === "salon" ? "Salon Marième" : placeId === "cafe" ? "Café Teranga" : DISTRICTS.find((district) => district.places.some((item) => item.id === placeId))?.name ?? config.area;
@@ -296,17 +370,23 @@ export function World3DVenue({ placeId, onLeave, onGoHome, onQuestEvent }: { pla
       {THREE_D_SHOPS.has(placeId) && <button disabled={!nearSeller || !!busy} onClick={() => setShopOpen(true)} className="rounded-lg bg-[#e6b979] px-4 py-3 font-semibold text-[#18231d] disabled:opacity-45">Browse {config.area}</button>}
       {THREE_D_SHOPS.has(placeId) && !nearSeller && <button onClick={goToSeller} className="rounded-lg bg-white/12 px-4 py-3">Walk to {config.sellerName}</button>}
       {mission && <button disabled={!nearHost || !!busy} onClick={startMission} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{busy || mission.title}</button>}
-      {mission && <button disabled={!nearHost || !!busy} onClick={() => setBusinessOpen(true)} className="rounded-lg bg-[#537a6a] px-4 py-3 font-semibold disabled:opacity-45">Parler à {config.sellerName}</button>}
+      {mission && <button disabled={!(vertexMarieme ? nearSeller : nearHost) || !!busy} onClick={() => setBusinessOpen(true)} className="rounded-lg bg-[#537a6a] px-4 py-3 font-semibold disabled:opacity-45">Parler à {config.sellerName}</button>}
+      {!mission && femaleHost?.gender === 'female' && <button disabled={!nearSeller || !!busy} onClick={() => setHostGreetingOpen(true)} className="rounded-lg bg-[#537a6a] px-4 py-3 font-semibold disabled:opacity-45">Parler à {femaleHost.name}</button>}
+      {!mission && femaleHost?.gender === 'female' && !nearSeller && <button onClick={goToSeller} className="rounded-lg bg-white/12 px-4 py-3">Rejoindre {femaleHost.name}</button>}
       {nearPeer && <button disabled={!!busy} onClick={() => setSelectedPeer(nearPeer)} className="rounded-lg bg-[#537a6a] px-4 py-3 font-semibold disabled:opacity-45">Rencontrer {nearPeer.username}</button>}
       {(placeId === "fashion" || placeId === "cafe") && <button disabled={!nearHost || !!busy || !shift.allowed} onClick={startShift} title={shift.reason ?? undefined} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{shift.allowed ? `Shift · +${money(shift.salary)} · +${shift.xp} XP` : shift.reason}</button>}
       {place?.kind === "food" && placeId !== "cafe" && <button disabled={!nearHost || !!busy || game.player.balance < 1500} onClick={orderFood} className="rounded-lg bg-white/12 px-4 py-3 font-semibold disabled:opacity-45">{place.offer ?? "Manger"} · 1 500 VCFA · +{homeRecoveryAmount(30, game.player.luxury)} faim</button>}
       {!nearHost && mission && <button onClick={goToHost} className="rounded-lg bg-white/12 px-4 py-3">Walk to host</button>}
+      {vertexMarieme && mission && !nearSeller && <button onClick={goToSeller} className="rounded-lg bg-white/12 px-4 py-3">Rejoindre {config.sellerName}</button>}
       <span className="text-white/55">WASD move · drag orbit · scroll zoom</span>
     </div>
     {shopOpen && <World3DShops placeId={placeId} onLeave={() => setShopOpen(false)} onGoHome={onGoHome} onQuestEvent={onQuestEvent} onWork={startShift} />}
     {businessOpen && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={`Parler avec ${config.sellerName}`} className="relative max-h-[88dvh] w-[min(94vw,540px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#243b35] p-5 shadow-2xl"><button onClick={() => setBusinessOpen(false)} aria-label="Fermer la conversation" className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-1 text-xl">×</button><NpcBusinessPanel placeId={placeId} onChallenge={(id) => { setBusinessOpen(false); setChallengeId(id); }} onLuxury={() => { setBusinessOpen(false); setLuxuryOpen(true); }} /></section></div>}
+    {hostGreetingOpen && femaleHost && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3"><section role="dialog" aria-modal="true" aria-label={`Parler avec ${femaleHost.name}`} className="w-[min(94vw,440px)] rounded-2xl border border-white/15 bg-[#243b35] p-5 shadow-2xl"><p className="text-xs text-white/65">{femaleHost.place} · {femaleHost.role}</p><h2 className="mt-2 text-xl font-semibold">{femaleHost.name}</h2><p className="mt-3 text-sm">Bonjour, bienvenue à {femaleHost.place} !</p><button onClick={() => setHostGreetingOpen(false)} className="mt-5 min-h-11 rounded-lg bg-white/15 px-4">Fermer</button></section></div>}
     {luxuryOpen && <LuxuryHub onClose={() => setLuxuryOpen(false)} onChallenge={(id) => { setLuxuryOpen(false); setChallengeId(id); }} />}
     {challengeId && <ChallengeGame challengeId={challengeId} onClose={() => setChallengeId(null)} />}
     {selectedPeer && <div className="absolute inset-0 z-30 grid place-items-center bg-[#101a16]/75 p-3 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label={`Rencontre avec ${selectedPeer.username}`} className="relative max-h-[90dvh] w-[min(94vw,540px)] overflow-y-auto rounded-2xl border border-white/15 bg-[#243b35] p-5 shadow-2xl"><button aria-label="Fermer la rencontre" onClick={() => setSelectedPeer(null)} className="absolute right-4 top-4 rounded-lg bg-white/10 px-3 py-1 text-xl">×</button><PlayerSocialPanel peer={game.onlinePlayers.find((peer) => peer.id === selectedPeer.id) ?? selectedPeer} me={{ username: game.player.username, skinTone: game.player.skinTone }} myId={game.supabaseId} location={config.space} isDemo={game.isDemo} onGreet={() => { game.update((player) => ({ social: Math.min(100, player.social + 8) })); onQuestEvent({ type: "greeted", name: selectedPeer.username }); game.notify(`Tu as salué ${selectedPeer.username}.`); }} /></section></div>}
   </div>;
 }
+
+

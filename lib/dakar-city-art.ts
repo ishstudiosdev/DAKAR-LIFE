@@ -143,7 +143,13 @@ export function createDakarCityArt(materials:DakarMaterialLibrary, options:{envi
   ground.name='Textured roads, pavements and ground';streetProps.name='Street furniture, utility lines and plazas';
   for(const area of editableDocument?.areas??[{id:'base',minX:CITY_LAYOUT.land.minX,maxX:CITY_LAYOUT.land.maxX,minZ:CITY_LAYOUT.land.minZ,maxZ:CITY_LAYOUT.land.maxZ}]){const grassy='groundRole' in area&&area.groundRole==='grass',patch=surface(kit,ground,[(area.minX+area.maxX)/2,grassy?.005:-.15,(area.minZ+area.maxZ)/2],[area.maxX-area.minX,grassy?.02:.27,area.maxZ-area.minZ],'#c3baa6',grassy?'grass':'paving',0);patch.userData.neighborhoodSurface=grassy?'grass':'ground';patch.userData.neighborhoodAreaId=area.id;}
   // Ocean and coastline stay outside the land collider; tiled normals carry a restrained surface sheen.
-  const sea=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:'#527f83',roughness:.32,metalness:.18}));sea.rotation.x=-Math.PI/2;sea.position.set(-230,-.28,0);sea.receiveShadow=true;root.add(sea);
+  const isOriginalDakar=!editableDocument?.cityId||editableDocument.cityId==='dakar';
+  let seaNormals:THREE.CanvasTexture|undefined;
+  if(isOriginalDakar){
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d');
+    if(ctx){const pixels=ctx.createImageData(128,128);for(let y=0;y<128;y++)for(let x=0;x<128;x++){const i=(y*128+x)*4;const wave=Math.sin(x*Math.PI*2/32+y*Math.PI*2/64)*5+Math.sin(x*Math.PI*2/16-y*Math.PI*2/32)*2;pixels.data[i]=128+wave;pixels.data[i+1]=128+Math.cos(y*Math.PI*2/32+x*Math.PI*2/64)*6;pixels.data[i+2]=255;pixels.data[i+3]=255;}ctx.putImageData(pixels,0,0);seaNormals=new THREE.CanvasTexture(canvas);seaNormals.wrapS=seaNormals.wrapT=THREE.RepeatWrapping;seaNormals.repeat.set(90,90);}
+  }
+  const sea=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:isOriginalDakar?'#477e88':'#527f83',roughness:.32,metalness:.18,normalMap:seaNormals,normalScale:new THREE.Vector2(.5,.5)}));sea.rotation.x=-Math.PI/2;sea.position.set(-230,-.28,0);sea.receiveShadow=true;root.add(sea);
   surface(kit,ground,[-98,-.04,0],[12,.06,144],'#cabf9b','stone',0);
   for(const r of CITY_LAYOUT.roads){
     for(let i=1;i<r.points.length;i++){
@@ -252,11 +258,22 @@ export function createDakarCityArt(materials:DakarMaterialLibrary, options:{envi
     const car:CityCar={root:group,kind,position:{...p},yaw,length:kind==='rapide'?5.7:4.5,width:kind==='rapide'?2.5:2.22,traffic};cars.push(car);return car;
   };
   const editedGroup=new THREE.Group();dynamic.add(editedGroup);
+  const hillsReady=options.environmentOnly||!editableDocument?.objects.some(o=>o.sourceId==='prop:renaissance-park'&&!o.hidden)?Promise.resolve():new GLTFLoader().loadAsync('/models/dakar-city/mamelles-hill.glb').then(asset=>{
+    if(disposed){disposeStudy(asset.scene);return;}
+    const original=asset.scene,copy=original.clone(true);
+    for(const [model,x,rotation] of [[original,-98,.3],[copy,98,2.5]] as const){
+      const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+      const scale=Math.min(14/size.x,5/size.y,12/size.z);model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
+      const group=new THREE.Group();group.position.set(x,0,-103);group.rotation.y=rotation;group.add(model);dynamic.add(group);
+      model.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;o.userData.preventStaticBake=true;}});
+    }
+  });
   const editedReady=options.environmentOnly?Promise.resolve():Promise.all((getActiveCityEditorDocument()?.objects??[]).filter(o=>!o.hidden).map(async item=>{const object=await createEditorObject(item,materials);if(disposed){disposeStudy(object);return;}editedGroup.add(object);})).then(()=>{if(!disposed)bakeStudyGroup(editedGroup,24,true);});
-  const ready=Promise.all([materials.ready,neighborhood.ready,plants.ready,carsReady,monumentReady,editedReady]).then(()=>undefined);void ready.catch(()=>{});
+  const ready=Promise.all([materials.ready,neighborhood.ready,plants.ready,carsReady,monumentReady,editedReady,hillsReady]).then(()=>undefined);void ready.catch(()=>{});
   return {root,cars,ready,addCar,foliageCount:foliage.length,districts,
+    updateWater(dt:number){if(seaNormals){seaNormals.offset.x=(seaNormals.offset.x+dt*.004)%1;seaNormals.offset.y=(seaNormals.offset.y+dt*.002)%1;}},
     setOverview(on:boolean){for(const g of districts.values())g.visible=true;root.userData.overview=on;},
-    dispose(){disposed=true;neighborhood.dispose();plants.dispose();disposeStudy(root);carTemplates.forEach(c=>disposeStudy(c));kit.dispose();root.removeFromParent();}};
+    dispose(){disposed=true;neighborhood.dispose();plants.dispose();disposeStudy(root);seaNormals?.dispose();carTemplates.forEach(c=>disposeStudy(c));kit.dispose();root.removeFromParent();}};
 }
 function kPlaque(k:StudyKit,g:THREE.Group,x:number,z:number){k.label(g,'TERANGA',[x,.8,z+2.12],1.1,.42,{bg:'#514a39',sub:'DAKAR · SÉNÉGAL'});}
 

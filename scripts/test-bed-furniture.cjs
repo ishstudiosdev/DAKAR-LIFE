@@ -50,10 +50,12 @@ global.document={createElementNS:()=>({addEventListener(){},removeEventListener(
   worstContact=Math.max(worstContact,Math.abs(lowest-spec.sleepSurface));
   assert.ok(Math.abs(lowest-spec.sleepSurface)<.005,'body rests on bedding throughout supplied sleep loop');
  }
- const {home3DPlan,home3DBuiltIns,home3DPath}=load('lib/home-3d-plan.ts');
+ const {home3DPlan,home3DPath}=load('lib/home-3d-plan.ts');
+ const {HOME_OBJECTS}=load('lib/home-objects.ts');
  for(const tier of ['Studio','Appartement','Villa']){
-  const rooms=home3DPlan(tier),fixture=home3DBuiltIns(rooms).find(b=>b.kind==='bed');
-  assert.ok(home3DPath({x:5,y:8},{x:fixture.x-1,y:fixture.y},rooms).length,'bed approach remains reachable');
+  const rooms=home3DPlan(tier),bed=HOME_OBJECTS.find(b=>b.id==='bed');
+  assert.ok(home3DPath({x:5,y:8},bed.stand,rooms).length,'bed approach remains reachable');
  }
  console.log(`Passed: ${triangles} triangles, ${meshes} material draws, both footprints, 128 sleep frames (max contact error ${worstContact.toFixed(6)}m), bedroom access.`);
 })().catch(e=>{console.error(e);process.exitCode=1;});
+

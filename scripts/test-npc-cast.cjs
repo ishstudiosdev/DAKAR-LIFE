@@ -6,6 +6,7 @@ const {DISTRICTS,buildCity,pedestrianWalkable,isRoad}=load('lib/isometric-world.
 const {RESIDENT_NAMES}=load('lib/residents.ts');
 const {VENUES,venuePath}=load('lib/venues.ts');
 const {npcHostAnchor,npcOutdoorAnchor}=load('lib/npc-placement.ts');
+const {vertexNpcDesign}=load('lib/vertex-npc-design.ts');
 const places=DISTRICTS.flatMap(d=>d.places);
 assert.equal(NPC_HOSTS.length,places.length);
 assert.equal(new Set(NPC_CAST.map(p=>p.id)).size,NPC_CAST.length);
@@ -20,6 +21,13 @@ for(const config of Object.values(VENUES)){
   assert.ok(Math.hypot(point.x-stop.x,point.y-stop.y)<=1.2);
   assert.ok(venuePath(config,config.spawn,stop).length,'interaction path stays reachable');
   assert.ok(!config.obstacles.some(r=>point.x+.28>r.x&&point.x-.28<r.x+r.w&&point.y+.28>r.y&&point.y-.28<r.y+r.d),'host clears room furnishings');
+}
+for(const profile of NPC_HOSTS){
+  if(vertexNpcDesign(profile)?.variant!=='fatou')continue;
+  const config=Object.values(VENUES).find(v=>v.placeId===profile.placeId);
+  if(!config)continue;
+  const radius=.52,point=npcHostAnchor(config,radius);
+  assert(!config.obstacles.some(r=>point.x+radius>r.x&&point.x-radius<r.x+r.w&&point.y+radius>r.y&&point.y-radius<r.y+r.d),profile.name+' dress needs clearance');
 }
 for(const district of DISTRICTS){
   const map=buildCity(district.id);

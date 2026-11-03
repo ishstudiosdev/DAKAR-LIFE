@@ -1,0 +1,26 @@
+{
+  "male": {
+    "bones": 232,
+    "weightedBones": 144,
+    "maxInfluences": 4,
+    "meshCount": 7,
+    "bytes": 1843160,
+    "headBounds": [
+      1.6057034730911255,
+      1.8359748125076294,
+      -0.5293738692998886
+    ]
+  },
+  "female": {
+    "bones": 232,
+    "weightedBones": 144,
+    "maxInfluences": 4,
+    "meshCount": 7,
+    "bytes": 2348272,
+    "headBounds": [
+      1.6158603429794312,
+      1.8372248411178589,
+      0.4411774128675461
+    ]
+  }
+}

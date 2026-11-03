@@ -44,6 +44,18 @@ export function alignSleepingAvatar(avatar: THREE.Group, surface = spec.sleepSur
     const wanted = new Set(support.bodyIds);
     avatar.traverse(object => {
       if (!(object instanceof THREE.SkinnedMesh)) return;
+      // The Vertex base has different vertex IDs from the original FBX. Sample
+      // its central torso and pelvis, avoiding hair and hands when finding the mattress.
+      if (avatar.userData.playerRig?.vertex) {
+        if (!object.name.includes('Female_Basemesh') && !object.name.includes('Female Basemesh')) return;
+        const position=object.geometry.getAttribute('position');
+        const vertices:number[]=[];
+        for(let i=0;i<position.count;i++){
+          const x=position.getX(i),y=position.getY(i);
+          if(y>.55 && y<1.32 && Math.abs(x)<.19)vertices.push(i);
+        }
+        if(vertices.length)targets!.push({mesh:object,vertices});return;
+      }
       const maleSupport=object.geometry.getAttribute('maleSleepSupport');
       if(maleSupport){
         const vertices:number[]=[];for(let i=0;i<maleSupport.count;i++)if(maleSupport.getX(i)>.5)vertices.push(i);
@@ -73,3 +85,4 @@ export function alignSleepingAvatar(avatar: THREE.Group, surface = spec.sleepSur
   if (Number.isFinite(lowest)) { avatar.position.y += surface - lowest; avatar.updateMatrixWorld(true); }
   return avatar.position.y;
 }
+

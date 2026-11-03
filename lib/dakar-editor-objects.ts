@@ -40,7 +40,8 @@ export async function createEditorObject(item:EditorObject,materials:DakarMateri
   const urls:Record<string,string>={'prop:monument':'/models/dakar-city/monument.glb','prop:rapide':'/models/city-study/vehicles/dakar-car-rapide.glb'};
   const url=item.assetUrl||urls[item.sourceId];
   const foliage=item.sourceId.startsWith('foliage:')?item.sourceId.slice(8):item.sourceId==='prop:tree'?'NormalTree_3':item.sourceId==='prop:bush'?'Bush':null;
-  if(url){const asset=(await sourceAsset(url)).clone(true);ownMeshes(asset);root.add(asset);}
+  if(item.sourceId==='prop:renaissance-park'){const {createRenaissancePark}=await import('./dakar-monument-park-art');root.add(await createRenaissancePark());}
+  else if(url){const asset=(await sourceAsset(url)).clone(true);ownMeshes(asset);root.add(asset);}
   else if(foliage)root.add(await foliageAsset(foliage));
   else if(item.sourceId.startsWith('furniture:'))root.add(createDakarFurniture(item.sourceId,materials,item.color));
   else if(/^topo2?:building:/.test(item.sourceId)){const {createTopoBuilding}=await import('./topo-city-art');root.add(createTopoBuilding(item.sourceId,materials));}

@@ -21,6 +21,7 @@ import {appearanceStoragePatch} from '@/lib/player-appearance-sync';
 import {faceKey} from '@/lib/facial-features';
 import { beginVehiclePurchase, finishVehiclePurchase, refundVehiclePurchase } from "@/lib/vehicle-purchase";
 export type Player = {
+  vertexAppearance?: import('@/lib/vertex-test-appearance').VertexTestAppearance;
   facialFeatures?: import('@/lib/facial-features').FacialFeatures;
   luxury?: import('@/lib/luxury').LuxuryLoadout;
   progressionApplied?: {version:number;careAt?:number;totals:{money:number;xp:number;status:number};needs:import('@/lib/needs-decay').Needs;equipped:import('@/lib/luxury').LuxuryLoadout};
@@ -309,6 +310,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           "dakarlife-character-v3",
           JSON.stringify({
             username: next.username,
+            vertexAppearance: next.vertexAppearance,
             gender: next.gender,
             skinTone: next.skinTone,
             hairStyle: next.hairStyle,
@@ -464,3 +466,4 @@ export const money = (n: number) =>
   new Intl.NumberFormat("fr-FR").format(n) + " VCFA";
 /** Player level: one level per 150 XP, starting at 1. */
 export const levelFor = (xp: number) => Math.floor(xp / 150) + 1;
+

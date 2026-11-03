@@ -1,4 +1,5 @@
 import {applyDakarGardenCity} from './dakar-garden-city';
+import {applyDakarMonumentPark} from './dakar-monument-park';
 import {neighborhoodObstacles} from './dakar-neighborhood-props';
 import {applyDakarBusinessFrontages} from './dakar-business-frontages';
 import {applyDakarRiver,dakarRiverBlocked} from './dakar-river';
@@ -182,7 +183,7 @@ export function getActiveCityEditorDocument(): EditorDocument | null { return ac
 
 /** Rebuild destination footprints and invalidate the route graph after authoring edits. */
 export function applyCityEditorDocument(input: EditorDocument): void {
-  const document = normalizeEditorDocument(input);
+  const document = applyDakarMonumentPark(normalizeEditorDocument(input));
   const templates = new Map(CITY_BASE_BUILDINGS.map(b => [b.id, b]));
   const buildings: CityBuilding[] = [];
   for (const object of document.objects) {
@@ -217,6 +218,10 @@ export function applyCityEditorDocument(input: EditorDocument): void {
   obstacles.splice(0, obstacles.length, ...document.objects.filter(o => !o.hidden && o.sourceId === "prop:monument").map(o => ({
     id: o.id, x: o.position[0] - 2.2 * o.scale[0], z: o.position[2] - 2.2 * o.scale[2], w: 4.4 * o.scale[0], d: 4.4 * o.scale[2] })));
   obstacles.push(...document.objects.filter(o=>!o.hidden).flatMap(neighborhoodObstacles));
+  for(const o of document.objects.filter(o=>!o.hidden&&o.sourceId==='prop:renaissance-park')){
+    obstacles.push({id:o.id+'-pedestal',x:o.position[0]-7.2,z:o.position[2]-7.2,w:14.4,d:14.4});
+    for(let i=0;i<8;i++){const a=i*Math.PI/4,x=o.position[0]+Math.cos(a)*16,z=o.position[2]+Math.sin(a)*16;obstacles.push({id:o.id+'-garden-'+i,x:x-2.2,z:z-2.2,w:4.4,d:4.4});}
+  }
   solids.splice(0, solids.length, ...buildings.filter(b => !b.outdoor).map(b => ({ id: b.id,
     x: b.x - b.w / 2, z: b.z - b.d / 2, w: b.w, d: b.d })), ...obstacles);
   walkingGrid = null; lastStart = -1; lastParents = null;

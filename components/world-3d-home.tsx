@@ -14,7 +14,7 @@ import { homeTheme, mansionTheme } from "@/lib/home-theme";
 import { homeFloorVisual } from "@/lib/world-3d-home-floor";
 import { luxuryItem } from "@/lib/luxury";
 import { homeRecoveryAmount } from "@/lib/home-recovery";
-import { createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar, triggerWorld3DAvatarAnimation, holdWorld3DAvatarPosture, standWorld3DAvatarUp, world3DAvatarLocked, world3DAvatarRunning } from "@/lib/world-3d-avatar";
+import { createDakarTestPlayerAvatar, createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar, triggerWorld3DAvatarAnimation, holdWorld3DAvatarPosture, standWorld3DAvatarUp, world3DAvatarLocked, world3DAvatarRunning, world3DAvatarState } from "@/lib/world-3d-avatar";
 import { AVATAR_EMOTES } from "@/lib/world-3d-animation-catalog";
 import { actionPresentation, type ActionSound } from "@/lib/action-presentation";
 import { footstep, startActionSound } from "@/lib/sound";
@@ -26,11 +26,13 @@ import { createDakarMaterials } from "@/lib/dakar-materials";
 import { batchHomeSurfaces, disposeHomeSurfaces } from '@/lib/home-render-batching';
 import { addHomeRoomArt } from '@/lib/home-room-art';
 import { createDakarFurniture } from '@/lib/dakar-furniture-art';
+import {alignSleepingAvatar,BED_ASSET} from '@/lib/bed-furniture';
 import { home3DPlacementError, home3DSavedLayout } from '@/lib/home-3d-furnishing';
 
 type HomeEffect = "sleep" | "nap" | "prepare" | "eat" | "drink" | "wash" | "sit" | "relax" | "watch" | "light";
 type HomeTarget = { id: string; objectId: string; name: string; stand: Point; cost: number; gain: number; effect: HomeEffect; durationMs?: number; requiresMeal?: boolean };
-type FurnitureMotion = { from: THREE.Vector3; to: THREE.Vector3; fromYaw: number; toYaw: number; startedAt: number; phase: "enter" | "hold" | "exit"; posture: "sleep" | "sit" };
+
+type FurnitureMotion = { from: THREE.Vector3; to: THREE.Vector3; fromYaw: number; toYaw: number; startedAt: number; phase: "enter" | "hold" | "exit"; posture: "sleep" | "sit"; sleepSurface?:number };
 const [BED, FRIDGE, SHOWER] = HOME_OBJECTS;
 const FIXED: HomeTarget[] = [
   { id: "bed-sleep", objectId: "bed", name: "Dormir", stand: BED.stand, cost: 0, gain: BED.gain, effect: "sleep" },
@@ -44,7 +46,7 @@ const bx = (parent: THREE.Object3D, w: number, h: number, d: number, x: number, 
   mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 };
 
-export function World3DHome({ onLeave, onQuestEvent, houseName }: { onLeave: () => void; onQuestEvent: (event: QuestEvent) => void; houseName?: string }) {
+export function World3DHome({ onLeave, onQuestEvent, houseName, dakarTestPlayer = false }: { onLeave: () => void; onQuestEvent: (event: QuestEvent) => void; houseName?: string; dakarTestPlayer?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
   const parsedSaved = useMemo(() => savedLayout(game.player.homeLayout, game.player.inventory), [game.player.homeLayout, game.player.inventory]);
@@ -193,7 +195,7 @@ export function World3DHome({ onLeave, onQuestEvent, houseName }: { onLeave: () 
         object.y + object.d / 2 - 5 + (sleeping ? -(isMainBed ? 0.55 : 0.1) : table ? tableSide * (object.d / 2 + 0.5) : 0));
       furnitureMotion.current = {
         from: new THREE.Vector3(posRef.current.x - 5, 0, posRef.current.y - 5), to: destination,
-        fromYaw: avatar.rotation.y, toYaw: sleeping ? -Math.PI / 2 : target.objectId==='built-in-0' ? -Math.PI/2 : table && tableSide > 0 ? Math.PI : 0, startedAt: performance.now(), phase: "enter", posture: sleeping ? "sleep" : "sit",
+        fromYaw: avatar.rotation.y, toYaw: sleeping ? -Math.PI / 2 : target.objectId==='built-in-0' ? -Math.PI/2 : table && tableSide > 0 ? Math.PI : 0, startedAt: performance.now(), phase: "enter", posture: sleeping ? "sleep" : "sit", sleepSurface: sleeping ? (isMainBed ? BED_ASSET.sleepSurface : .72) : undefined,
       };
       if (sleepTimer.current) clearTimeout(sleepTimer.current);
       sleepTimer.current = setTimeout(() => {
@@ -280,7 +282,7 @@ export function World3DHome({ onLeave, onQuestEvent, houseName }: { onLeave: () 
     pickMeshes.splice(0,pickMeshes.length,...batchHomeSurfaces(scene));
     const preview = new THREE.Mesh(new THREE.BoxGeometry(1, 0.3, 1), new THREE.MeshBasicMaterial({ color: 0x55bd82, transparent: true, opacity: 0.5, depthWrite: false }));
     preview.visible = false; preview.renderOrder = 3; scene.add(preview); candidateMesh.current = preview;
-    const avatar = createWorld3DPlayerAvatar(gameRef.current.player, () => gameRef.current.notify("Le personnage 3D n’a pas pu charger.")); scene.add(avatar); avatarRef.current = avatar;
+    const avatar = (dakarTestPlayer ? createDakarTestPlayerAvatar : createWorld3DPlayerAvatar)(gameRef.current.player, () => gameRef.current.notify("Le personnage 3D n’a pas pu charger.")); scene.add(avatar); avatarRef.current = avatar;
     let yaw = 0.25, pitch = 0.98, distance = mount.clientWidth/mount.clientHeight < .8 ? 48 : 23, dragging = false, px = 0, py = 0, downX = 0, downY = 0, moved = false;
     const focus=new THREE.Vector3(0,.25,0),desiredFocus=new THREE.Vector3(),offset=new THREE.Vector3();let resetVersion=cameraControl.current.reset;
     const pointers = new Map<number, { x: number; y: number }>();
@@ -387,6 +389,7 @@ export function World3DHome({ onLeave, onQuestEvent, houseName }: { onLeave: () 
           if (t >= 1 && motion.phase === "exit") furnitureMotion.current = null;
         }
       }
+      if(motion?.phase==='hold' && motion.posture==='sleep' && avatar.userData.playerRig?.vertex && world3DAvatarState(avatar)==='sleep') alignSleepingAvatar(avatar,motion.sleepSurface);
       if(resetVersion!==cameraControl.current.reset){yaw=.25;pitch=.98;distance=mount.clientWidth/mount.clientHeight<.8?48:23;resetVersion=cameraControl.current.reset;}
       desiredFocus.set(0,.25,1);if(cameraControl.current.follow)desiredFocus.copy(avatar.position);if(cameraControl.current.follow)desiredFocus.y+=.8;
       focus.lerp(desiredFocus,1-Math.exp(-5*Math.min(dt,.1)));
@@ -438,3 +441,6 @@ export function World3DHome({ onLeave, onQuestEvent, houseName }: { onLeave: () 
     {draft && <HomeEditor inventory={game.player.inventory} layout={draft} candidate={candidate} error={placementIssue} fixedNote="Lit et salle de bain restent fixes. La future cuisine reste vide." instructions="Choisis un meuble et vérifie son emplacement vert. Les passages et la future cuisine restent libres. Les pièces qui ne rentrent pas restent en réserve." onSelect={(id) => setCandidate(draft.find((item) => item.id === id) ?? { id, x: 7, y: 4, rotation: 0 })} onRotate={() => setCandidate((item) => item ? { ...item, rotation: (item.rotation + 1) % 4 } : item)} onNudge={(x, y) => setCandidate((item) => item ? { ...item, x: item.x + x, y: item.y + y } : item)} onPlace={() => { if (candidate && !home3DPlacementError(draft, candidate, rooms, editorPosition)) { setDraft([...draft.filter((item) => item.id !== candidate.id), { ...candidate }]); setCandidate(null); } }} onStore={() => { setDraft(draft.filter((item) => item.id !== candidate?.id)); setCandidate(null); }} onSave={() => { gameRef.current.update({ homeLayout: draft }); onQuestEvent({ type: "placed-furniture", count: draft.length }); gameRef.current.notify("Ta maison est enregistrée. Nanga def !"); setDraft(null); setCandidate(null); }} onCancel={() => { setDraft(null); setCandidate(null); }} />}
   </div>;
 }
+
+
+

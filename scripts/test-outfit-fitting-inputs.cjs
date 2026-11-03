@@ -1,0 +1,6 @@
+const fs=require('fs'), T=require('three');
+(async()=>{const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const loader=new GLTFLoader();loader.register(()=>({name:'no-images',loadTexture:async()=>new T.Texture()}));
+const entries={wax:'WaxOutfitStudy',sunflower:'SunflowerOutfitStudy',beige:'BeigeOutfitStudy',jumpsuit:'JumpsuitOutfitStudy',burgundy:'BurgundyOutfitStudy',leopard:'LeopardOutfitStudy',navy:'NavyOutfitStudy',jilbab:'JilbabOutfitStudy','shopkeeper-a':'ShopkeeperAOutfitStudy','shopkeeper-b':'ShopkeeperBOutfitStudy'};
+for(const [id,name] of Object.entries(entries)){const b=fs.readFileSync(`.local-data/vertex-pack/outfit-${id}-fitting.glb`);const scene=(await loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'')).scene;const meshes=[];scene.traverse(o=>{if(o.isSkinnedMesh&&o.name===name)meshes.push(o)});if(meshes.length!==1||!meshes[0].skeleton.bones.length)throw Error(`${id}: missing fitting mesh`);console.log(id,'fitting mesh found');}
+for(const name of ['idle','walk','run','sit']){const clip=T.AnimationClip.parse(JSON.parse(fs.readFileSync(`.local-data/vertex-pack/${name}.json`)));if(!clip.tracks.length||!Number.isFinite(clip.duration)||clip.duration<=0)throw Error(`Invalid animation ${name}`);console.log(name,clip.duration.toFixed(2),'seconds');}
+})().catch(e=>{console.error(e);process.exitCode=1});

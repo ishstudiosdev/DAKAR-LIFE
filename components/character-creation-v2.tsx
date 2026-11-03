@@ -123,7 +123,7 @@ export function CharacterCreationV2({ previewOnly = false }: { previewOnly?: boo
               <Step key="gender" eyebrow="À ton image" title="Ton personnage 3D" wide>
                 <fieldset className="mt-5"><legend className="mb-2 text-sm font-bold">Personnage</legend><div className="flex gap-2">{(['Femme','Homme'] as const).map(value=><button type="button" key={value} aria-pressed={gender===value} onClick={()=>chooseGender(value)} className={`min-h-11 rounded-xl px-5 py-3 ${gender===value?'bg-[#e8a045] text-black':'bg-white/10'}`}>{value}</button>)}</div></fieldset>
                 <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1.7fr)_minmax(220px,1fr)] md:items-start">
-                  <div className="md:sticky md:top-6"><ModelPreview skinTone={skinTone} hairStyle={hairStyle} accessory={accessory} gender={gender} outfit={outfit} facialFeatures={facialFeatures} /></div>
+                  <div className="md:sticky md:top-6"><a href="/vertex-preview" className="mb-3 block rounded-xl bg-[#e8a045] px-4 py-3 text-center font-bold text-black">Personnaliser le nouveau personnage féminin</a>{player.vertexAppearance && gender === "Femme" ? <div className="rounded-xl bg-white/10 p-6 text-sm">Nouveau personnage féminin sélectionné. Ouvre le studio pour modifier son apparence et la voir en 3D.</div> : <ModelPreview skinTone={skinTone} hairStyle={hairStyle} accessory={accessory} gender={gender} outfit={outfit} facialFeatures={facialFeatures} />}</div>
                   <div className="space-y-5 text-sm">
                     <p className="leading-relaxed text-white/65">Choisis ton teint, ta coiffure et tes accessoires. Fais glisser le personnage pour le regarder sous tous les angles.</p>
                     <fieldset><legend className="mb-2 font-bold">Teint</legend><div className="flex flex-wrap gap-2">{SKIN_TONES.map(tone=><button type="button" key={tone.color} aria-pressed={skinTone===tone.color} onClick={()=>setSkinTone(tone.color)} className={`flex min-h-11 items-center gap-2 rounded-xl border-2 px-3 py-2 ${skinTone===tone.color ? "border-[#e8a045] bg-[#e8a045]/15" : "border-transparent bg-white/10"}`}><span aria-hidden="true" className="h-6 w-6 rounded-full border border-white/30" style={{backgroundColor:tone.color}} />{tone.label}</button>)}</div></fieldset>
@@ -253,3 +253,5 @@ function Step({ eyebrow, title, children,wide=false }: { eyebrow: string; title:
     </motion.div>
   );
 }
+
+

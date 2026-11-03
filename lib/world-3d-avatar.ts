@@ -11,7 +11,12 @@ import { npcById } from './npc-catalog';
 import { prepareNpcWardrobe, styleNpcWardrobe } from './npc-wardrobe';
 import {MALE_ASSET_ROOT,MALE_PLAYER_URL,isMalePlayer,loadMaleSkinImages,loadMaleHeadImages,prepareMaleCustomization,prepareMaleClothShader,applyMaleCustomization,loadMaleAnimation} from './male-customization';
 
+import {loadVertexPlayer,loadDakarDressTest,loadVertexAnimation,loadFatouAnimation} from './vertex-player';
+import type {VertexTestAppearance} from './vertex-test-appearance';
+import {vertexNpcDesign} from './vertex-npc-design';
+import {loadVertexShopIdle} from './vertex-npc-animation';
 export type World3DAppearance = {
+  vertexAppearance?:VertexTestAppearance;
   facialFeatures?: Partial<FacialFeatures>;
   eyeShape?: string;
   gender?: string;
@@ -28,6 +33,9 @@ export type World3DAppearance = {
 type RigBone = { bone: THREE.Bone; rest: THREE.Quaternion };
 type PlayerRig = {
   male?:boolean;
+  vertex?:boolean;
+  updateHair?:(dt:number)=>void;
+  lastHairTime?:number;
   model: THREE.Group;
   bones: Map<string, RigBone>;
   animator: World3DAvatarAnimator;
@@ -117,7 +125,7 @@ function releaseCharacterVisuals(root:THREE.Object3D){
 }
 
 /** Reuse the player skeleton for a named character while keeping their styling independent. */
-export function createWorld3DCharacterAvatar(appearance: World3DAppearance, character = "player", onError?: () => void, onReady?:()=>void): THREE.Group {
+export function createWorld3DCharacterAvatar(appearance: World3DAppearance, character = "player", onError?: () => void, onReady?:()=>void, vertexMarieme=false, shopHost=false): THREE.Group {
   const profile=npcById(character);
   if(profile)appearance=profile.appearance;
   if (character === 'marieme') appearance = MARIEME_APPEARANCE;
@@ -128,6 +136,37 @@ export function createWorld3DCharacterAvatar(appearance: World3DAppearance, char
   if(profile?.assetStatus==='male-integration-pending'){
     group.userData.assetPending='male-integration';
     return group; // Never render the female FBX as a claimed male character.
+  }
+  const npcDesign=vertexMarieme&&profile?vertexNpcDesign(profile):null;
+  if((character==='player' && appearance.vertexAppearance && !isMalePlayer(appearance.gender)) || npcDesign){
+    const vertexReady=loadVertexPlayer(npcDesign?.appearance??appearance.vertexAppearance!,npcDesign?.variant??'player',npcDesign??undefined).then(({model,updateHair})=>{
+      if(group.userData.disposed){releaseCharacterVisuals(model);return;}
+      group.traverse(part=>{if(part instanceof THREE.Mesh){part.geometry.dispose();for(const mat of Array.isArray(part.material)?part.material:[part.material])mat.dispose();}});
+      group.clear();group.add(model);
+      const baseLoader=npcDesign?.variant==='fatou'?loadFatouAnimation:loadVertexAnimation;
+      const loader=shopHost?(id:AvatarAnimationId)=>id==='idle'?loadVertexShopIdle():baseLoader(id):baseLoader;
+      const rig:PlayerRig={model,bones:new Map(),vertex:true,updateHair,animator:new World3DAvatarAnimator(model,'Femme',loader,shopHost)};
+      group.userData.playerRig=rig;
+      const pending=group.userData.pendingAnimation as AvatarAnimationId|undefined;if(pending){rig.animator.trigger(pending);delete group.userData.pendingAnimation;}
+      const posture=group.userData.pendingPosture as 'sit'|'sleep'|undefined;if(posture){rig.animator.hold(posture);delete group.userData.pendingPosture;}onReady?.();
+    }).catch(async error=>{
+      if(!npcDesign||group.userData.disposed)throw error;
+      // Local purchased files may be unavailable on another machine. Keep the
+      // existing host functional until the new assets are provisioned there.
+      console.warn('New NPC asset unavailable; loading the existing character.',error);
+      const fallback=createWorld3DCharacterAvatar(appearance,character,undefined,undefined,false);
+      await fallback.userData.ready;
+      const rig=fallback.userData.playerRig as PlayerRig|undefined;if(!rig)throw error;
+      if(group.userData.disposed){releaseCharacterVisuals(rig.model);return;}
+      group.traverse(part=>{if(part instanceof THREE.Mesh){part.geometry.dispose();for(const mat of Array.isArray(part.material)?part.material:[part.material])mat.dispose();}});
+      group.clear();group.add(rig.model);group.userData.playerRig=rig;
+      const pending=group.userData.pendingAnimation as AvatarAnimationId|undefined;
+      if(pending){rig.animator.trigger(pending);delete group.userData.pendingAnimation;}
+      const posture=group.userData.pendingPosture as 'sit'|'sleep'|undefined;
+      if(posture){rig.animator.hold(posture);delete group.userData.pendingPosture;}
+      onReady?.();
+    });
+    group.userData.ready=vertexReady;void vertexReady.catch(error=>{if(!group.userData.disposed){console.error('Vertex player load failed',error);onError?.();}});return group;
   }
   const male=character==='player'&&isMalePlayer(appearance.gender);
   const ready=(male?maleTemplate():playerTemplate()).then(async ({ model, clone }) => {
@@ -180,6 +219,24 @@ export function createWorld3DCharacterAvatar(appearance: World3DAppearance, char
 
 export function createWorld3DPlayerAvatar(appearance: World3DAppearance, onError?: () => void): THREE.Group {
   return createWorld3DCharacterAvatar(appearance, "player", onError);
+}
+
+/** Temporary Meshy dress fitting on the Vertex player for Original Dakar. */
+export function createDakarTestPlayerAvatar(appearance: World3DAppearance, onError?: () => void): THREE.Group {
+  const group=createWorld3DAvatar(appearance);
+  group.userData.character='player';
+  const ready=loadDakarDressTest().then(({model,updateHair})=>{
+    if(group.userData.disposed){releaseCharacterVisuals(model);return;}
+    group.traverse(part=>{if(part instanceof THREE.Mesh){part.geometry.dispose();for(const mat of Array.isArray(part.material)?part.material:[part.material])mat.dispose();}});
+    group.clear();group.add(model);
+    const rig:PlayerRig={model,bones:new Map(),vertex:true,updateHair,animator:new World3DAvatarAnimator(model,'Femme',loadVertexAnimation)};
+    group.userData.playerRig=rig;
+    const pending=group.userData.pendingAnimation as AvatarAnimationId|undefined;if(pending){rig.animator.trigger(pending);delete group.userData.pendingAnimation;}
+    const posture=group.userData.pendingPosture as 'sit'|'sleep'|undefined;if(posture){rig.animator.hold(posture);delete group.userData.pendingPosture;}
+  });
+  group.userData.ready=ready;
+  void ready.catch(error=>{if(!group.userData.disposed){console.error('Dakar dress test failed to load',error);onError?.();}});
+  return group;
 }
 
 const tint = (value: string | undefined, fallback: number) => {
@@ -269,6 +326,7 @@ export function syncWorld3DAvatar(group: THREE.Group, appearance: World3DAppeara
   if (group.userData.character === 'fatou') appearance = FATOU_APPEARANCE;
   if(group.userData.rigReloading)return;
   const previous=group.userData.playerRig as PlayerRig|undefined;
+  if(previous?.vertex){return;} 
   if(previous&&group.userData.character==='player'&&!!previous.male!==isMalePlayer(appearance.gender)){
     if(group.userData.rigReloadFailed===appearance.gender)return;
     group.userData.rigReloading=true;
@@ -354,7 +412,7 @@ export function poseWorld3DAvatar(group: THREE.Group, moving: boolean, action: A
   if (rig) {
     // Residents stroll at their existing fixed route speed. The player's timed
     // walk-to-run rule must not turn that same slow NPC route into a running pose.
-    if (rig.animator.update(moving, action, time, !!npcById(group.userData.character))) { rig.model.position.y = 0; return; }
+    if (rig.animator.update(moving, action, time, !!npcById(group.userData.character))) { if(rig.updateHair){const dt=rig.lastHairTime===undefined?0:Math.max(0,Math.min(.05,time-rig.lastHairTime));rig.lastHairTime=time;rig.updateHair(dt);} rig.model.position.y = 0; return; }
     const stride = moving ? Math.sin(time * 10) * 0.34 : 0;
     const rotate = (name: string, angle: number) => {
       const joint = rig.bones.get(`mixamorig${name}`);
@@ -392,3 +450,8 @@ export function poseWorld3DAvatar(group: THREE.Group, moving: boolean, action: A
     rightArm.rotation.x = -0.5 - pulse;
   }
 }
+
+
+
+
+

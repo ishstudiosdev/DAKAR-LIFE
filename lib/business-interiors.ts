@@ -12,7 +12,7 @@ export type BusinessInterior = {
 type Brief = [string, string, string, string, string, Material, FixtureKind[]];
 // Every palette follows the work done here, rather than the district's exterior color.
 const BRIEFS: Record<BusinessId, Brief> = {
-  cafe: ['Le comptoir du quartier','#d96d53','#695046','#bd3f3a','#493832','wood',['counter','table','table','shelf','plant']],
+  cafe: ['Le comptoir du quartier','#f4dec0','#bb7953','#eb9b5c','#574334','tile',['counter','table','table','shelf','plant']],
   wave: ['Comptoirs & services','#d4f6f4','#8eb7c5','#23bfc9','#243f65','terrazzo',['counter','desk','screen','sofa','plant']],
   salon: ['Miroirs & soins','#ead2df','#c8b6bd','#ae5786','#53364f','tile',['basin','counter','chair','chair','mirror']],
   arcade: ['Le salon des champions','#302e56','#44385f','#54ebc9','#ed5baf','carpet',['arcade','arcade','arcade','screen','sofa']],

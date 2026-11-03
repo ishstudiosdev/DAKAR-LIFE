@@ -56,7 +56,7 @@ export class World3DAvatarAnimator {
   private actions = new Map<AvatarAnimationId, THREE.AnimationAction>();
   private stops: Array<{ action: THREE.AnimationAction; at: number }> = [];
 
-  constructor(private model: THREE.Group, gender?: string, private clipLoader: (id:AvatarAnimationId)=>Promise<THREE.AnimationClip> = loadClip) {
+  constructor(private model: THREE.Group, gender?: string, private clipLoader: (id:AvatarAnimationId)=>Promise<THREE.AnimationClip> = loadClip, private randomizeIdleStart=false) {
     this.mixer = new THREE.AnimationMixer(model);
     this.gender = gender?.toLowerCase() ?? "";
     void Promise.all([this.clipLoader("idle"), this.clipLoader("walk"), this.clipLoader("run")]).catch((error) =>
@@ -149,6 +149,7 @@ export class World3DAvatarAnimator {
       }
       const loop = ["idle", "walk", "run", "sit", "sitFemale", "sitMale", "sleep", "sitTalk", "phoneFemale", "phoneMale", "phonePace", "talk", "tablet", "boxing", "dance", "drink"].includes(id);
       next.reset().setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+      if(id==='idle'&&this.randomizeIdleStart)next.time=Math.random()*clip.duration;
       next.clampWhenFinished = !loop;
       next.play();
       if (this.currentAction && this.currentAction !== next) {
