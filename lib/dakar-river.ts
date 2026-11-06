@@ -1,12 +1,12 @@
-import type {EditorDocument,EditorObject} from './dakar-editor-data';
+import {isOriginalDakarMap,type EditorDocument,type EditorObject} from './dakar-editor-data';
 export const RIVER_SOURCE='prop:river-channel', BRIDGE_SOURCE='prop:river-bridge';
 export const RIVER_WIDTH=12, RIVER_LENGTH=216, BRIDGE_WIDTH=18.5, BRIDGE_LENGTH=18;
 const navigationSources=new WeakMap<EditorDocument,{channels:EditorObject[];bridges:EditorObject[]}>();
 function local(o:EditorObject,x:number,z:number){const dx=x-o.position[0],dz=z-o.position[2],c=Math.cos(o.rotation[1]),s=Math.sin(o.rotation[1]);return {x:(c*dx-s*dz)/o.scale[0],z:(s*dx+c*dz)/o.scale[2]};}
 /** Shared by the game and editor; bridges remain walkable after authoring transforms. */
 export function dakarRiverBlocked(doc:EditorDocument|null,x:number,z:number,radius=0):boolean {
- if(!doc||doc.cityId&&doc.cityId!=='dakar')return false;
- let sources=navigationSources.get(doc);if(!sources){sources={channels:doc.objects.filter(o=>!o.hidden&&o.sourceId===RIVER_SOURCE),bridges:doc.objects.filter(o=>!o.hidden&&o.sourceId===BRIDGE_SOURCE)};navigationSources.set(doc,sources);}
+ if(!doc||!isOriginalDakarMap(doc.cityId))return false;
+ let sources=navigationSources.get(doc);if(!sources){sources={channels:doc.objects.filter(o=>!o.hidden&&o.sourceId.replace(/^partner:/,'')===RIVER_SOURCE),bridges:doc.objects.filter(o=>!o.hidden&&o.sourceId.replace(/^partner:/,'')===BRIDGE_SOURCE)};navigationSources.set(doc,sources);}
  const {channels,bridges}=sources;
  if(!channels.length)return false;
  for(const bridge of bridges){const p=local(bridge,x,z),rx=radius/bridge.scale[0],rz=radius/bridge.scale[2];if(Math.abs(p.z)<BRIDGE_LENGTH/2+rz&&Math.abs(p.x)+rx>8.85&&Math.abs(p.x)-rx<9.25)return true;}

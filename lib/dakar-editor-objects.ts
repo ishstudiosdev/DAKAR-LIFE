@@ -5,6 +5,7 @@ import { CITY_BASE_BUILDINGS } from './dakar-city-layout';
 import type { EditorObject } from './dakar-editor-data';
 import type { DakarMaterialLibrary } from './dakar-materials';
 import { createDakarFurniture } from './dakar-furniture-art';
+import {createCoastalLandmark,COASTAL_LANDMARK_SIZES} from './dakar-coastal-landmarks';
 import {createYoffProp} from './dakar-yoff-art';
 import {createParcellesHouse} from './dakar-parcelles-art';
 import {createColobaneProp} from './dakar-colobane-art';
@@ -68,11 +69,14 @@ async function foliageAsset(modelName:string){
  const root=(await source).clone(true);root.traverse(o=>{if(o instanceof THREE.Mesh){const original=o.material,list=Array.isArray(original)?original:[original];const copies=list.map(m=>{const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;return c;});o.material=Array.isArray(original)?copies:copies[0];}});return root;
 }
 export async function createEditorObject(item:EditorObject,materials:DakarMaterialLibrary){
+  if(item.sourceId.startsWith('partner:')){const snapshot=await import('./partner-map-snapshot/dakar-editor-objects');return snapshot.createEditorObject({...item,sourceId:item.sourceId.slice(8)},materials);}
   const root=new THREE.Group();root.userData.editorId=item.id;
   const urls:Record<string,string>={'prop:monument':'/models/dakar-city/monument.glb','prop:rapide':'/models/city-study/vehicles/dakar-car-rapide.glb'};
   const url=item.assetUrl||urls[item.sourceId];
   const foliage=item.sourceId.startsWith('foliage:')?item.sourceId.slice(8):item.sourceId==='prop:tree'?'NormalTree_3':item.sourceId==='prop:bush'?'Bush':null;
-  if(item.sourceId==='prop:almadies-v-billboard'){addAlmadiesBillboard(root);}
+  if(item.sourceId.startsWith('village:')){const {createVillageAsset}=await import('./senegal-village-art');root.add(createVillageAsset(item.sourceId));}
+  else if(COASTAL_LANDMARK_SIZES[item.sourceId])root.add(createCoastalLandmark(item.sourceId));
+  else if(item.sourceId==='prop:almadies-v-billboard'){addAlmadiesBillboard(root);}
   else if(item.sourceId==='prop:almadies-parking'){
     const paint=new THREE.MeshBasicMaterial({color:'#f4ecd3'});
     for(const x of [-12,-9,-6,3,6,9,12]){const line=new THREE.Mesh(new THREE.BoxGeometry(.10,.015,3.5),paint.clone());line.position.set(x,.15,0);root.add(line);}
@@ -91,7 +95,7 @@ export async function createEditorObject(item:EditorObject,materials:DakarMateri
   }
   let customTexture:THREE.Texture|undefined;
   if(item.textureUrl){customTexture=(await sourceTexture(item.textureUrl)).clone();customTexture.colorSpace=THREE.SRGBColorSpace;customTexture.wrapS=customTexture.wrapT=THREE.RepeatWrapping;customTexture.repeat.set(...(item.textureRepeat??[1,1]));customTexture.rotation=item.textureRotation??0;customTexture.center.set(.5,.5);customTexture.flipY=item.textureFlipY??false;customTexture.needsUpdate=true;root.userData.editorOwnedTextures=[customTexture];}
-  root.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=item.sourceId!=='prop:river-channel';o.receiveShadow=item.sourceId!=='prop:river-channel';if(url)o.userData.preventStaticBake=true;
+  root.traverse(o=>{if(o instanceof THREE.Mesh){if(!item.sourceId.startsWith('village:')){o.castShadow=item.sourceId!=='prop:river-channel';o.receiveShadow=item.sourceId!=='prop:river-channel';}if(url)o.userData.preventStaticBake=true;
     if(customTexture){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();for(const m of Array.isArray(o.material)?o.material:[o.material])if('map' in m){(m as THREE.MeshStandardMaterial).map=customTexture;(m as THREE.MeshStandardMaterial).color.set(item.color??'#ffffff');m.transparent=true;(m as THREE.MeshStandardMaterial).alphaTest=.02;m.needsUpdate=true;}}
     if(item.color&&(url||foliage||item.sourceId.startsWith('prop:')||/^topo2?:building:/.test(item.sourceId))){
       // Procedural props may use shared library materials; never tint the library itself.

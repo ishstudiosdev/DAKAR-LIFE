@@ -10,7 +10,7 @@ import {applyDakarBusinessFrontages} from './dakar-business-frontages';
 import {applyDakarRiver,dakarRiverBlocked} from './dakar-river';
 import {applyDakarDistrictDesign} from './dakar-district-design';
 import { NEIGHBORHOODS, type NeighborhoodId } from "./isometric-world";
-import { editorMapBounds, parseEditorDocument, type EditorDocument } from "./dakar-editor-data";
+import { containsEditorArea, editorMapBounds, parseEditorDocument, type EditorDocument } from "./dakar-editor-data";
 import { createDefaultEnvironmentObjects } from "./dakar-editor-environment";
 export { duplicateEditorMap, appendEditorArea, editorMapBounds } from "./dakar-editor-data";
 
@@ -253,8 +253,7 @@ const onLand = (p: Point, radius: number) => {
   const areas = activeEditorDocument?.areas;
   if (!areas?.length) return true;
   // Check the union, so adjacent area seams remain walkable and L-shaped gaps stay water.
-  return [-radius, radius].every(dx => [-radius, radius].every(dz => areas.some(a =>
-    p.x + dx >= a.minX && p.x + dx <= a.maxX && p.z + dz >= a.minZ && p.z + dz <= a.maxZ)));
+  return [-radius, 0, radius].every(dx => [-radius, 0, radius].every(dz => areas.some(a => containsEditorArea(a,p.x+dx,p.z+dz))));
 };
 
 export function cityWalkable(point: Point, radius = .3): boolean {

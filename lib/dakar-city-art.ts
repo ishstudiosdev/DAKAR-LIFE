@@ -11,6 +11,7 @@ import type { StudyBuilding } from './city-study-layout';
 import { applyDakarMaterials, type DakarMaterialLibrary, type MaterialRole } from './dakar-materials';
 import { addWorld3DFoliage } from './world-3d-foliage';
 import { createEditorObject } from './dakar-editor-objects';
+import type {EditorArea} from './dakar-editor-data';
 import type { FoliagePlacement, FoliageModel } from './world-3d-foliage-layout';
 
 const WOOD=new Set(['#936b48','#604b37','#b78a5b','#c8a778','#b17d56','#78553e','#b78a5b','#ac9a77','#bfae86']);
@@ -141,7 +142,15 @@ export function createDakarCityArt(materials:DakarMaterialLibrary, options:{envi
   const kit=new CityKit(),root=new THREE.Group(),ground=new THREE.Group(),districts=new Map<string,THREE.Group>(),streetProps=new THREE.Group(),dynamic=new THREE.Group();
   root.name='Dakar Life · rebuilt original city';root.add(ground,streetProps,dynamic);
   ground.name='Textured roads, pavements and ground';streetProps.name='Street furniture, utility lines and plazas';
-  for(const area of editableDocument?.areas??[{id:'base',minX:CITY_LAYOUT.land.minX,maxX:CITY_LAYOUT.land.maxX,minZ:CITY_LAYOUT.land.minZ,maxZ:CITY_LAYOUT.land.maxZ}]){if(area.id==='almadies-neighborhood')continue;const grassy='groundRole' in area&&area.groundRole==='grass',localGround=['yoff-residential-block','parcelles-residential-block','grand-dakar-residential-block','colobane-market-block'].includes(area.id),patch=surface(kit,ground,[(area.minX+area.maxX)/2,localGround?.025:grassy?.005:-.15,(area.minZ+area.maxZ)/2],[area.maxX-area.minX,localGround?.025:grassy?.02:.27,area.maxZ-area.minZ],'#c3baa6',grassy?'grass':'paving',0);patch.userData.neighborhoodSurface=grassy?'grass':'ground';patch.userData.neighborhoodAreaId=area.id;}
+  const landAreas:EditorArea[]=editableDocument?.areas??[{id:'base',name:'Original Dakar',kind:'city',...CITY_LAYOUT.land}];
+  for(const area of landAreas){
+    if(area.id==='almadies-neighborhood')continue;
+    const grassy=area.groundRole==='grass',localGround=['yoff-residential-block','parcelles-residential-block','grand-dakar-residential-block','colobane-market-block'].includes(area.id);
+    let patch:THREE.Mesh;
+    if(area.points){const geometry=new THREE.ShapeGeometry(new THREE.Shape(area.points.map(p=>new THREE.Vector2(p.x,-p.z))));geometry.rotateX(-Math.PI/2);patch=kit.mesh(ground,geometry,[0,localGround?.025:grassy?.015:-.015,0],'#c3baa6');patch.castShadow=false;patch.userData.materialRole=grassy?'grass':'paving';}
+    else patch=surface(kit,ground,[(area.minX+area.maxX)/2,localGround?.025:grassy?.005:-.15,(area.minZ+area.maxZ)/2],[area.maxX-area.minX,localGround?.025:grassy?.02:.27,area.maxZ-area.minZ],'#c3baa6',grassy?'grass':'paving',0);
+    patch.userData.neighborhoodSurface=grassy?'grass':'ground';patch.userData.neighborhoodAreaId=area.id;
+  }
   // Ocean and coastline stay outside the land collider; tiled normals carry a restrained surface sheen.
   const isOriginalDakar=!editableDocument?.cityId||editableDocument.cityId==='dakar';
   let seaNormals:THREE.CanvasTexture|undefined;
@@ -150,7 +159,7 @@ export function createDakarCityArt(materials:DakarMaterialLibrary, options:{envi
     if(ctx){const pixels=ctx.createImageData(128,128);for(let y=0;y<128;y++)for(let x=0;x<128;x++){const i=(y*128+x)*4;const wave=Math.sin(x*Math.PI*2/32+y*Math.PI*2/64)*5+Math.sin(x*Math.PI*2/16-y*Math.PI*2/32)*2;pixels.data[i]=128+wave;pixels.data[i+1]=128+Math.cos(y*Math.PI*2/32+x*Math.PI*2/64)*6;pixels.data[i+2]=255;pixels.data[i+3]=255;}ctx.putImageData(pixels,0,0);seaNormals=new THREE.CanvasTexture(canvas);seaNormals.wrapS=seaNormals.wrapT=THREE.RepeatWrapping;seaNormals.repeat.set(90,90);}
   }
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:isOriginalDakar?'#477e88':'#527f83',roughness:.32,metalness:.18,normalMap:seaNormals,normalScale:new THREE.Vector2(.5,.5)}));sea.rotation.x=-Math.PI/2;sea.position.set(-230,-.28,0);sea.receiveShadow=true;root.add(sea);
-  surface(kit,ground,[-98,-.04,0],[12,.06,144],'#cabf9b','stone',0);
+  if(!landAreas.some(area=>area.points))surface(kit,ground,[-98,-.04,0],[12,.06,144],'#cabf9b','stone',0);
   const yoffCoast=isOriginalDakar&&editableDocument?.objects.some(o=>o.id==='yoff-house-1');
   let yoffFoam:THREE.Mesh|undefined;
   if(yoffCoast){

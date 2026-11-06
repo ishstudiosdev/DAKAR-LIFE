@@ -38,6 +38,8 @@ export default function DakarEditorCodex({ document, selectedId, onApply, onClos
   const [connectionError, setConnectionError] = useState("");
   const [prompt, setPrompt] = useState("");
   const [history, setHistory] = useState<Message[]>([]);
+  const [linkedContext,setLinkedContext]=useState<{summary:string;messages:Message[]}|null>(null);
+  const [contextStatus,setContextStatus]=useState('Loading shared context…');
   const [jobId, setJobId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -68,6 +70,17 @@ export default function DakarEditorCodex({ document, selectedId, onApply, onClos
       if (activeJob.current) void fetch(`${endpoint}?id=${encodeURIComponent(activeJob.current)}`, { method: "DELETE", keepalive: true }).catch(() => {});
     };
   }, [endpoint]);
+
+  useEffect(()=>{
+    if(mode!=='map')return;
+    const controller=new AbortController();
+    fetch('/api/dev/map/sync?city='+encodeURIComponent(document.cityId??'dakar'),{cache:'no-store',signal:controller.signal})
+      .then(readResponse<{shared:{history:Message[]}|null}>).then(result=>{if(result.shared)setHistory(result.shared.history);}).catch(()=>{});
+    fetch('/api/dev/map/codex/context',{cache:'no-store',signal:controller.signal})
+      .then(readResponse<{summary:string;messages:Message[]}>).then(result=>{setLinkedContext(result);setContextStatus('Project conversation linked. Latest context is read before each request.');})
+      .catch(error=>{if(!controller.signal.aborted)setContextStatus('Shared conversation unavailable: '+(error instanceof Error?error.message:'Reconnect Codex.'));});
+    return()=>controller.abort();
+  },[mode,document.cityId]);
 
   useEffect(() => {
     if (!jobId) return;
@@ -137,13 +150,16 @@ export default function DakarEditorCodex({ document, selectedId, onApply, onClos
   function applyProposal() {
     if (!proposal) return;
     if (JSON.stringify(currentDocument.current) !== proposalSnapshot) { setError(`The ${subject} changed since this request. Describe the change again to generate a fresh proposal.`); return; }
-    onApply(proposal.document); setProposal(null); setStatus(mode === "furniture" ? "Room changes saved. Undo in the furniture studio to restore the previous layout." : "Changes applied. You can undo them in the editor. Save to project when ready.");
+    onApply(proposal.document);
+    if(mode==='map')void fetch('/api/dev/map/sync?city='+encodeURIComponent(document.cityId??'dakar'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'assistant',content:'Applied to the browser draft: '+proposal.summary+' Project save is separate.'})}).then(response=>{if(!response.ok)throw Error('The map changed, but its shared conversation receipt could not be saved.');}).catch(error=>{if(mounted.current)setError(error.message);});
+    setProposal(null); setStatus(mode === "furniture" ? "Room changes saved. Undo in the furniture studio to restore the previous layout." : "Changes applied. You can undo them in the editor. Save to project when ready.");
   }
 
   return <aside className={styles.panel} data-testid="codex-panel" aria-label={`Codex ${mode === "furniture" ? "furniture" : "map"} assistant`}>
     <header className={styles.header}><div><strong>Codex</strong><span>Describe it. Review it. Apply it.</span></div><button type="button" onClick={onClose} aria-label="Close Codex" data-testid="codex-close">×</button></header>
     <div className={styles.body} ref={transcript}>
       <p className={styles.connection} data-testid="codex-connection">{connectionError || connection?.message || "Checking local Codex…"}</p>
+      {mode==='map'&&<details data-testid="codex-shared-context"><summary>{contextStatus}</summary><p>These chats share context and the local draft. They remain separate conversations.</p>{linkedContext?.summary&&<p>{linkedContext.summary}</p>}{linkedContext?.messages.slice(-8).map((message,index)=><p key={index}><strong>{message.role==='user'?'You':'Codex'}: </strong>{message.content}</p>)}</details>}
       {connection && !available && <p className={styles.notice}>{!connection.available ? "Install the Codex CLI, then run " : "In a terminal, run "}<code>codex login</code>{" and reopen this panel. Uses your local Codex sign-in."}</p>}
       {!history.length && <div className={styles.intro}><h3>What would you like to change?</h3><p>{mode === "furniture" ? "Arrange a room, add pieces, or change their size and finish. Review each proposal before your room changes." : "Ask for placements, sizes, colors, or different assets. You review every proposal before the map changes."}</p><div className={styles.examples}>
         {(selectedId ? ["Turn the selected object 90 degrees.", "Make the selected object a muted terracotta color."] : mode === "furniture" ? ["Add a reading chair and a floor lamp near the window.", "Give the upholstered pieces a muted sage finish."] : ["Add three benches around the central plaza.", "Give the shops a warmer, muted Dakar color palette."]).map(example => <button type="button" key={example} onClick={() => setPrompt(example)} disabled={busy}>{example}</button>)}

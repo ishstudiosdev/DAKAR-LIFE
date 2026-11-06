@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict');
+const load=require('./load-ts.cjs');
+const {captureEditorPrefab,placeEditorPrefab}=load('lib/dakar-editor-prefabs.ts');
+const source=[{id:'a',sourceId:'prop:bench',position:[10,0,20],rotation:[0,0,0],scale:[1,1,1],districtId:'old',color:'#aa6633'},
+{id:'b',sourceId:'prop:imported',assetUrl:'/models/test.glb',position:[14,1,20],rotation:[0,.5,0],scale:[2,2,2]}];
+const prefab=captureEditorPrefab('group','Two buildings',source);
+assert.deepEqual(prefab.objects.map(o=>o.position),[[-2,0,0],[2,1,0]]);
+assert.equal(prefab.objects[0].districtId,undefined);
+const doc={version:1,objects:[],districts:[{id:'new',name:'New district'}],prefabs:[prefab]};
+const placed=placeEditorPrefab(doc,prefab,{x:100,y:0,z:100},Math.PI/2,'copy','new');
+assert.ok(Math.abs(placed.objects[0].position[2]-102)<1e-8);
+assert.ok(Math.abs(placed.objects[1].position[2]-98)<1e-8);
+assert.equal(placed.objects[1].assetUrl,source[1].assetUrl);
+assert.equal(placed.objects[0].districtId,'new');
+assert.equal(placed.objects[0].color,'#aa6633');
+assert.equal(source[0].districtId,'old');
+assert.equal(source[0].position[0],10);
+assert.throws(()=>captureEditorPrefab('empty','Empty',[]));
+assert.throws(()=>placeEditorPrefab(placed,prefab,{x:0,y:0,z:0},0,'copy'));
+assert.throws(()=>placeEditorPrefab(doc,prefab,{x:2100,y:0,z:0},0,'outside'));
+console.log('Prefab capture, rotated placement, identity, materials and validation pass.');

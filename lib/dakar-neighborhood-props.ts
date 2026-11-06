@@ -1,6 +1,7 @@
 import type {EditorObject} from './dakar-editor-data';
 /** Blocking parts only: lawns, plaza floors and shade canopies remain traversable. */
-export function neighborhoodObstacles(o:EditorObject){
+export function neighborhoodObstacles(o:EditorObject):{id:string;x:number;z:number;w:number;d:number}[]{
+ if(o.sourceId.startsWith('partner:'))return neighborhoodObstacles({...o,sourceId:o.sourceId.slice(8)});
  if(o.sourceId==='prop:almadies-v-billboard')return [{id:o.id+'-base',x:o.position[0]-.65,z:o.position[2]-.5,w:1.3,d:1}];
  if(o.sourceId==='prop:almadies-hotel')return [{id:o.id+'-building',x:o.position[0]-4.65,z:o.position[2]-3.7,w:9.3,d:7.4}];
  if(o.sourceId==='prop:almadies-supermarket')return [{id:o.id+'-building',x:o.position[0]-7,z:o.position[2]-3.7,w:14,d:7.4}];

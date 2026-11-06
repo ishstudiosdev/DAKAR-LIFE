@@ -1,6 +1,13 @@
 const assert = require('node:assert/strict');
 const load = require('./load-ts.cjs');
-const { parseEditorDocument, duplicateEditorMap, appendEditorArea } = load('lib/dakar-editor-data.ts');
+const { parseEditorDocument, duplicateEditorMap, appendEditorArea, snapRoadPoint, smoothEditorRoad } = load('lib/dakar-editor-data.ts');
+const snapRoads=[{id:'street',kind:'local',width:8,points:[{x:0,z:0},{x:10,z:0}]}];
+assert.deepEqual(snapRoadPoint({x:4,z:2},snapRoads),{x:4,z:0});
+assert.deepEqual(snapRoadPoint({x:11,z:1},snapRoads),{x:10,z:0});
+assert.deepEqual(snapRoadPoint({x:4,z:4},snapRoads),{x:4,z:4});
+const rounded=smoothEditorRoad([{x:0,z:0},{x:10,z:0},{x:10,z:10}]);
+assert.deepEqual(rounded[0],{x:0,z:0});assert.deepEqual(rounded.at(-1),{x:10,z:10});
+assert.ok(rounded.some(p=>p.x<10&&p.z>0),'corner is rounded inside its control points');
 const { CITY_LAYOUT, CITY_BASE_BUILDINGS, normalizeEditorDocument, createDefaultEditorDocument, applyCityEditorDocument, cityWalkable, cityDriveable, cityPath } = load('lib/dakar-city-layout.ts');
 const defaults = createDefaultEditorDocument();
 assert.ok(defaults.objects.length > 51);

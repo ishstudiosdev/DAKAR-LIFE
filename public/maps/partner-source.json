@@ -1,0 +1,197 @@
+{
+  "branch": "origin/codex/partner-city-active",
+  "commit": "5764a3e2de011823a8fb78b6ce69b3f53aaa165b",
+  "sourceMap": "public/maps/dakar-editor.json",
+  "sourceMapSha256": "fe018bbd00a2a9b713439d77797dd379a483b5e39ed3fabfafb42deed7759b17",
+  "objects": 333,
+  "roads": 30,
+  "areas": 16,
+  "imported": [
+    {
+      "file": "lib/dakar-monument-park.ts",
+      "sha256": "a25e694c9675ea0f2c3242b56ea87efce994a1abacaf26137cf6f871fc57e1ee"
+    },
+    {
+      "file": "lib/dakar-monument-park-art.ts",
+      "sha256": "703c67a0f347f3f8bacfe2104579ecd2c2e7d672c59c937fd7f3516a445c3120"
+    },
+    {
+      "file": "public/models/dakar-city/renaissance-meshy.glb",
+      "sha256": "9bd9016fb0b6a7858c6a8889b9e457eac642a35789d46f3aefdab2ce11971230"
+    },
+    {
+      "file": "public/models/dakar-city/senegal-shade-tree.glb",
+      "sha256": "13f4b711367ae7298d95dda16732c4e7d3ea60f85d98e90c68108564b7c9bf9d"
+    },
+    {
+      "file": "public/models/dakar-city/circular-flower-bed.glb",
+      "sha256": "29197a6c3cb7afe69e31300f423b5da19379e6d02c83f702c48f7970262cae53"
+    },
+    {
+      "file": "public/models/dakar-city/mamelles-hill.glb",
+      "sha256": "a702ce66fea136b17b3afc01c7764ec8bd4afb4012020a09db33ccdc10b4e556"
+    },
+    {
+      "file": "lib/partner-map-snapshot/dakar-yoff.ts",
+      "source": "lib/dakar-yoff.ts",
+      "sourceSha256": "88d64f30a274134594ba29f3e120a9a7404ed44273925f71a9e6aeac40992f52",
+      "sha256": "5a849244ccad6b1c07f9f3ce4b41a3ac09ada98515da6180398770ce164648e0"
+    },
+    {
+      "file": "lib/partner-map-snapshot/dakar-parcelles.ts",
+      "source": "lib/dakar-parcelles.ts",
+      "sourceSha256": "26b94a8534123f883d1b752e30ab896c1c361b2302f54cac5c47bf2a3be78f9a",
+      "sha256": "88c7232637b4d94c4d032040459dacada02de8babca1622ff44be338f6c8d62c"
+    },
+    {
+      "file": "lib/partner-map-snapshot/dakar-grand-dakar.ts",
+      "source": "lib/dakar-grand-dakar.ts",
+      "sourceSha256": "a2e80c9c3b7dd3d8ecd12ae19679b7bcaf4eadd609588fe160d6ec8a796fac66",
+      "sha256": "b686986d4071941c1574ff19b8c51d632d44c888ed453c1b13ffece6a00afc8e"
+    },
+    {
+      "file": "lib/partner-map-snapshot/dakar-colobane.ts",
+      "source": "lib/dakar-colobane.ts",
+      "sourceSha256": "54bcf5a276fcf8bd52b26e88badf3f2a121a6ce87d27c13a338eaace308193e5",
+      "sha256": "7cd772431145e55a54e5f1c0c7cd0e0a762128084fa8a0fabbe9b539f9e7818c"
+    },
+    {
+      "file": "lib/partner-map-snapshot/dakar-almadies.ts",
+      "source": "lib/dakar-almadies.ts",
+      "sourceSha256": "71f1c5d61956934851c3ff1dc83d167118685cb93d942b0f336ed4c9123851e0",
+      "sha256": "5c2f86c40164a83707484927c665c14ad5729a0efc145c1003be3f076d5dc52f"
+    },
+    {
+      "file": "lib/partner-map-snapshot/dakar-yoff-art.ts",
+      "source": "lib/dakar-yoff-art.ts",
+      "sourceSha256": "29cf66993e11b94c768d91aa093986247f7c49a36ffac330c06598ddfea6b36d",
+      "sha256": "29cf66993e11b94c768d91aa093986247f7c49a36ffac330c06598ddfea6b36d"
+    },
+    {
+      "file": "lib/partner-map-snapshot/dakar-parcelles-art.ts",
+      "source": "lib/dakar-parcelles-art.ts",
+      "sourceSha256": "7f3e749111d4dbb8eb22bf6e69bb4d4629feddc98f605b8df8daef9b55071004",
+      "sha256": "7f3e749111d4dbb8eb22bf6e69bb4d4629feddc98f605b8df8daef9b55071004"
+    },
+    {
+      "file": "lib/partner-map-snapshot/dakar-colobane-art.ts",
+      "source": "lib/dakar-colobane-art.ts",
+      "sourceSha256": "e17db60c730d657d2cd8b7ca6d70039d9e553b69232a7f256244ed4099b36163",
+      "sha256": "e17db60c730d657d2cd8b7ca6d70039d9e553b69232a7f256244ed4099b36163"
+    },
+    {
+      "file": "lib/partner-map-snapshot/dakar-editor-objects.ts",
+      "source": "lib/dakar-editor-objects.ts",
+      "sourceSha256": "d4849d21cecce737eaf0f4c0bcfbe88500b7f263ffdd895e5f95e55b6bed5527",
+      "sha256": "a02416e9205a0d10ba9eda4c9549cfadcf313bec09f7cce77b03851d75ac17bc"
+    },
+    {
+      "file": "lib/partner-map-snapshot/dakar-city-art.ts",
+      "source": "lib/dakar-city-art.ts",
+      "sourceSha256": "00aed1f6863661b5aac746de6340fb5cba464564aab37c07a193d13703f22374",
+      "sha256": "9cfd6305f6744c01ad8ed633b52d59505bf12e8d4a56d88745f77eb38283134f"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-boutique-hotel.glb",
+      "source": "public/models/dakar-city/almadies-boutique-hotel.glb",
+      "sha256": "376b4470991961c2f008eb2525a202a77caaf88b9e86c2737e52b91e41cd7428"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-coastal-villa.glb",
+      "source": "public/models/dakar-city/almadies-coastal-villa.glb",
+      "sha256": "5e507ccd19c917659798a0f90c3079025f49f2e68f462f375f77fbd8bd137b5f"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-courtyard-house.glb",
+      "source": "public/models/dakar-city/almadies-courtyard-house.glb",
+      "sha256": "4e3970aa07248e1d14a86f85286ca80e94ac63ed01569c762fef8f683bc37437"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-fourth-villa.glb",
+      "source": "public/models/dakar-city/almadies-fourth-villa.glb",
+      "sha256": "acb172cf6bcc05c66ee62146b2b39cf2c0a6c2311ed2ce9d31e7630fc7fbad6f"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-split-lower-left.glb",
+      "source": "public/models/dakar-city/almadies-split-lower-left.glb",
+      "sha256": "b286432c535aa72f0eb8afbd95c1a2af65a9bee687e380c8f0a0a3039e667f6f"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-split-lower-right.glb",
+      "source": "public/models/dakar-city/almadies-split-lower-right.glb",
+      "sha256": "4400eda7c75cca4de36a0a0d6c46a129b7816433f596342d49a556920fb018c9"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-split-upper-left.glb",
+      "source": "public/models/dakar-city/almadies-split-upper-left.glb",
+      "sha256": "fb42224364b9fb0ffb2cf3279db1d163cc125b095f794b72dc0cf76ba7bd2878"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-split-upper-right.glb",
+      "source": "public/models/dakar-city/almadies-split-upper-right.glb",
+      "sha256": "bc14e7250de8dfcba8e1fc07e4718572079ab105b8d79ee8b8afef8ca4448f4f"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-supermarket.glb",
+      "source": "public/models/dakar-city/almadies-supermarket.glb",
+      "sha256": "1b25cf03584ca18bc13fcaa5bbef2b529ed5a77e53b21c46ccac4f6005298b10"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-terracotta-villa.glb",
+      "source": "public/models/dakar-city/almadies-terracotta-villa.glb",
+      "sha256": "44e4a62455822b8ff96c46ec52b6b7dff4cc1a196f1186280d3d63ea87d570a8"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-v-blue.glb",
+      "source": "public/models/dakar-city/almadies-v-blue.glb",
+      "sha256": "6753e88e1cf810f92d14937a5c6d1f74233db78548f266ea236f72e1e1662cdb"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-v-terrace.glb",
+      "source": "public/models/dakar-city/almadies-v-terrace.glb",
+      "sha256": "d0361f0d8391c91c01ffb865d7cca4ce5d4403255376d85faacc4bd682192c49"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-v2fun-house.glb",
+      "source": "public/models/dakar-city/almadies-v2fun-house.glb",
+      "sha256": "ebfc6bb8a56b3d4a5bacb93e593c8aa2e3f45f6635349423219e5ee9bbd37f70"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-villa-detail.glb",
+      "source": "public/models/dakar-city/almadies-villa-detail.glb",
+      "sha256": "fd49e3d3ab9bcaab4e7b59cbf6244441c3496aa30bc525e78a89ae2ba97c1aca"
+    },
+    {
+      "file": "public/models/dakar-city/almadies-villa-new.glb",
+      "source": "public/models/dakar-city/almadies-villa-new.glb",
+      "sha256": "694ec9d46cf28ef9574e4ecea62732535d3e212edf9d0274bd299bea6712a323"
+    },
+    {
+      "file": "public/models/dakar-city/yoff-meshy-house.glb",
+      "source": "public/models/dakar-city/yoff-meshy-house.glb",
+      "sha256": "5a64f0472d727d8b2e2e90efd8327fc3b0c0fde714bf31e66ebc089c5ccd6490"
+    }
+  ],
+  "preserved": {
+    "public/maps/dakar-editor.json": "fe018bbd00a2a9b713439d77797dd379a483b5e39ed3fabfafb42deed7759b17",
+    "public/maps/dakar2-editor.json": "e14a71003e6f7e5d535e68c6033866dae03559c523e1722e65f0261a9b0710e7",
+    "public/maps/dakar2-editor.default.json": "e14a71003e6f7e5d535e68c6033866dae03559c523e1722e65f0261a9b0710e7"
+  },
+  "retired": [
+    "topoexport-city.json",
+    "topoexport-city.default.json",
+    "topoexport-0e170d-city.json",
+    "topoexport-0e170d-city.default.json"
+  ],
+  "localAdditions": {
+    "village": 166
+  },
+  "conflicts": [],
+  "upstreamObjects": 332,
+  "localEdits": {
+    "removedObjects": [
+      "village-mud-0",
+      "village-mud-4"
+    ]
+  }
+}
