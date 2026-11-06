@@ -1,5 +1,10 @@
 import {applyDakarGardenCity} from './dakar-garden-city';
 import {applyDakarMonumentPark} from './dakar-monument-park';
+import {applyDakarYoff} from './dakar-yoff';
+import {applyDakarParcelles} from './dakar-parcelles';
+import {applyGrandDakar} from './dakar-grand-dakar';
+import {applyDakarColobane} from './dakar-colobane';
+import {applyDakarAlmadies,applyAlmadiesHouseRow,sizeAlmadiesCourtyardHouses,updateAlmadiesVillaRow,addAlmadiesFourthVilla,addAlmadiesCoastalVilla,addAlmadiesHotel,addAlmadiesSupermarket,addAlmadiesVHomes} from './dakar-almadies';
 import {neighborhoodObstacles} from './dakar-neighborhood-props';
 import {applyDakarBusinessFrontages} from './dakar-business-frontages';
 import {applyDakarRiver,dakarRiverBlocked} from './dakar-river';
@@ -183,7 +188,7 @@ export function getActiveCityEditorDocument(): EditorDocument | null { return ac
 
 /** Rebuild destination footprints and invalidate the route graph after authoring edits. */
 export function applyCityEditorDocument(input: EditorDocument): void {
-  const document = applyDakarMonumentPark(normalizeEditorDocument(input));
+  const document = addAlmadiesVHomes(addAlmadiesSupermarket(addAlmadiesHotel(addAlmadiesCoastalVilla(addAlmadiesFourthVilla(updateAlmadiesVillaRow(sizeAlmadiesCourtyardHouses(applyAlmadiesHouseRow(applyDakarAlmadies(applyDakarColobane(applyGrandDakar(applyDakarParcelles(applyDakarYoff(applyDakarMonumentPark(normalizeEditorDocument(input)))))))))))))));
   const templates = new Map(CITY_BASE_BUILDINGS.map(b => [b.id, b]));
   const buildings: CityBuilding[] = [];
   for (const object of document.objects) {

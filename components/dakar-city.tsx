@@ -212,7 +212,14 @@ function DakarCityRuntime(){
           else if(route.length){if(baduAnchor&&Math.hypot(route[route.length-1].x-baduAnchor.x,route[route.length-1].z-baduAnchor.z)<.4&&Math.hypot(pos.x-baduAnchor.x,pos.z-baduAnchor.z)<1.8)route=[];else{const p=route[0],dist=Math.hypot(p.x-pos.x,p.z-pos.z);if(dist<.13)route.shift();else{dx=(p.x-pos.x)/dist;dz=(p.z-pos.z)/dist;}}}
           v.lerp(desiredMotion.set(dx,dz).multiplyScalar(keys.has('shift')||world3DAvatarRunning(actor)?4.6:2.9),Math.min(1,dt*13));
           const steps=Math.max(1,Math.ceil(v.length()*dt/.09)),before={...pos};
-          const walkable=(p:Point)=>cityWalkable(p,CITY_WALK_RADIUS)&&!city.cars.some(c=>Math.abs(p.x-c.position.x)<(Math.abs(Math.sin(c.yaw))>.5?c.length/2:c.width/2)+.2&&Math.abs(p.z-c.position.z)<(Math.abs(Math.sin(c.yaw))>.5?c.width/2:c.length/2)+.2);
+          const walkable=(p:Point)=>cityWalkable(p,CITY_WALK_RADIUS)&&!city.cars.some(c=>{
+            const halfX=(Math.abs(Math.sin(c.yaw))>.5?c.length/2:c.width/2)+.2,halfZ=(Math.abs(Math.sin(c.yaw))>.5?c.width/2:c.length/2)+.2;
+            const inside=(q:Point)=>Math.abs(q.x-c.position.x)<halfX&&Math.abs(q.z-c.position.z)<halfZ;
+            if(!inside(p))return false;
+            // A saved position or a newly spawned vehicle can overlap the player.
+            // Ignore that vehicle until the player has stepped clear of it.
+            return !inside(pos);
+          });
           for(let i=0;i<steps;i++){const x=pos.x+v.x*dt/steps,z=pos.z+v.y*dt/steps;if(walkable({x,z:pos.z}))pos.x=x;if(walkable({x:pos.x,z}))pos.z=z;}
           moving=Math.hypot(pos.x-before.x,pos.z-before.z)>.001;actor.position.set(pos.x,.19,pos.z);
           if(moving){const targetYaw=Math.atan2(v.x,v.y),delta=THREE.MathUtils.euclideanModulo(targetYaw-actor.rotation.y+Math.PI,Math.PI*2)-Math.PI;actor.rotation.y+=delta*Math.min(1,dt*14);if(now-lastFoot>410){footstep();lastFoot=now;}}

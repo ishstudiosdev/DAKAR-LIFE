@@ -141,7 +141,7 @@ export function createDakarCityArt(materials:DakarMaterialLibrary, options:{envi
   const kit=new CityKit(),root=new THREE.Group(),ground=new THREE.Group(),districts=new Map<string,THREE.Group>(),streetProps=new THREE.Group(),dynamic=new THREE.Group();
   root.name='Dakar Life · rebuilt original city';root.add(ground,streetProps,dynamic);
   ground.name='Textured roads, pavements and ground';streetProps.name='Street furniture, utility lines and plazas';
-  for(const area of editableDocument?.areas??[{id:'base',minX:CITY_LAYOUT.land.minX,maxX:CITY_LAYOUT.land.maxX,minZ:CITY_LAYOUT.land.minZ,maxZ:CITY_LAYOUT.land.maxZ}]){const grassy='groundRole' in area&&area.groundRole==='grass',patch=surface(kit,ground,[(area.minX+area.maxX)/2,grassy?.005:-.15,(area.minZ+area.maxZ)/2],[area.maxX-area.minX,grassy?.02:.27,area.maxZ-area.minZ],'#c3baa6',grassy?'grass':'paving',0);patch.userData.neighborhoodSurface=grassy?'grass':'ground';patch.userData.neighborhoodAreaId=area.id;}
+  for(const area of editableDocument?.areas??[{id:'base',minX:CITY_LAYOUT.land.minX,maxX:CITY_LAYOUT.land.maxX,minZ:CITY_LAYOUT.land.minZ,maxZ:CITY_LAYOUT.land.maxZ}]){if(area.id==='almadies-neighborhood')continue;const grassy='groundRole' in area&&area.groundRole==='grass',localGround=['yoff-residential-block','parcelles-residential-block','grand-dakar-residential-block','colobane-market-block'].includes(area.id),patch=surface(kit,ground,[(area.minX+area.maxX)/2,localGround?.025:grassy?.005:-.15,(area.minZ+area.maxZ)/2],[area.maxX-area.minX,localGround?.025:grassy?.02:.27,area.maxZ-area.minZ],'#c3baa6',grassy?'grass':'paving',0);patch.userData.neighborhoodSurface=grassy?'grass':'ground';patch.userData.neighborhoodAreaId=area.id;}
   // Ocean and coastline stay outside the land collider; tiled normals carry a restrained surface sheen.
   const isOriginalDakar=!editableDocument?.cityId||editableDocument.cityId==='dakar';
   let seaNormals:THREE.CanvasTexture|undefined;
@@ -151,6 +151,47 @@ export function createDakarCityArt(materials:DakarMaterialLibrary, options:{envi
   }
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:isOriginalDakar?'#477e88':'#527f83',roughness:.32,metalness:.18,normalMap:seaNormals,normalScale:new THREE.Vector2(.5,.5)}));sea.rotation.x=-Math.PI/2;sea.position.set(-230,-.28,0);sea.receiveShadow=true;root.add(sea);
   surface(kit,ground,[-98,-.04,0],[12,.06,144],'#cabf9b','stone',0);
+  const yoffCoast=isOriginalDakar&&editableDocument?.objects.some(o=>o.id==='yoff-house-1');
+  let yoffFoam:THREE.Mesh|undefined;
+  if(yoffCoast){
+    // A walkable sandy strip lies inside the map edge; water remains beyond the land collider.
+    surface(kit,ground,[-106,.025,-42],[4,.04,42],'#d7bc8d','stone',0);
+    const shallows=new THREE.Mesh(new THREE.PlaneGeometry(11,48),new THREE.MeshBasicMaterial({color:'#6caeb0',transparent:true,opacity:.38,depthWrite:false}));
+    shallows.rotation.x=-Math.PI/2;shallows.position.set(-151,-.255,-42);root.add(shallows);
+    yoffFoam=new THREE.Mesh(new THREE.PlaneGeometry(.65,42),new THREE.MeshBasicMaterial({color:'#e2eee1',transparent:true,opacity:.42,depthWrite:false}));
+    yoffFoam.rotation.x=-Math.PI/2;yoffFoam.position.set(-146.35,-.24,-42);root.add(yoffFoam);
+    // The poles and overhead lines are placed outside the vehicle lane.
+    for(const x of [-102,-71,-40])utilityPole(kit,streetProps,x,-37);
+    const wireMaterial=new THREE.LineBasicMaterial({color:'#5b5045'});
+    for(const y of [6.55,7.1]){const points=[new THREE.Vector3(-102,y,-37),new THREE.Vector3(-86,y-.32,-37),new THREE.Vector3(-71,y,-37),new THREE.Vector3(-55,y-.3,-37),new THREE.Vector3(-40,y,-37)];streetProps.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),wireMaterial));}
+    for(let i=0;i<22;i++){const x=-101+(i*19%62),z=-43.3+(i*7%5)*.65;const dust=kit.ellipsoid(streetProps,[x,.135,z],[.5+(i%3)*.32,.012,.28+(i%4)*.13],i%2?'#bead8c':'#caba96',8);dust.castShadow=false;}
+    for(let i=0;i<6;i++)surface(kit,streetProps,[-101+i*10,.15,-38.7+(i%2)*.3],[.18,.015,.1],i%2?'#d4c9ae':'#88765e','paint',0);
+  }
+  if(isOriginalDakar&&editableDocument?.objects.some(o=>o.id==='parcelles-house-1')){
+    for(const x of [-29,3,29])utilityPole(kit,streetProps,x,-36.6);
+    const wire=new THREE.LineBasicMaterial({color:'#63584b'});
+    for(const y of [6.6,7.1])streetProps.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-29,y,-36.6),new THREE.Vector3(-13,y-.3,-36.6),new THREE.Vector3(3,y,-36.6),new THREE.Vector3(16,y-.25,-36.6),new THREE.Vector3(29,y,-36.6)]),wire));
+    // Small piles stay away from the driving lane and house entrances.
+    for(const [x,z] of [[-29,-25],[9,-23],[29,-60],[-29,-60]])for(let i=0;i<5;i++){const brick=surface(kit,streetProps,[x+(i%3)*.28,.1,z+Math.floor(i/3)*.24],[.28,.2,.19],i%2?'#a79a86':'#c1ad90','stone',.01);brick.rotation.y=i*.33;}
+    for(let i=0;i<8;i++)surface(kit,streetProps,[-28+i*7,.06,-24+(i%3)*.2],[.18,.02,.12],i%2?'#8f8879':'#ded3bd','stone',0);
+  }
+  if(isOriginalDakar&&editableDocument?.objects.some(o=>o.id==='grand-dakar-house-1')){
+    for(const x of [42,72,102])utilityPole(kit,streetProps,x,-36);
+    const material=new THREE.LineBasicMaterial({color:'#63584b'});
+    for(const y of [6.55,7.05])streetProps.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(42,y,-36),new THREE.Vector3(57,y-.3,-36),new THREE.Vector3(72,y,-36),new THREE.Vector3(87,y-.3,-36),new THREE.Vector3(102,y,-36)]),material));
+    // A small covered market table adds neighborhood activity without blocking the lane.
+    for(const x of [97,101])surface(kit,streetProps,[x,1.2,-25],[.1,2.4,.1],'#7c6652','wood');
+    surface(kit,streetProps,[99,2.45,-25],[4.5,.12,2.1],'#ae704d','fabric');
+    surface(kit,streetProps,[99,.85,-25],[3.5,.12,1.3],'#96734e','wood');
+    for(let i=0;i<5;i++)kit.ellipsoid(streetProps,[97.7+i*.6,1.02,-25],[.2,.18,.2],i%2?'#d69a4b':'#678b4e',8);
+  }
+  if(isOriginalDakar&&editableDocument?.objects.some(o=>o.id==='colobane-market')){
+    for(const x of [42,103])utilityPole(kit,streetProps,x,3);
+    const wire=new THREE.LineBasicMaterial({color:'#5d5146'});
+    for(const y of [6.5,7])streetProps.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(42,y,3),new THREE.Vector3(72,y-.45,3),new THREE.Vector3(103,y,3)]),wire));
+    for(let i=0;i<24;i++){const x=42+(i*17%60),z=11.8+(i*11%5)*.55;const patch=kit.ellipsoid(streetProps,[x,.055,z],[.25+(i%3)*.2,.01,.15+(i%4)*.08],i%2?'#9e8a6e':'#c6b599',8);patch.castShadow=false;}
+    for(let i=0;i<8;i++)surface(kit,streetProps,[44+i*8,.06,24],[.28,.025,.18],i%2?'#c6b8a1':'#817565','stone',0);
+  }
   for(const r of CITY_LAYOUT.roads){
     for(let i=1;i<r.points.length;i++){
       const a=r.points[i-1],b=r.points[i];ribbon(kit,ground,a,b,r.width+2*(r.sidewalkWidth??2.2),.08,'#c9c5b5','paving');
@@ -162,12 +203,12 @@ export function createDakarCityArt(materials:DakarMaterialLibrary, options:{envi
     const a=r.points[i-1],b=r.points[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
     ribbon(kit,ground,a,b,r.width,.114,'#d7d9d2','asphalt');
     for(const p of [a,b])roundSurface(kit,ground,p,r.width/2,.114,'#d7d9d2','asphalt');
-    if(len>7&&r.id!=='independence-ring')for(let distance=3;distance<len-3;distance+=5.5){
+    if(len>7&&r.id!=='independence-ring'&&r.id!=='parcelles-sand-lane'&&r.id!=='grand-dakar-lane'&&r.id!=='almadies-parking-lane')for(let distance=3;distance<len-3;distance+=5.5){
       const x=a.x+dx*distance/len,z=a.z+dz*distance/len;
       const mark=surface(kit,streetProps,[x,.14,z],[.1,.012,2.4],'#d2cdb5','paint',0);mark.rotation.y=Math.atan2(dx,dz);
     }
   }
-  for(const c of roadCurbs(CITY_LAYOUT.roads)){
+  for(const c of roadCurbs(CITY_LAYOUT.roads.filter(r=>r.id!=='parcelles-sand-lane'))){
     const curb=surface(kit,streetProps,[c.x,ROAD_CURB.lift,c.z],[ROAD_CURB.width,ROAD_CURB.height,c.length],ROAD_CURB.color,'stone',ROAD_CURB.bevel);curb.rotation.y=c.yaw;
   }
   for(const p of CITY_LAYOUT.plazas){
@@ -270,17 +311,34 @@ export function createDakarCityArt(materials:DakarMaterialLibrary, options:{envi
   });
   const editedReady=options.environmentOnly?Promise.resolve():Promise.all((getActiveCityEditorDocument()?.objects??[]).filter(o=>!o.hidden).map(async item=>{const object=await createEditorObject(item,materials);if(disposed){disposeStudy(object);return;}editedGroup.add(object);})).then(()=>{if(!disposed)bakeStudyGroup(editedGroup,24,true);});
   const ready=Promise.all([materials.ready,neighborhood.ready,plants.ready,carsReady,monumentReady,editedReady,hillsReady]).then(()=>undefined);void ready.catch(()=>{});
+  let coastTime=0;
   return {root,cars,ready,addCar,foliageCount:foliage.length,districts,
-    updateWater(dt:number){if(seaNormals){seaNormals.offset.x=(seaNormals.offset.x+dt*.004)%1;seaNormals.offset.y=(seaNormals.offset.y+dt*.002)%1;}},
+    updateWater(dt:number){if(seaNormals){seaNormals.offset.x=(seaNormals.offset.x+dt*.004)%1;seaNormals.offset.y=(seaNormals.offset.y+dt*.002)%1;}if(yoffFoam){coastTime+=dt;yoffFoam.position.x=-146.35+Math.sin(coastTime*.7)*.22;(yoffFoam.material as THREE.MeshBasicMaterial).opacity=.3+.13*(.5+.5*Math.sin(coastTime*.7));}},
     setOverview(on:boolean){for(const g of districts.values())g.visible=true;root.userData.overview=on;},
     dispose(){disposed=true;neighborhood.dispose();plants.dispose();disposeStudy(root);seaNormals?.dispose();carTemplates.forEach(c=>disposeStudy(c));kit.dispose();root.removeFromParent();}};
 }
 function kPlaque(k:StudyKit,g:THREE.Group,x:number,z:number){k.label(g,'TERANGA',[x,.8,z+2.12],1.1,.42,{bg:'#514a39',sub:'DAKAR · SÉNÉGAL'});}
 
 /** Individually batched shells for developer authoring, with the same runtime materials. */
-export function createEditorBuilding(b:CityBuilding,materials:DakarMaterialLibrary,style?:"suburban"|"downtown"){
+export function createEditorBuilding(b:CityBuilding,materials:DakarMaterialLibrary,style?:"suburban"|"downtown",yoff=false){
   const kit=new CityKit(),root=new THREE.Group();
-  buildShell(kit,root,{...b,x:0,z:0,facing:0,w:b.facing%2?b.d:b.w,d:b.facing%2?b.w:b.d});
+  if(yoff){
+    const w=b.w,d=b.d,wall=b.wall,trim='#d5c6ae',iron='#665f53',floors=['#dcc9a8','#e3d2b7'].includes(wall)?2:3,height=floors*3;
+    // A simple residential facade: flat roof, shaded openings and a recessed balcony.
+    surface(kit,root,[0,height/2,0],[w,height,d],wall,'plaster',.02);
+    for(let i=1;i<=floors;i++)surface(kit,root,[0,i*3+.05,0],[w+.15,.14,d+.15],trim,'stone',0);
+    for(const side of [-1,1])surface(kit,root,[side*(w/2-.15),height+.45,0],[.22,.75,d],wall,'plaster',0);
+    surface(kit,root,[0,height+.45,-d/2+.12],[w,.75,.22],wall,'plaster',0);
+    surface(kit,root,[-w*.27,1.3,d/2+.04],[1.45,2.6,.08],'#66584a','wood',0);
+    for(let floor=0;floor<floors;floor++)for(const x of [-w*.3,0,w*.3]){
+      if(floor===0&&x<0)continue;
+      windowFrame(kit,root,x,1.75+floor*3,d/2+.06,1.25,1.55,'#827c70',false);
+    }
+    surface(kit,root,[w*.14,3.1,d/2+.65],[w*.64,.18,1.35],trim,'stone',0);
+    for(const x of [-w*.17,w*.45])surface(kit,root,[x,3.65,d/2+1.27],[.08,1.05,.08],iron,'metal',0);
+    surface(kit,root,[w*.14,4.15,d/2+1.27],[w*.64,.08,.08],iron,'metal',0);
+    for(let i=0;i<8;i++)surface(kit,root,[-w*.14+i*w*.08,3.65,d/2+1.27],[.035,.95,.035],iron,'metal',0);
+  }else buildShell(kit,root,{...b,x:0,z:0,facing:0,w:b.facing%2?b.d:b.w,d:b.facing%2?b.w:b.d});
   if(!root.children.length){const marker=kit.box(root,[0,.15,0],[b.w,.2,b.d],b.wall);marker.name=b.name;}
   applyDakarMaterials(root,materials,'plaster');
   if(style)root.traverse(o=>{if(!(o instanceof THREE.Mesh))return;const convert=(m:THREE.Material)=>{const role=m.userData.materialRole;if(role==='plaster')return materials.neighborhoodMaterial(role,b.wall);if(role==='fabric'){const hex=m.name.match(/#([0-9a-f]{6})$/i)?.[1],c=new THREE.Color(hex?'#'+hex:'#ffffff'),hsl={h:0,s:0,l:0};c.getHSL(hsl);return materials.neighborhoodMaterial(role,hsl.l>.65?'#fff0d6':style==='suburban'?'#418d86':b.wall);}return m;};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);});

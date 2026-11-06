@@ -5,11 +5,43 @@ import { CITY_BASE_BUILDINGS } from './dakar-city-layout';
 import type { EditorObject } from './dakar-editor-data';
 import type { DakarMaterialLibrary } from './dakar-materials';
 import { createDakarFurniture } from './dakar-furniture-art';
+import {createYoffProp} from './dakar-yoff-art';
+import {createParcellesHouse} from './dakar-parcelles-art';
+import {createColobaneProp} from './dakar-colobane-art';
 
 // One immutable source per URL; editable instances own geometry/materials, share image maps.
 const assetSources=new Map<string,Promise<THREE.Group>>();
 function sourceAsset(url:string){let ready=assetSources.get(url);if(!ready){ready=new GLTFLoader().loadAsync(url).then(g=>{g.scene.updateMatrixWorld(true);return g.scene;}).catch(error=>{assetSources.delete(url);throw error;});assetSources.set(url,ready);}return ready;}
 function ownMeshes(root:THREE.Object3D){root.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry=o.geometry.clone();o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();}});}
+function addAlmadiesBillboard(root:THREE.Group){
+ const box=(x:number,y:number,z:number,w:number,h:number,d:number,color:string)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.8}));mesh.position.set(x,y,z);root.add(mesh);};
+ box(0,.18,0,1.5,.36,1.1,'#b9a78a');box(0,2.7,0,.28,5.1,.28,'#565951');
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=224;const ctx=canvas.getContext('2d');
+ if(ctx){ctx.fillStyle='#26483d';ctx.fillRect(0,0,512,224);ctx.fillStyle='#f4d69c';ctx.textAlign='center';ctx.font='bold 52px sans-serif';ctx.fillText('DAKAR LIFE',256,104);ctx.font='25px sans-serif';ctx.fillText('Bienvenue aux Almadies',256,154);const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;for(const side of [-1,1]){const panel=new THREE.Group();panel.position.set(side*1.25,5.1,0);panel.rotation.y=side*Math.PI/5;const back=new THREE.Mesh(new THREE.BoxGeometry(3.1,2.3,.18),new THREE.MeshStandardMaterial({color:'#354c41',roughness:.8}));panel.add(back);for(const direction of [-1,1]){const face=new THREE.Mesh(new THREE.PlaneGeometry(2.84,1.96),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));face.position.z=direction*.1;if(direction<0)face.rotation.y=Math.PI;panel.add(face);}root.add(panel);}root.userData.editorOwnedTextures=[texture];}
+ for(const x of [-2.2,2.2]){box(x,.14,0,1.15,.28,.8,'#b6744d');for(let i=0;i<4;i++){const plant=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshStandardMaterial({color:i%2?'#efa851':'#d96983',roughness:1}));plant.position.set(x-.36+i*.24,.42,0);root.add(plant);}}
+}
+// The V2Fun reference has evening lighting baked into its texture. Lift its
+// shadows and add a little saturation so it sits naturally in the daytime city.
+function brightenAlmadiesHouse(root:THREE.Object3D,terracotta=false){
+ root.traverse(object=>{
+  if(!(object instanceof THREE.Mesh))return;
+  for(const material of Array.isArray(object.material)?object.material:[object.material]){
+   if(!(material instanceof THREE.MeshStandardMaterial)||!material.map)continue;
+   material.emissive.set('#ffffff');
+   material.emissiveMap=material.map;
+   material.emissiveIntensity=0.16;
+   material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    vec3 almadiesColor = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(0.72));
+    float almadiesLuma = dot(almadiesColor, vec3(0.2126, 0.7152, 0.0722));
+    diffuseColor.rgb = clamp(mix(vec3(almadiesLuma), almadiesColor, 1.14), 0.0, 1.0);
+    ${terracotta ? `float colorSpread = max(almadiesColor.r,max(almadiesColor.g,almadiesColor.b)) - min(almadiesColor.r,min(almadiesColor.g,almadiesColor.b));
+    float wallMask = smoothstep(0.20,0.55,almadiesLuma) * (1.0-smoothstep(0.12,0.32,colorSpread));
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.0,0.55,0.36), wallMask * 0.85);` : ''}`);};
+   material.customProgramCacheKey=()=> terracotta?'almadies-terracotta-v1':'almadies-daylight-color-v1';
+   material.needsUpdate=true;
+  }
+ });
+}
 const textureSources=new Map<string,Promise<THREE.Texture>>();
 function sourceTexture(url:string){let ready=textureSources.get(url);if(!ready){ready=new THREE.TextureLoader().loadAsync(url).then(texture=>{texture.colorSpace=THREE.SRGBColorSpace;return texture;}).catch(error=>{textureSources.delete(url);throw error;});textureSources.set(url,ready);}return ready;}
 const foliageSources=new Map<string,Promise<THREE.Group>>();
@@ -40,14 +72,21 @@ export async function createEditorObject(item:EditorObject,materials:DakarMateri
   const urls:Record<string,string>={'prop:monument':'/models/dakar-city/monument.glb','prop:rapide':'/models/city-study/vehicles/dakar-car-rapide.glb'};
   const url=item.assetUrl||urls[item.sourceId];
   const foliage=item.sourceId.startsWith('foliage:')?item.sourceId.slice(8):item.sourceId==='prop:tree'?'NormalTree_3':item.sourceId==='prop:bush'?'Bush':null;
-  if(item.sourceId==='prop:renaissance-park'){const {createRenaissancePark}=await import('./dakar-monument-park-art');root.add(await createRenaissancePark());}
-  else if(url){const asset=(await sourceAsset(url)).clone(true);ownMeshes(asset);root.add(asset);}
+  if(item.sourceId==='prop:almadies-v-billboard'){addAlmadiesBillboard(root);}
+  else if(item.sourceId==='prop:almadies-parking'){
+    const paint=new THREE.MeshBasicMaterial({color:'#f4ecd3'});
+    for(const x of [-12,-9,-6,3,6,9,12]){const line=new THREE.Mesh(new THREE.BoxGeometry(.10,.015,3.5),paint.clone());line.position.set(x,.15,0);root.add(line);}
+  }
+  else if(item.sourceId==='prop:renaissance-park'){const {createRenaissancePark}=await import('./dakar-monument-park-art');root.add(await createRenaissancePark());}
+  else if(item.sourceId==='prop:colobane-market'||item.sourceId==='prop:colobane-stall')root.add(createColobaneProp(item.sourceId.endsWith('market')?'market':'stall',Number(item.id.slice(-1))||0));
+  else if(['prop:yoff-mosque','prop:yoff-pirogue','prop:yoff-cart'].includes(item.sourceId))root.add(createYoffProp(item.sourceId.slice(5),Number(item.id.slice(-1))||0));
+  else if(url){const asset=(await sourceAsset(url)).clone(true);ownMeshes(asset);const supermarket=url.includes('almadies-supermarket'),vHouse=url.includes('almadies-v-blue')||url.includes('almadies-v-terrace');const almadies=url.includes('almadies-v2fun-house')||url.includes('almadies-courtyard-house')||url.includes('almadies-villa-new')||url.includes('almadies-villa-detail')||url.includes('almadies-fourth-villa')||url.includes('almadies-split-')||url.includes('almadies-coastal-villa')||url.includes('almadies-terracotta-villa')||url.includes('almadies-boutique-hotel')||supermarket||vHouse;if(almadies)brightenAlmadiesHouse(asset,url.includes('almadies-villa-detail')&&item.id==='residential-se-south-1');if(item.id==='yoff-house-1'||almadies){asset.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(asset),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());const fit=Math.min((supermarket?14:9.3)/size.x,8.7/size.y,7.4/size.z);asset.scale.setScalar(fit);asset.position.set(-center.x*fit,-bounds.min.y*fit,-center.z*fit);}root.add(asset);}
   else if(foliage)root.add(await foliageAsset(foliage));
   else if(item.sourceId.startsWith('furniture:'))root.add(createDakarFurniture(item.sourceId,materials,item.color));
   else if(/^topo2?:building:/.test(item.sourceId)){const {createTopoBuilding}=await import('./topo-city-art');root.add(createTopoBuilding(item.sourceId,materials));}
   else {
     const building=CITY_BASE_BUILDINGS.find(b=>b.id===item.sourceId);
-    if(building)root.add(createEditorBuilding({...building,...(item.color?{wall:item.color}:{})},materials,item.neighborhoodStyle));
+    if(building){const parcelIds=['residential-se-south-6','residential-se-north-1','parcelles-house-1','parcelles-house-2','parcelles-house-3','parcelles-house-4'];const grandIds=['residential-se-north-3','residential-se-north-5','grand-dakar-house-1','grand-dakar-house-2','grand-dakar-house-3','grand-dakar-house-4'];const variant=parcelIds.indexOf(item.id),grand=grandIds.indexOf(item.id);if((variant>=0||grand>=0)&&item.position[2]<=-29&&item.position[2]>=-55)root.add(createParcellesHouse(item.color??'#b9a78e',variant>=0?variant:(grand+1)%6));else root.add(createEditorBuilding({...building,...(item.color?{wall:item.color}:{})},materials,item.neighborhoodStyle,item.id.startsWith('yoff-house-')||['residential-se-south-2','residential-se-south-4'].includes(item.id)&&getActiveYoff(item)));}
     else root.add(createEditorStreetProp(item.sourceId,materials));
   }
   let customTexture:THREE.Texture|undefined;
@@ -62,6 +101,7 @@ export async function createEditorObject(item:EditorObject,materials:DakarMateri
   }});
   setEditorTransform(root,item);return root;
 }
+function getActiveYoff(item:EditorObject){return item.position[0] < -40 && item.position[2] === -55;}
 export function setEditorTransform(root:THREE.Object3D,item:EditorObject){root.position.fromArray(item.position);root.rotation.set(...item.rotation);root.scale.fromArray(item.scale);root.visible=!item.hidden;root.updateMatrixWorld(true);}
 /** Geometry/materials belong to the object; image maps are shared source/library resources. */
 export function disposeEditorObject(root:THREE.Object3D){root.traverse(o=>{if(o instanceof THREE.Mesh){if(!o.geometry.userData.editorShared)o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});for(const texture of root.userData.editorOwnedTextures??[])texture.dispose();root.removeFromParent();}
