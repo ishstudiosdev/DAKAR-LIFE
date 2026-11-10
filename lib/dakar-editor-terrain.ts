@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {villageSandTexture,villageDirtRoad} from './village-ground';
 import {dakarRiverBlocked} from './dakar-river';
 import {createNeighborhoodSurfaces} from './dakar-neighborhood-surfaces';
 import {roadCurbs,ROAD_CURB} from './road-curbs';
@@ -45,9 +46,11 @@ export function createEditorTerrain(document:EditorDocument,materials:DakarMater
   for(let i=0;i<steps;i++){const al=point(i/steps,1),ar=point(i/steps,-1),bl=point((i+1)/steps,1),br=point((i+1)/steps,-1);v.push(...al,...bl,...ar,...ar,...bl,...br);}surface(group,v,color,role,y);
  };
  const disc=(group:THREE.Group,x:number,z:number,r:number,y:number,color:string,role:string)=>{const v:number[]=[];for(let i=0;i<20;i++){const a=i*Math.PI/10,b=(i+1)*Math.PI/10,ax=x+Math.cos(a)*r,az=z+Math.sin(a)*r,bx=x+Math.cos(b)*r,bz=z+Math.sin(b)*r;v.push(x,elevation(x,z)+y,z,bx,elevation(bx,bz)+y,bz,ax,elevation(ax,az)+y,az);}surface(group,v,color,role,y);};
+ const softVillageRoad=(r:EditorRoad)=>document.cityId==='partner'&&r.surface==='dirt'&&r.districtId==='village-coast';
+ let villageMap:THREE.Texture|undefined;
  const roads:readonly EditorRoad[]=document.roads??CITY_BASE_ROADS;
- for(const road of roads){const group=new THREE.Group();group.userData.editorRoadId=road.id;roadGroups.set(road.id,group);root.add(group);const dirt=road.surface==='dirt',width=road.width+2*(dirt?.55:road.sidewalkWidth??2.2);for(let i=1;i<road.points.length;i++)ribbon(group,road.points[i-1],road.points[i],width,.075,dirt?'#c2a274':'#c9c5b5',dirt?'earth':'paving');for(const p of road.points)disc(group,p.x,p.z,width/2,.075,dirt?'#c2a274':'#c9c5b5',dirt?'earth':'paving');}
- for(const road of roads){const group=roadGroups.get(road.id)!,dirt=road.surface==='dirt';for(let i=1;i<road.points.length;i++){const a=road.points[i-1],b=road.points[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);ribbon(group,a,b,road.width,.115,dirt?'#ac885c':'#d7d9d2',dirt?'earth':'asphalt');if(!dirt&&road.width>=6&&len>7)for(let t=3;t<len-2;t+=5.5)ribbon(group,{x:a.x+dx*t/len,z:a.z+dz*t/len},{x:a.x+dx*Math.min(len,t+2.4)/len,z:a.z+dz*Math.min(len,t+2.4)/len},.1,.14,'#d2cdb5','paint');}for(const p of road.points)disc(group,p.x,p.z,road.width/2,.115,dirt?'#ac885c':'#d7d9d2',dirt?'earth':'asphalt');}
+ for(const road of roads){const group=new THREE.Group();group.userData.editorRoadId=road.id;roadGroups.set(road.id,group);root.add(group);if(softVillageRoad(road)){if(!villageMap){villageMap=villageSandTexture();ownedTextures.add(villageMap);}group.add(villageDirtRoad(road,villageMap));group.userData.villageSoftRoad=true;continue;}const dirt=road.surface==='dirt',width=road.width+2*(dirt?.55:road.sidewalkWidth??2.2);for(let i=1;i<road.points.length;i++)ribbon(group,road.points[i-1],road.points[i],width,.075,dirt?'#c2a274':'#c9c5b5',dirt?'earth':'paving');for(const p of road.points)disc(group,p.x,p.z,width/2,.075,dirt?'#c2a274':'#c9c5b5',dirt?'earth':'paving');}
+ for(const road of roads){if(softVillageRoad(road))continue;const group=roadGroups.get(road.id)!,dirt=road.surface==='dirt';for(let i=1;i<road.points.length;i++){const a=road.points[i-1],b=road.points[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);ribbon(group,a,b,road.width,.115,dirt?'#ac885c':'#d7d9d2',dirt?'earth':'asphalt');if(!dirt&&road.width>=6&&len>7)for(let t=3;t<len-2;t+=5.5)ribbon(group,{x:a.x+dx*t/len,z:a.z+dz*t/len},{x:a.x+dx*Math.min(len,t+2.4)/len,z:a.z+dz*Math.min(len,t+2.4)/len},.1,.14,'#d2cdb5','paint');}for(const p of road.points)disc(group,p.x,p.z,road.width/2,.115,dirt?'#ac885c':'#d7d9d2',dirt?'earth':'asphalt');}
  // Earth lanes retain their authored matte finish instead of acquiring asphalt textures.
  root.traverse(o=>{if(o instanceof THREE.Mesh&&o.userData.materialRole==='earth')o.userData.dakarTextured=true;});
  for(const curb of roadCurbs(isOriginalDakarMap(document.cityId)?roads.filter(r=>r.surface!=='dirt'):[])){
@@ -64,7 +67,7 @@ export function createEditorTerrain(document:EditorDocument,materials:DakarMater
   const sources=new THREE.Group(),display=new THREE.Group();sources.visible=false;sources.name='Editable road sources';
   for(const group of roadGroups.values()){display.add(group.clone(true));sources.add(group);}
   bakeStudyGroup(display,Infinity,true);collectRoadMaterials(display);root.add(sources,display);
- }else for(const group of roadGroups.values()){const old=new Set<THREE.BufferGeometry>();group.traverse(o=>{if(o instanceof THREE.Mesh)old.add(o.geometry);});bakeStudyGroup(group,128,true);old.forEach(g=>g.dispose());collectRoadMaterials(group);}
+ }else for(const group of roadGroups.values()){if(group.userData.villageSoftRoad){collectRoadMaterials(group);continue;}const old=new Set<THREE.BufferGeometry>();group.traverse(o=>{if(o instanceof THREE.Mesh)old.add(o.geometry);});bakeStudyGroup(group,128,true);old.forEach(g=>g.dispose());collectRoadMaterials(group);}
 
  return {root,roadGroups,ready:neighborhood.ready,dispose(){neighborhood.dispose();root.traverse(o=>{if(o instanceof THREE.Mesh)o.geometry.dispose();});owned.forEach(m=>m.dispose());ownedTextures.forEach(t=>t.dispose());root.removeFromParent();kit.dispose();}};
 }

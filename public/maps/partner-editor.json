@@ -486,22 +486,22 @@
     {
       "id": "land-mw2h1k4b-dqez",
       "name": "Village des pêcheurs · coastal village",
-      "minX": -116,
+      "minX": -108.5,
       "maxX": 108,
-      "minZ": -295,
-      "maxZ": -110.5,
+      "minZ": -295.5,
+      "maxZ": -110,
       "points": [
         {
-          "x": -111,
-          "z": -110.5
+          "x": -107,
+          "z": -110
         },
         {
-          "x": -116,
-          "z": -295
+          "x": -108.5,
+          "z": -294.5
         },
         {
-          "x": 89.5,
-          "z": -261
+          "x": 85.5,
+          "z": -295.5
         },
         {
           "x": 108,
@@ -521,67 +521,26 @@
     {
       "id": "village-pasture",
       "name": "Grazing common",
-      "minX": 21,
-      "maxX": 66,
-      "minZ": -259,
-      "maxZ": -234,
+      "minX": 21.5,
+      "maxX": 65.5,
+      "minZ": -267.5,
+      "maxZ": -237.5,
       "points": [
         {
-          "x": 21,
-          "z": -259
+          "x": 21.5,
+          "z": -267.5
         },
         {
-          "x": 61,
-          "z": -250
+          "x": 64.5,
+          "z": -267
         },
         {
-          "x": 66,
-          "z": -234
+          "x": 65.5,
+          "z": -237.5
         },
         {
           "x": 22,
-          "z": -235
-        }
-      ],
-      "districtId": "village-coast",
-      "kind": "blank",
-      "groundRole": "grass",
-      "surfaces": {
-        "ground": {
-          "color": "#b4bb85",
-          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
-          "metres": 7
-        },
-        "grass": {
-          "color": "#b4bb85",
-          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
-          "metres": 7
-        }
-      }
-    },
-    {
-      "id": "village-west-scrub",
-      "name": "Grassland beside the farms",
-      "minX": -110,
-      "maxX": -72,
-      "minZ": -286,
-      "maxZ": -276,
-      "points": [
-        {
-          "x": -110,
-          "z": -286
-        },
-        {
-          "x": -72,
-          "z": -281
-        },
-        {
-          "x": -73,
-          "z": -277
-        },
-        {
-          "x": -108,
-          "z": -276
+          "z": -237.5
         }
       ],
       "districtId": "village-coast",
@@ -1475,8 +1434,8 @@
           "z": -236
         },
         {
-          "x": -17,
-          "z": -267
+          "x": -12.5,
+          "z": -269.5
         }
       ]
     },
@@ -1578,41 +1537,12 @@
           "z": -236
         },
         {
-          "x": 14,
-          "z": -239
+          "x": -12,
+          "z": -236
         },
         {
-          "x": 60,
-          "z": -239
-        }
-      ]
-    },
-    {
-      "id": "village-west-lane",
-      "districtId": "village-coast",
-      "surface": "dirt",
-      "width": 3,
-      "kind": "local",
-      "points": [
-        {
-          "x": -104,
-          "z": -124
-        },
-        {
-          "x": -104,
-          "z": -162
-        },
-        {
-          "x": -104,
-          "z": -203
-        },
-        {
-          "x": -102,
-          "z": -240
-        },
-        {
-          "x": -99,
-          "z": -274
+          "x": -11.998054474708171,
+          "z": -235.96887159533074
         }
       ]
     },
@@ -1644,29 +1574,8 @@
           "z": -235
         },
         {
-          "x": 66,
-          "z": -253
-        }
-      ]
-    },
-    {
-      "id": "village-north-fields",
-      "districtId": "village-coast",
-      "surface": "dirt",
-      "width": 3,
-      "kind": "local",
-      "points": [
-        {
-          "x": -99,
-          "z": -274
-        },
-        {
-          "x": -68,
-          "z": -274
-        },
-        {
-          "x": -68,
-          "z": -247
+          "x": 68,
+          "z": -266.5
         }
       ]
     }
@@ -8501,7 +8410,6 @@
     {
       "id": "village-shade-0",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         -79,
         0,
@@ -8513,9 +8421,9 @@
         0
       ],
       "scale": [
-        0.7,
-        0.7,
-        0.7
+        1.4,
+        1.4,
+        1.4
       ]
     },
     {
@@ -8701,7 +8609,6 @@
     {
       "id": "village-shade-1",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         -42,
         0,
@@ -8713,9 +8620,9 @@
         0
       ],
       "scale": [
-        0.7,
-        0.7,
-        0.7
+        1.4,
+        1.4,
+        1.4
       ]
     },
     {
@@ -8901,7 +8808,6 @@
     {
       "id": "village-shade-2",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         -78,
         0,
@@ -8913,9 +8819,9 @@
         0
       ],
       "scale": [
-        0.7,
-        0.7,
-        0.7
+        1.4,
+        1.4,
+        1.4
       ]
     },
     {
@@ -9101,7 +9007,6 @@
     {
       "id": "village-shade-3",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         -41,
         0,
@@ -9113,9 +9018,9 @@
         0
       ],
       "scale": [
-        0.7,
-        0.7,
-        0.7
+        1.4,
+        1.4,
+        1.4
       ]
     },
     {
@@ -9301,7 +9206,6 @@
     {
       "id": "village-shade-4",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         -77,
         0,
@@ -9313,9 +9217,9 @@
         0
       ],
       "scale": [
-        0.7,
-        0.7,
-        0.7
+        1.4,
+        1.4,
+        1.4
       ]
     },
     {
@@ -9501,7 +9405,6 @@
     {
       "id": "village-shade-5",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         -40,
         0,
@@ -9513,9 +9416,9 @@
         0
       ],
       "scale": [
-        0.7,
-        0.7,
-        0.7
+        1.4,
+        1.4,
+        1.4
       ]
     },
     {
@@ -9701,7 +9604,6 @@
     {
       "id": "village-shade-6",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         29,
         0,
@@ -9713,9 +9615,9 @@
         0
       ],
       "scale": [
-        0.7,
-        0.7,
-        0.7
+        1.4,
+        1.4,
+        1.4
       ]
     },
     {
@@ -9901,7 +9803,6 @@
     {
       "id": "village-shade-7",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         33,
         0,
@@ -9913,9 +9814,9 @@
         0
       ],
       "scale": [
-        0.7,
-        0.7,
-        0.7
+        1.4,
+        1.4,
+        1.4
       ]
     },
     {
@@ -9925,7 +9826,7 @@
       "position": [
         52,
         0,
-        -128
+        -118
       ],
       "rotation": [
         0,
@@ -9965,7 +9866,7 @@
       "position": [
         53,
         0,
-        -163
+        -137
       ],
       "rotation": [
         0,
@@ -9985,7 +9886,7 @@
       "position": [
         60,
         0,
-        -171
+        -118.5
       ],
       "rotation": [
         0,
@@ -10043,9 +9944,9 @@
       "sourceId": "village:home-tin",
       "districtId": "village-coast",
       "position": [
-        10,
+        -0.5,
         0,
-        -182
+        -184.5
       ],
       "rotation": [
         0,
@@ -10063,7 +9964,7 @@
       "sourceId": "village:hut-sand",
       "districtId": "village-coast",
       "position": [
-        10,
+        -0.5,
         0,
         -194
       ],
@@ -10163,7 +10064,7 @@
       "sourceId": "village:shop",
       "districtId": "village-coast",
       "position": [
-        0,
+        -0.5,
         0,
         -168
       ],
@@ -10183,9 +10084,9 @@
       "sourceId": "village:shop",
       "districtId": "village-coast",
       "position": [
-        12,
+        -0.5,
         0,
-        -167
+        -176
       ],
       "rotation": [
         0,
@@ -10243,9 +10144,9 @@
       "sourceId": "village:pitch",
       "districtId": "village-coast",
       "position": [
-        42,
+        45,
         0,
-        -182
+        -181.5
       ],
       "rotation": [
         0,
@@ -10259,31 +10160,11 @@
       ]
     },
     {
-      "id": "village-football-north",
-      "sourceId": "village:pitch",
-      "districtId": "village-coast",
-      "position": [
-        -85,
-        0,
-        -260
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        0.65,
-        0.65,
-        0.65
-      ]
-    },
-    {
       "id": "village-garden-west",
       "sourceId": "village:farm",
       "districtId": "village-coast",
       "position": [
-        -52,
+        -53,
         0,
         -261
       ],
@@ -10299,33 +10180,13 @@
       ]
     },
     {
-      "id": "village-garden-north",
-      "sourceId": "village:farm",
-      "districtId": "village-coast",
-      "position": [
-        -24,
-        0,
-        -273
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        0.7,
-        1,
-        0.4
-      ]
-    },
-    {
       "id": "village-garden-east",
       "sourceId": "village:farm",
       "districtId": "village-coast",
       "position": [
-        6,
+        1,
         0,
-        -250
+        -265
       ],
       "rotation": [
         0,
@@ -10463,9 +10324,9 @@
       "sourceId": "village:cow",
       "districtId": "village-coast",
       "position": [
-        -100,
+        31.5,
         0,
-        -282
+        -253.5
       ],
       "rotation": [
         0,
@@ -10483,9 +10344,9 @@
       "sourceId": "village:bull",
       "districtId": "village-coast",
       "position": [
-        -83,
+        36.5,
         0,
-        -280
+        -250
       ],
       "rotation": [
         0,
@@ -10503,9 +10364,9 @@
       "sourceId": "village:cow",
       "districtId": "village-coast",
       "position": [
-        16,
+        25.5,
         0,
-        -244
+        -257.5
       ],
       "rotation": [
         0,
@@ -10523,9 +10384,9 @@
       "sourceId": "village:cow",
       "districtId": "village-coast",
       "position": [
-        65,
+        54,
         0,
-        -230
+        -256.5
       ],
       "rotation": [
         0,
@@ -11259,149 +11120,8 @@
       ]
     },
     {
-      "id": "village-mud-1",
-      "sourceId": "village:mud",
-      "districtId": "village-coast",
-      "position": [
-        -11,
-        0.11,
-        -173
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    {
-      "id": "village-mud-2",
-      "sourceId": "village:mud",
-      "districtId": "village-coast",
-      "position": [
-        -9,
-        0.11,
-        -209
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    {
-      "id": "village-mud-3",
-      "sourceId": "village:mud",
-      "districtId": "village-coast",
-      "position": [
-        -60,
-        0.11,
-        -164
-      ],
-      "rotation": [
-        0,
-        1.5707963267948966,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    {
-      "id": "village-mud-5",
-      "sourceId": "village:mud",
-      "districtId": "village-coast",
-      "position": [
-        -61,
-        0.11,
-        -204
-      ],
-      "rotation": [
-        0,
-        1.5707963267948966,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    {
-      "id": "village-mud-6",
-      "sourceId": "village:mud",
-      "districtId": "village-coast",
-      "position": [
-        -69,
-        0.11,
-        -242
-      ],
-      "rotation": [
-        0,
-        1.5707963267948966,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    {
-      "id": "village-mud-7",
-      "sourceId": "village:mud",
-      "districtId": "village-coast",
-      "position": [
-        72,
-        0.11,
-        -181
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    {
-      "id": "village-tree-0",
-      "sourceId": "village:acacia",
-      "districtId": "village-coast",
-      "position": [
-        -106,
-        0,
-        -116
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        0.75,
-        0.75,
-        0.75
-      ]
-    },
-    {
       "id": "village-tree-1",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         -103,
         0,
@@ -11413,15 +11133,14 @@
         0
       ],
       "scale": [
-        0.87,
-        0.87,
-        0.87
+        1.74,
+        1.74,
+        1.74
       ]
     },
     {
       "id": "village-tree-2",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         -60,
         0,
@@ -11433,15 +11152,14 @@
         0
       ],
       "scale": [
-        0.99,
-        0.99,
-        0.99
+        1.98,
+        1.98,
+        1.98
       ]
     },
     {
       "id": "village-tree-3",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         -61,
         0,
@@ -11453,15 +11171,14 @@
         0
       ],
       "scale": [
-        0.75,
-        0.75,
-        0.75
+        1.5,
+        1.5,
+        1.5
       ]
     },
     {
       "id": "village-tree-4",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         -60,
         0,
@@ -11473,15 +11190,14 @@
         0
       ],
       "scale": [
-        0.87,
-        0.87,
-        0.87
+        1.74,
+        1.74,
+        1.74
       ]
     },
     {
       "id": "village-tree-5",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         -25,
         0,
@@ -11493,15 +11209,14 @@
         0
       ],
       "scale": [
-        0.99,
-        0.99,
-        0.99
+        1.98,
+        1.98,
+        1.98
       ]
     },
     {
       "id": "village-tree-6",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         50,
         0,
@@ -11513,37 +11228,16 @@
         0
       ],
       "scale": [
-        0.75,
-        0.75,
-        0.75
-      ]
-    },
-    {
-      "id": "village-tree-7",
-      "sourceId": "village:acacia",
-      "districtId": "village-coast",
-      "position": [
-        64,
-        0,
-        -253
-      ],
-      "rotation": [
-        0,
-        4.8999999999999995,
-        0
-      ],
-      "scale": [
-        0.87,
-        0.87,
-        0.87
+        1.5,
+        1.5,
+        1.5
       ]
     },
     {
       "id": "village-tree-8",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
-        65,
+        66.5,
         0,
         -193
       ],
@@ -11553,15 +11247,14 @@
         0
       ],
       "scale": [
-        0.99,
-        0.99,
-        0.99
+        1.98,
+        1.98,
+        1.98
       ]
     },
     {
       "id": "village-tree-9",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         80,
         0,
@@ -11573,15 +11266,14 @@
         0
       ],
       "scale": [
-        0.75,
-        0.75,
-        0.75
+        1.5,
+        1.5,
+        1.5
       ]
     },
     {
       "id": "village-tree-10",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
         68,
         0,
@@ -11593,19 +11285,18 @@
         0
       ],
       "scale": [
-        0.87,
-        0.87,
-        0.87
+        1.74,
+        1.74,
+        1.74
       ]
     },
     {
       "id": "village-tree-11",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
-        8,
+        -94,
         0,
-        -228
+        -279
       ],
       "rotation": [
         0,
@@ -11613,17 +11304,16 @@
         0
       ],
       "scale": [
-        0.99,
-        0.99,
-        0.99
+        1.98,
+        1.98,
+        1.98
       ]
     },
     {
       "id": "village-tree-12",
       "sourceId": "village:acacia",
-      "districtId": "village-coast",
       "position": [
-        18,
+        68,
         0,
         -173
       ],
@@ -11633,9 +11323,9 @@
         0
       ],
       "scale": [
-        0.75,
-        0.75,
-        0.75
+        1.5,
+        1.5,
+        1.5
       ]
     },
     {
@@ -11655,6 +11345,411 @@
         1,
         1,
         1
+      ]
+    },
+    {
+      "id": "copy-mw6duv23-fxsc",
+      "sourceId": "village:pitch",
+      "districtId": "village-coast",
+      "position": [
+        16.5,
+        0,
+        -181.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "copy-mw6dvvl2-a517",
+      "sourceId": "village:acacia",
+      "position": [
+        68,
+        0,
+        -182
+      ],
+      "rotation": [
+        0,
+        8.399999999999999,
+        0
+      ],
+      "scale": [
+        1.5,
+        1.5,
+        1.5
+      ]
+    },
+    {
+      "id": "copy-mw6e0qxy-vwf4",
+      "sourceId": "village:farm",
+      "districtId": "village-coast",
+      "position": [
+        -29,
+        0,
+        -261
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.12,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "copy-mw6e37wq-kvfe",
+      "sourceId": "village:farm",
+      "districtId": "village-coast",
+      "position": [
+        -77,
+        0,
+        -261
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.12,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "copy-mw6ehj8b-qvcn",
+      "sourceId": "village:farm",
+      "districtId": "village-coast",
+      "position": [
+        1,
+        0,
+        -250.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.8,
+        1,
+        0.6
+      ]
+    },
+    {
+      "id": "copy-mw6ejv1t-6wcn",
+      "sourceId": "village:farm",
+      "districtId": "village-coast",
+      "position": [
+        1.5,
+        0,
+        -235.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.8,
+        1,
+        0.6
+      ]
+    },
+    {
+      "id": "copy-mw6emies-1cgt",
+      "sourceId": "village:farm",
+      "districtId": "village-coast",
+      "position": [
+        1.5,
+        0,
+        -221.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.8,
+        1,
+        0.6
+      ]
+    },
+    {
+      "id": "copy-mw6epwn0-j62q",
+      "sourceId": "village:acacia",
+      "position": [
+        -81,
+        0,
+        -279
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
+      ]
+    },
+    {
+      "id": "copy-mw6epzrr-i8sf",
+      "sourceId": "village:acacia",
+      "position": [
+        -68,
+        0,
+        -279
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
+      ]
+    },
+    {
+      "id": "copy-mw6eq20a-8t21",
+      "sourceId": "village:acacia",
+      "position": [
+        -56,
+        0,
+        -279
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
+      ]
+    },
+    {
+      "id": "copy-mw6eq46o-9urc",
+      "sourceId": "village:acacia",
+      "position": [
+        -43,
+        0,
+        -279
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
+      ]
+    },
+    {
+      "id": "copy-mw6eq79c-f3kf",
+      "sourceId": "village:acacia",
+      "position": [
+        -30.5,
+        0,
+        -278.5
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
+      ]
+    },
+    {
+      "id": "copy-mw6eqafr-47ou",
+      "sourceId": "village:acacia",
+      "position": [
+        -12.5,
+        0,
+        -285.5
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
+      ]
+    },
+    {
+      "id": "copy-mw6eqdt7-g093",
+      "sourceId": "village:acacia",
+      "position": [
+        -5,
+        0,
+        -278.5
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
+      ]
+    },
+    {
+      "id": "copy-mw6eqgot-yas2",
+      "sourceId": "village:acacia",
+      "position": [
+        -20,
+        0,
+        -278.5
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
+      ]
+    },
+    {
+      "id": "copy-mw6eqjk6-ozby",
+      "sourceId": "village:acacia",
+      "position": [
+        6,
+        0,
+        -278.5
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
+      ]
+    },
+    {
+      "id": "copy-mw6ewr4n-e95v",
+      "sourceId": "village:acacia",
+      "position": [
+        18,
+        0,
+        -278.5
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
+      ]
+    },
+    {
+      "id": "copy-mw6ex7ce-svc2",
+      "sourceId": "village:acacia",
+      "position": [
+        30.5,
+        0,
+        -278
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
+      ]
+    },
+    {
+      "id": "copy-mw6exkum-f6yq",
+      "sourceId": "village:acacia",
+      "position": [
+        42.5,
+        0,
+        -278
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
+      ]
+    },
+    {
+      "id": "copy-mw6exx0k-7d8e",
+      "sourceId": "village:acacia",
+      "position": [
+        53,
+        0,
+        -277.5
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
+      ]
+    },
+    {
+      "id": "copy-mw6eyp5f-3vgz",
+      "sourceId": "village:acacia",
+      "position": [
+        62.5,
+        0,
+        -277.5
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        1.98,
+        1.98,
+        1.98
       ]
     }
   ]
