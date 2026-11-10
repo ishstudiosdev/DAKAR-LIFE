@@ -1,0 +1,19 @@
+{
+  "measured": "2026-11-09T08:30:56.644Z",
+  "wallInteractiveMs": 56708,
+  "engineInteractiveMs": 29956.90000000596,
+  "engineWorldCompleteMs": 29957.29999998212,
+  "renderAtInteractive": {
+    "calls": 404,
+    "triangles": 2077766,
+    "geometries": 658,
+    "textures": 60
+  },
+  "renderAtComplete": {
+    "calls": 295,
+    "triangles": 875339,
+    "geometries": 658,
+    "textures": 60
+  },
+  "npcs": 5
+}

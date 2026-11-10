@@ -2,6 +2,7 @@
 
 - Apply map changes only to Original Dakar (`dakar`) unless the user explicitly specifies another map. Preserve the other maps.
 - Do not push anything to GitHub until the user explicitly asks. Keep changes local until then.
+- Dakar load checks: run `npm run dev`, then `npm run check:dakar-load` (probes ports 3001, 3000). Use `npm run check:dakar-load:prod` for `next start` on port 3002. If port 3000 is another app, bind Next to 3001+.
 
 ## Shared map editor context
 

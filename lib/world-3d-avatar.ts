@@ -40,7 +40,8 @@ type PlayerRig = {
   bones: Map<string, RigBone>;
   animator: World3DAvatarAnimator;
 };
-const PLAYER_MODEL_URL = "/avatars/Ch03_nonPBR.fbx";
+const PLAYER_MODEL_URL = "/avatars/dakar-player-browser.glb";
+const PLAYER_MODEL_FBX = "/avatars/Ch03_nonPBR.fbx";
 const playerAxis = new THREE.Vector3(1, 0, 0);
 const playerSwing = new THREE.Quaternion();
 let playerTemplatePromise: Promise<{ model: THREE.Group; clone: (source: THREE.Object3D) => THREE.Object3D }> | null = null;
@@ -69,17 +70,33 @@ export function inPlaceWalkClip(clip: THREE.AnimationClip): THREE.AnimationClip 
 
 function playerTemplate() {
   if (!playerTemplatePromise) playerTemplatePromise = Promise.all([
-    import("three/addons/loaders/FBXLoader.js"),
+    import("three/addons/loaders/GLTFLoader.js"),
     import("three/addons/utils/SkeletonUtils.js"),
-  ]).then(async ([{ FBXLoader }, { clone }]) => {
-    const source = await new FBXLoader().loadAsync(PLAYER_MODEL_URL);
+    import("./gltf-browser-loader"),
+  ]).then(async ([, { clone }, { loadGLTF }]) => {
+    let source: THREE.Object3D;
+    try {
+      source = (await loadGLTF(PLAYER_MODEL_URL)).scene;
+    } catch {
+      const { FBXLoader } = await import("three/addons/loaders/FBXLoader.js");
+      source = await new FBXLoader().loadAsync(PLAYER_MODEL_FBX);
+      source.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(source);
+      const height = bounds.max.y - bounds.min.y;
+      if (!Number.isFinite(height) || height <= 0) throw new Error("Invalid FBX character dimensions");
+      const scale = 1.8 / height;
+      source.scale.setScalar(scale);
+      source.position.set(-(bounds.min.x + bounds.max.x) * scale / 2, -bounds.min.y * scale, -(bounds.min.z + bounds.max.z) * scale / 2);
+    }
     source.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(source);
     const height = bounds.max.y - bounds.min.y;
-    if (!Number.isFinite(height) || height <= 0) throw new Error("Invalid FBX character dimensions");
-    const scale = 1.8 / height;
-    source.scale.setScalar(scale);
-    source.position.set(-(bounds.min.x + bounds.max.x) * scale / 2, -bounds.min.y * scale, -(bounds.min.z + bounds.max.z) * scale / 2);
+    if (height > 2.2 || height < 1.5) {
+      const scale = 1.8 / height;
+      source.scale.setScalar(scale);
+      source.position.set(-(bounds.min.x + bounds.max.x) * scale / 2, -bounds.min.y * scale, -(bounds.min.z + bounds.max.z) * scale / 2);
+      source.updateMatrixWorld(true);
+    }
     const model = new THREE.Group();
     model.add(source);
     return { model, clone };
@@ -221,6 +238,30 @@ export function createWorld3DPlayerAvatar(appearance: World3DAppearance, onError
   return createWorld3DCharacterAvatar(appearance, "player", onError);
 }
 
+async function mountBrowserPlayerRig(group: THREE.Group, appearance: World3DAppearance): Promise<void> {
+  const { model, clone } = await playerTemplate();
+  const figure = independentPlayerCopy(clone(model));
+  await preparePlayerCustomization(figure);
+  applyPlayerCustomization(figure, appearance.hairStyle, appearance.accessory, appearance.skinTone, appearance.outfit, appearance.facialFeatures);
+  const bones = new Map<string, RigBone>();
+  figure.traverse((part) => {
+    if (part instanceof THREE.Bone) bones.set(part.name, { bone: part, rest: part.quaternion.clone() });
+  });
+  group.traverse((part) => {
+    if (!(part instanceof THREE.Mesh)) return;
+    part.geometry.dispose();
+    for (const mat of Array.isArray(part.material) ? part.material : [part.material]) mat.dispose();
+  });
+  group.clear();
+  group.add(figure);
+  const rig: PlayerRig = { model: figure, bones, animator: new World3DAvatarAnimator(figure, appearance.gender, undefined) };
+  group.userData.playerRig = rig;
+  const pending = group.userData.pendingAnimation as AvatarAnimationId | undefined;
+  if (pending) { rig.animator.trigger(pending); delete group.userData.pendingAnimation; }
+  const posture = group.userData.pendingPosture as 'sit' | 'sleep' | undefined;
+  if (posture) { rig.animator.hold(posture); delete group.userData.pendingPosture; }
+}
+
 /** Temporary Meshy dress fitting on the Vertex player for Original Dakar. */
 export function createDakarTestPlayerAvatar(appearance: World3DAppearance, onError?: () => void): THREE.Group {
   const group=createWorld3DAvatar(appearance);
@@ -233,9 +274,13 @@ export function createDakarTestPlayerAvatar(appearance: World3DAppearance, onErr
     group.userData.playerRig=rig;
     const pending=group.userData.pendingAnimation as AvatarAnimationId|undefined;if(pending){rig.animator.trigger(pending);delete group.userData.pendingAnimation;}
     const posture=group.userData.pendingPosture as 'sit'|'sleep'|undefined;if(posture){rig.animator.hold(posture);delete group.userData.pendingPosture;}
+  }).catch(async (error) => {
+    if (group.userData.disposed) return;
+    console.warn('Dakar dress study unavailable; using browser player GLB', error);
+    try { await mountBrowserPlayerRig(group, appearance); }
+    catch (fallbackError) { console.error('Browser player GLB failed', fallbackError); onError?.(); throw fallbackError; }
   });
   group.userData.ready=ready;
-  void ready.catch(error=>{if(!group.userData.disposed){console.error('Dakar dress test failed to load',error);onError?.();}});
   return group;
 }
 

@@ -1,6 +1,9 @@
 import {applyDakarGardenCity} from './dakar-garden-city';
 import {applyDakarMonumentPark} from './dakar-monument-park';
 import {applyDakarYoff} from './dakar-yoff';
+import {addDakarVillage,inDakarVillage,villageShoreHeight} from './dakar-village';
+import {addMasalikulJinaan} from './dakar-masalikul';
+import {dakarCoastHeight,dakarCoastEdge} from './dakar-yoff-shore';
 import {applyDakarParcelles} from './dakar-parcelles';
 import {applyGrandDakar} from './dakar-grand-dakar';
 import {applyDakarColobane} from './dakar-colobane';
@@ -166,6 +169,7 @@ export const CITY_BASE_BUILDINGS: readonly CityBuilding[] = CITY_LAYOUT.building
 export const CITY_BASE_ROADS: readonly CityRoad[] = roads.map(r => ({ ...r, points: r.points.map(p => ({ ...p })) }));
 export const CITY_BASE_PLAZAS: readonly CityPlaza[] = plazas.map(p => ({ ...p }));
 let activeEditorDocument: EditorDocument | null = null;
+let activeYoffCoast=false;
 export function createDefaultEditorDocument(): EditorDocument {
   const objects: EditorDocument["objects"] = CITY_BASE_BUILDINGS.map(b => ({ id: b.id, sourceId: b.id,
     position: [b.x, 0, b.z], rotation: [0, b.facing * Math.PI / 2, 0], scale: [1, 1, 1] }));
@@ -185,10 +189,13 @@ export function normalizeEditorDocument(input: EditorDocument): EditorDocument {
   return { ...document, roads: document.roads ?? defaults.roads, areas: document.areas ?? defaults.areas };
 }
 export function getActiveCityEditorDocument(): EditorDocument | null { return activeEditorDocument; }
+export function cityGroundHeight(point:Point):number {
+  return activeYoffCoast?(point.z< -72?villageShoreHeight(point.x,point.z):dakarCoastHeight(point.x,point.z)):0;
+}
 
 /** Rebuild destination footprints and invalidate the route graph after authoring edits. */
 export function applyCityEditorDocument(input: EditorDocument): void {
-  const document = addAlmadiesVHomes(addAlmadiesSupermarket(addAlmadiesHotel(addAlmadiesCoastalVilla(addAlmadiesFourthVilla(updateAlmadiesVillaRow(sizeAlmadiesCourtyardHouses(applyAlmadiesHouseRow(applyDakarAlmadies(applyDakarColobane(applyGrandDakar(applyDakarParcelles(applyDakarYoff(applyDakarMonumentPark(normalizeEditorDocument(input)))))))))))))));
+  const document = addMasalikulJinaan(addDakarVillage(addAlmadiesVHomes(addAlmadiesSupermarket(addAlmadiesHotel(addAlmadiesCoastalVilla(addAlmadiesFourthVilla(updateAlmadiesVillaRow(sizeAlmadiesCourtyardHouses(applyAlmadiesHouseRow(applyDakarAlmadies(applyDakarColobane(applyGrandDakar(applyDakarParcelles(applyDakarYoff(applyDakarMonumentPark(normalizeEditorDocument(input)))))))))))))))));
   const templates = new Map(CITY_BASE_BUILDINGS.map(b => [b.id, b]));
   const buildings: CityBuilding[] = [];
   for (const object of document.objects) {
@@ -234,6 +241,7 @@ export function applyCityEditorDocument(input: EditorDocument): void {
   ROWS = Math.ceil((bounds.maxZ - bounds.minZ) / STEP) + 1;
   CELLS = COLS * ROWS;
   activeEditorDocument = document;
+  activeYoffCoast=document.cityId==='dakar'&&document.objects.some(o=>o.id==='yoff-house-1');
 }
 
 /** Exterior destination, 1.15 m beyond the midpoint of the street-facing wall. */
@@ -252,8 +260,12 @@ const onLand = (p: Point, radius: number) => {
     p.z >= CITY_LAYOUT.land.minZ + radius && p.z <= CITY_LAYOUT.land.maxZ - radius)) return false;
   const areas = activeEditorDocument?.areas;
   if (!areas?.length) return true;
+  if(activeYoffCoast&&p.z>=-72&&p.z<=72&&p.x-radius< -108&&[-radius,radius].some(dz=>p.x-radius<dakarCoastEdge(p.z+dz)))return false;
   // Check the union, so adjacent area seams remain walkable and L-shaped gaps stay water.
-  return [-radius, 0, radius].every(dx => [-radius, 0, radius].every(dz => areas.some(a => containsEditorArea(a,p.x+dx,p.z+dz))));
+  return [-radius, 0, radius].every(dx => [-radius, 0, radius].every(dz => areas.some(a => {
+    if (a.id === 'dakar-fishing-village' && !inDakarVillage(p.x + dx, p.z + dz)) return false;
+    return containsEditorArea(a, p.x + dx, p.z + dz);
+  })));
 };
 
 export function cityWalkable(point: Point, radius = .3): boolean {

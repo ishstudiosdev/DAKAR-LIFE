@@ -31,7 +31,7 @@ export function createDakarMaterials(options: { surfaces?: MaterialRole[]; grass
   const furnitureMaps=new Map<MaterialRole,{map:THREE.Texture;normalMap:THREE.Texture;roughnessMap:THREE.Texture}>();
   for(const role of ['fabric','wood'] as const)furnitureMaps.set(role,{map:texture(`/materials/furniture/${role}-color.png`,true),normalMap:texture(`/materials/furniture/${role}-normal.png`,false),roughnessMap:texture(`/materials/furniture/${role}-roughness.png`,false)});
   const grassMap=options.grass === false ? null : texture('/models/foliage/grass.jpg',true);
-  const ready=Promise.all(jobs).then(()=>undefined);
+  const ready=Promise.all(jobs.map((job)=>job.catch(()=>undefined))).then(()=>undefined);
   // Attach a rejection observer immediately; consumers can still await the original promise.
   void ready.catch(()=>{});
   const material=(role:MaterialRole,color?:string)=>{

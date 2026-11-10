@@ -1,13 +1,22 @@
 import * as T from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {loadGLTF} from './gltf-browser-loader';
 import {installBraidMotion} from '@/components/vertex-braid-motion';
 import {parseVertexAppearance,type VertexTestAppearance} from './vertex-test-appearance';
 import type {VertexNpcDesign} from './vertex-npc-design';
 export {loadVertexAnimation,loadFatouAnimation} from './vertex-npc-animation';
 
+const DAKAR_DRESS_URLS=[
+ '/models/player/dakar-dress-study.glb',
+ '/api/vertex-preview?asset=beige-motion-candidate',
+];
+
 /** The complete fitted Meshy dress study uses the same Vertex skeleton and clips. */
 export async function loadDakarDressTest(){
- const gltf=await new GLTFLoader().loadAsync('/api/vertex-preview?asset=beige-motion-candidate');
+ let gltf: Awaited<ReturnType<typeof loadGLTF>>|undefined,last:unknown;
+ for(const url of DAKAR_DRESS_URLS){
+  try{gltf=await loadGLTF(url);break;}catch(error){last=error;}
+ }
+ if(!gltf)throw last??new Error('Dakar dress study unavailable');
  const model=gltf.scene;
  model.traverse(o=>{
   if(o.name==='StarterAfro')o.visible=false;
@@ -35,7 +44,7 @@ function applyFabricPrint(mesh:T.Mesh, pattern:'diamond'|'stripe'){
 
 export async function loadVertexPlayer(appearance:VertexTestAppearance,variant:'player'|'marieme'|'fatou'='player',design?:VertexNpcDesign){
  const options=parseVertexAppearance(JSON.stringify(appearance));
- const gltf=await new GLTFLoader().loadAsync(variant==='player'?'/api/vertex-preview':'/api/vertex-preview?asset='+(design?'npc-':'')+variant);const model=gltf.scene;model.scale.setScalar(options.height/1.6254);
+ const gltf=await loadGLTF(variant==='player'?'/api/vertex-preview':'/api/vertex-preview?asset='+(design?'npc-':'')+variant);const model=gltf.scene;model.scale.setScalar(options.height/1.6254);
  model.traverse(o=>{
   if(o.name==='StarterAfro')o.visible=design?design.hair==='puffs'||design.hair==='bun':variant==='marieme'||(variant==='player'&&options.hair==='afro');
   if(o.name==='NpcFullAfro')o.visible=design?.hair==='fullafro';

@@ -1,6 +1,4 @@
 {
-  "runtimeEnabled": false,
-  "compatibilityNote": "Retained as an experimental derivative. Runtime uses the original FBX because branch customization masks and animation clips require original local coordinates, Phong materials and hip basis.",
   "source": "public/avatars/Ch03_nonPBR.fbx",
   "output": "public/avatars/dakar-player-browser.glb",
   "generator": "Khronos glTF Blender I/O v5.2.40",
@@ -99,8 +97,8 @@
     "sourceProportionsPreserved": true
   },
   "headlessParseTimesMs": {
-    "fbx": 7019.206,
-    "gltf": 236.12699999999995,
+    "fbx": 267.9466,
+    "gltf": 18.2988,
     "note": "One isolated CPU parse; image decode excluded, not a browser FPS claim."
   },
   "localPoseAxisAngles": [

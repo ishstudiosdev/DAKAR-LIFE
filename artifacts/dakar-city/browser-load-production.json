@@ -1,0 +1,37 @@
+{
+  "measured": "2026-11-09T10:11:58.774Z",
+  "wallInteractiveMs": 33401,
+  "engineInteractiveMs": 28807,
+  "engineWorldCompleteMs": 24389.19999998808,
+  "coreLoadMs": {
+    "editorFarPrefetch": 26530
+  },
+  "deferredMs": {
+    "monument": 3,
+    "editorFarBake": 214,
+    "beachTexture": 2906,
+    "vehicles": 9646,
+    "foliage": 9664,
+    "hills": 9690,
+    "editorFarAttachInitial": 24941,
+    "editorFar": 24389,
+    "editorFarAttachStream": 26
+  },
+  "deferredTimedOut": false,
+  "farCellsLoaded": 14,
+  "farCellsTotal": 21,
+  "renderAtInteractive": {
+    "calls": 371,
+    "triangles": 2056246,
+    "geometries": 628,
+    "textures": 60
+  },
+  "renderAtComplete": {
+    "calls": 260,
+    "triangles": 853747,
+    "geometries": 628,
+    "textures": 60
+  },
+  "npcs": 5,
+  "base": "http://127.0.0.1:3002"
+}

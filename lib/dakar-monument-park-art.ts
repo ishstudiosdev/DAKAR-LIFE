@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {loadGLTF} from './gltf-browser-loader';
 
 /** The 40 m plaza is an editor object so it only appears on the Dakar map. */
 export async function createRenaissancePark(): Promise<THREE.Group> {
@@ -8,8 +8,11 @@ export async function createRenaissancePark(): Promise<THREE.Group> {
   const trim=new THREE.MeshStandardMaterial({color:'#ad9674',roughness:.9});
   const wood=new THREE.MeshStandardMaterial({color:'#795438',roughness:.9});
   const metal=new THREE.MeshStandardMaterial({color:'#414c45',roughness:.8});
-  const loader=new GLTFLoader();
-  const [monument,treeAsset,flowerAsset]=await Promise.all([loader.loadAsync('/models/dakar-city/renaissance-meshy.glb'),loader.loadAsync('/models/dakar-city/senegal-shade-tree.glb'),loader.loadAsync('/models/dakar-city/circular-flower-bed.glb')]);
+  const [monument,treeAsset,flowerAsset]=await Promise.all([
+    loadGLTF('/models/dakar-city/renaissance-meshy.glb'),
+    loadGLTF('/models/dakar-city/senegal-shade-tree.glb'),
+    loadGLTF('/models/dakar-city/circular-flower-bed.glb'),
+  ]);
   flowerAsset.scene.traverse(object=>{
     if(!(object instanceof THREE.Mesh))return;
     for(const material of Array.isArray(object.material)?object.material:[object.material]){

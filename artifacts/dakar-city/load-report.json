@@ -1,0 +1,32 @@
+{
+  "measured": "2026-11-09T07:34:23.039Z",
+  "glbTotalMb": {
+    "before": 395.82,
+    "after": 58.65,
+    "savedPct": 85.2
+  },
+  "interactiveNearSpawnMb": 0.69,
+  "nearEditorUrls": [
+    "/avatars/dakar-player-browser.glb",
+    "/models/foliage/outdoor-browser.glb"
+  ],
+  "timeToInteractiveMs": {
+    "measure": "City with ?inspect=1 → __THREE_GAME_DIAGNOSTICS__.state.interactiveMs (core) vs worldCompleteMs (deferred)",
+    "codePath": "readyCore = materials + neighborhood + editor props within 88m of spawn; then actor.userData.ready"
+  },
+  "gpuMemory": {
+    "measure": "At interactive: state.render.geometries / textures; after worldComplete compare again. Chrome → More tools → Performance monitor → GPU memory.",
+    "codeChange": "Editor GLTF instances share materials per source URL; geometry still cloned per placement."
+  },
+  "avatar": {
+    "sourceFbxMb": 20.0,
+    "browserGlbMb": 0.35,
+    "runtimeUrl": "/avatars/dakar-player-browser.glb (Meshopt + WebP 1024); FBX kept for regression tests only"
+  },
+  "compression": {
+    "geometry": "EXT_meshopt_compression",
+    "textures": "WebP max 1024px (KTX2 optional later via texture-compress ktx2 + Basis)",
+    "backups": "artifacts/models-original/",
+    "reRun": "npm run optimize:models"
+  }
+}
