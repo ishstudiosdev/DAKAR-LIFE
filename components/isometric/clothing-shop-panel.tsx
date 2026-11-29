@@ -50,7 +50,7 @@ export function ClothingShopPanel({ appearance, inventory, balance, seller, onEq
     <p className="mt-2 text-sm text-white/75">« Dalal ak jàmm. Essaie tranquillement, tu choisis ensuite. »</p>
     <p className="mt-3 text-sm text-[#e4c784]">Collection brodée : 6 boubous, 18 éditions limitées pour hommes et femmes.</p>
     {!entered ? <button className={button + " mt-5 w-full bg-[#e4bd6b] text-[#342b1e]"} onClick={() => setEntered(true)}>Entrer dans la cabine →</button> : <>
-      <div className="mt-4 h-[230px] overflow-hidden rounded-2xl"><ModelPreview compact skinTone={appearance.skinTone} hairStyle={appearance.hairStyle} accessory={appearance.accessory} outfit={appearance.outfit} /></div>
+      <div className="mt-4 h-[230px] overflow-hidden rounded-2xl"><ModelPreview compact skinTone={appearance.skinTone} hairStyle={appearance.hairStyle} accessory={appearance.accessory} outfit={appearance.outfit} facialFeatures={appearance.facialFeatures} /></div>
       <p className="mt-2 text-xs text-[#e4c784]">Aperçu du modèle 3D actuel. Cette tenue ne peut pas encore être affichée sur le modèle ; achats et essayages suspendus.</p>
       <div className="mt-3 flex flex-wrap gap-1" aria-label="Collections">
         {[["all", "Tout"], ["male", "Hommes"], ["female", "Femmes"], ["classic", "Classiques"], ["owned", "Ma garde-robe"]].map(([key, label]) =>

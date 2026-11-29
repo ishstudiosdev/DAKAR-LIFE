@@ -1,36 +1,40 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CITY_BASE_BUILDINGS, createDefaultEditorDocument, normalizeEditorDocument } from "@/lib/dakar-city-layout";
-import { type EditorDocument, type EditorObject, type EditorRoad, type EditorSurface, type EditorSurfaceRole, parseEditorDocument, duplicateEditorMap, appendEditorArea, editorMapBounds } from "@/lib/dakar-editor-data";
-import { CITY_PROFILES, cityProfile, type CityKey } from "@/lib/dakar-city-profiles";
+import { isOriginalDakarMap, type EditorDocument, type EditorObject, type EditorRoad, type EditorSurface, type EditorSurfaceRole, parseEditorDocument, duplicateEditorMap, appendEditorArea, editorMapBounds, smoothEditorRoad } from "@/lib/dakar-editor-data";
+import { OPEN_CITY_PROFILES, cityProfile, type CityKey } from "@/lib/dakar-city-profiles";
 import { createEditorScene } from "@/lib/dakar-editor-scene";
 import { editorGroundHeight } from "@/lib/dakar-editor-terrain";
 import { FURNITURE_CATALOG } from "@/lib/furniture-catalog";
+import { VILLAGE_ASSETS } from '@/lib/senegal-village-catalog';
 import type { ImportedMapAsset } from "@/lib/dakar-editor-asset-import";
-import topoTemplates from "@/lib/generated/topo-city-templates.json";
-import secondTopoTemplates from "@/lib/generated/topo-city-0e170d-templates.json";
 import styles from "./dakar-map-editor.module.css";
+import EditorHoverHelp from "./editor-hover-help";
+import {useEditorSync} from './use-editor-sync';
+import DakarCityTools, { type PolygonSelection } from './dakar-city-tools';
+import DakarEditorCodex from './dakar-editor-codex';
+import { polygonBounds } from '@/lib/dakar-editor-data';
 
-const DakarEditorCodex = dynamic(() => import("./dakar-editor-codex"), { ssr: false });
 const MapAssetImporter = dynamic(() => import("./map-asset-importer"), { ssr: false });
 type Mode = "translate" | "rotate" | "scale";
 type RoadMode = "select" | "draw" | "points";
 type Direction = "east" | "west" | "north" | "south";
-const props = ["bench", "lamp", "planter", "tree", "bush", "pole", "bus-stop", "street-art", "rail", "bin", "crossing", "manhole", "seawall", "cable", "monument", "rapide", "river-bridge", "river-channel", "garden-compound", "coastal-tree", "fan-palm", "flower-planter", "shade-pergola", "market-kiosk", "city-plaza", "garden-path"];
-const templates = [...CITY_BASE_BUILDINGS.map(b => ({ id: b.id, name: b.name })), ...FURNITURE_CATALOG.map(item => ({id:'furniture:'+item.id,name:item.name})), ...props.map(id => ({ id: "prop:" + id, name: id === "rapide" ? "Car rapide" : id.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ") }))];
-const mappedNames = new Map([
-  ...topoTemplates.buildings.map(building => ["topo:building:" + building.key, building.name] as const),
-  ...secondTopoTemplates.buildings.map(building => ["topo2:building:" + building.key, building.name] as const),
-]);
-const nameOf = (id: string) => templates.find(t => t.id === id)?.name ?? mappedNames.get(id) ?? (id === "prop:imported" ? "Imported GLB" : id);
+const props = ["coastal-lighthouse", "coastal-renaissance", "coastal-campus", "coastal-square", "bench", "lamp", "planter", "tree", "bush", "pole", "bus-stop", "street-art", "rail", "bin", "crossing", "manhole", "seawall", "cable", "monument", "rapide", "river-bridge", "river-channel", "garden-compound", "coastal-tree", "fan-palm", "flower-planter", "shade-pergola", "market-kiosk", "city-plaza", "garden-path"];
+const templates = [...CITY_BASE_BUILDINGS.map(b => ({ id: b.id, name: b.name })), ...VILLAGE_ASSETS, ...FURNITURE_CATALOG.map(item => ({id:'furniture:'+item.id,name:item.name})), ...props.map(id => ({ id: "prop:" + id, name: id === "rapide" ? "Car rapide" : id.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ") }))];
+const templateNames = new Map(templates.map(t => [t.id, t.name]));
+const nameOf = (id: string):string => /^(partner|merged):/.test(id) ? nameOf(id.replace(/^(partner|merged):/,'')) : templateNames.get(id) ?? (id === 'prop:renaissance-park' ? 'Renaissance Park' : id === "prop:imported" ? "Imported GLB" : id.replace(/^prop:/,'').replaceAll('-',' '));
 const objectName = (object: EditorObject) => object.assetUrl && object.sourceId === "prop:imported" ? object.assetUrl.split("/").pop()!.replace(/^[0-9a-f-]{36}-/i, "").replace(/\.glb$/i, "").replace(/-/g, " ") : nameOf(object.sourceId);
 const roadName = (id: string) => id.replace(/[_-]/g, " ").replace(/^./, character => character.toUpperCase());
 const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 const newId = (prefix: string) => prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
 
 export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
+  useEffect(() => {
+    // These two map slots were explicitly retired; preserve all remaining drafts.
+    try { for (const key of ['dakarlife-topoexport-scene-v1','dakarlife-topoexport-0e170d-scene-v1']) localStorage.removeItem(key); } catch {}
+  }, []);
   const profile = cityProfile(city);
   const normalize = useCallback((input: EditorDocument): EditorDocument => {
     if ((input.cityId ?? "dakar") !== city) throw new Error("This scene belongs to another city. Open that city's editor to import it.");
@@ -44,6 +48,14 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
   const [roadMode, setRoadMode] = useState<RoadMode>("select");
   const roadModeRef = useRef<RoadMode>(roadMode); roadModeRef.current = roadMode;
   const [roadWidth, setRoadWidth] = useState(8);
+  const [polygonMode, setPolygonMode] = useState<'land'|'lot'|null>(null);
+  const polygonModeRef = useRef(polygonMode); polygonModeRef.current = polygonMode;
+  const [shape, setShape] = useState<PolygonSelection>(null);
+  const shapeRef = useRef(shape); shapeRef.current = shape;
+  const [district, setDistrict] = useState<string|null>(null);
+  const districtRef = useRef(district); districtRef.current = district;
+  const [curvedRoad, setCurvedRoad] = useState(false);
+  const curvedRoadRef = useRef(curvedRoad); curvedRoadRef.current = curvedRoad;
   const [snap, setSnap] = useState(true);
   const [query, setQuery] = useState("");
   const [templateId, setTemplateId] = useState("prop:bench");
@@ -72,15 +84,17 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
   const areaSurface = surfaceArea?.surfaces?.[surfaceRole];
   const selected = document.objects.find(object => object.id === selectedId);
   const selectedRoad = selectedId?.startsWith("road:") ? document.roads?.find(road => road.id === selectedId.slice(5)) : undefined;
-  const bounds = editorMapBounds(document);
+  const bounds = useMemo(() => editorMapBounds(document), [document]);
 
   const select = useCallback((id: string | null) => {
+    setShape(null); setPolygonMode(null); engine.current?.setPolygonMode(null); engine.current?.selectPolygon(null, null);
     selectedRef.current = id; setSelectedId(id); engine.current?.select(id);
     setRoadMode(id?.startsWith("road:") ? "points" : "select");
   }, []);
   const apply = useCallback((next: EditorDocument, remember = true) => {
-    if ((next.cityId ?? "dakar") !== city) { setStatus("This change belongs to another city and was not applied."); return; }
-    if (JSON.stringify(next) === JSON.stringify(documentRef.current)) return;
+    if ((next.cityId ?? "dakar") !== city) { setStatus("This change belongs to another city and was not applied."); return false; }
+    try { next = parseEditorDocument(next); } catch (error) { setStatus(error instanceof Error ? error.message : 'Invalid scene change.'); return false; }
+    if (JSON.stringify(next) === JSON.stringify(documentRef.current)) return true;
     if (remember) { history.current.past.push(copy(documentRef.current)); history.current.past = history.current.past.slice(-80); history.current.future = []; }
     documentRef.current = next; setDocument(next); engine.current?.setDocument(next);
     const id = selectedRef.current;
@@ -88,7 +102,9 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
     try { localStorage.setItem(profile.storageKey, JSON.stringify(next)); setStatus("Browser draft saved. Save to project when ready."); }
     catch { setStatus("Browser storage is full. Export your scene or save to project."); }
     setHistoryCounts([history.current.past.length, history.current.future.length]);
+    return true;
   }, [select, profile.storageKey, city]);
+  const sharedSync = useEditorSync(city, ready, document, selectedId, apply, select);
   const updateObject = useCallback((id: string, values: Partial<EditorObject>) => {
     apply({ ...documentRef.current, objects: documentRef.current.objects.map(object => object.id === id ? { ...object, ...values } : object) });
   }, [apply]);
@@ -105,8 +121,24 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
     }) });
   }
   const commitRoads = useCallback((roads: EditorRoad[]) => {
-    apply({ ...documentRef.current, roads });
+    if (roadModeRef.current === 'draw') roads = roads.map(road => documentRef.current.roads?.some(r => r.id === road.id) ? road : {...road, districtId: districtRef.current ?? undefined, points: curvedRoadRef.current ? smoothEditorRoad(road.points) : road.points});
+    if (!apply({ ...documentRef.current, roads })) throw new Error('Could not save road. Check the point and road limits.');
     if (roadModeRef.current === "draw") { setRoadMode("select"); setStatus("Road added. Select it to change its width or drag its points."); }
+  }, [apply]);
+  const selectShape = useCallback((next: PolygonSelection) => {
+    selectedRef.current = null; setSelectedId(null); setRoadMode('select'); setShape(next);
+    setPolygonMode(null); engine.current?.setPolygonMode(null);
+    engine.current?.selectPolygon(next?.kind ?? null, next?.id ?? null);
+  }, []);
+  const createPolygon = useCallback((kind: 'land'|'lot', points: EditorRoad['points']) => {
+    const id = newId(kind), item = {id, name: kind === 'land' ? 'Coastal land' : 'Building lot', points, districtId: districtRef.current ?? undefined};
+    const current = documentRef.current;
+    if (!apply(kind === 'land' ? {...current, areas: [...(current.areas??[]), {...item,...polygonBounds(points),kind:'blank'}]} : {...current,lots:[...(current.lots??[]),item]})) throw new Error('Could not save polygon. Check the shape and area limits.');
+    selectShape({kind,id});
+  }, [apply, selectShape]);
+  const changePolygon = useCallback((kind: 'land'|'lot', id: string, points: EditorRoad['points']) => {
+    const current = documentRef.current;
+    if (!apply(kind === 'land' ? {...current,areas:current.areas?.map(a=>a.id===id?{...a,points,...polygonBounds(points)}:a)} : {...current,lots:current.lots?.map(l=>l.id===id?{...l,points}:l)})) throw new Error('Invalid polygon edit. The original boundary is preserved.');
   }, [apply]);
   const undo = useCallback(() => {
     const previous = history.current.past.pop(); if (!previous) return;
@@ -117,10 +149,12 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
     history.current.past.push(copy(documentRef.current)); apply(next, false);
   }, [apply]);
   const remove = useCallback(() => {
+    const polygon = shapeRef.current;
+    if (polygon) { const current=documentRef.current; if(polygon.kind==='land'&&(current.areas?.length??0)<=1){setStatus('Keep at least one land area.');return;} apply(polygon.kind==='land'?{...current,areas:current.areas?.filter(a=>a.id!==polygon.id)}:{...current,lots:current.lots?.filter(l=>l.id!==polygon.id)});selectShape(null);return; }
     const id = selectedRef.current; if (!id) return;
     if (id.startsWith("road:")) apply({ ...documentRef.current, roads: documentRef.current.roads?.filter(road => road.id !== id.slice(5)) });
     else apply({ ...documentRef.current, objects: documentRef.current.objects.filter(object => object.id !== id) });
-  }, [apply]);
+  }, [apply, selectShape]);
   const duplicate = useCallback(() => {
     const id = selectedRef.current;
     if (id?.startsWith("road:")) {
@@ -138,18 +172,21 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
     if (!host.current) return;
     let cancelled = false;
     let scene: ReturnType<typeof createEditorScene>;
-    try { scene = createEditorScene(host.current, id => { selectedRef.current = id; setSelectedId(id); setRoadMode(id?.startsWith("road:") ? "points" : "select"); }, updateObject, setStatus, commitRoads); }
+    try { scene = createEditorScene(host.current, id => { selectedRef.current = id; setSelectedId(id); setShape(null); setRoadMode(id?.startsWith("road:") ? "points" : "select"); }, updateObject, setStatus, commitRoads, {onPolygonCreate:createPolygon,onPolygonChange:changePolygon,onSelectPolygon:(kind,id)=>{selectedRef.current=null;setSelectedId(null);setShape({kind,id});setRoadMode('select');},onPolygonCancel:()=>setPolygonMode(null)}); }
     catch (error) { setStatus("Could not initialize 3D: " + (error instanceof Error ? error.message : String(error))); return; }
     engine.current = scene;
     setReady(false);
     scene.setSnap(true);
+    const openingUrl = new URL(window.location.href);
+    const openProject = openingUrl.searchParams.get('load') === 'project';
     const loadDocument = async () => {
       let initial: EditorDocument | undefined;
       try {
         const saved = localStorage.getItem(profile.storageKey);
         if (saved) initial = normalize(parseEditorDocument(saved));
       } catch { if (!cancelled) setStatus("The browser draft could not be read. Loading the saved project map."); }
-      if (!initial) {
+      const previousDraft = initial;
+      if (!initial || openProject) {
         try {
           const response = await fetch(profile.apiUrl, { cache: "no-store" });
           const result = await response.json();
@@ -160,13 +197,26 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
           initial = createDefaultEditorDocument();
         }
       }
-      if (!cancelled) { documentRef.current = initial; setDocument(initial); scene.setDocument(initial); }
+      if (!cancelled) {
+        if(openProject){
+          if(previousDraft&&JSON.stringify(previousDraft)!==JSON.stringify(initial)){
+            history.current.past.push(copy(previousDraft));history.current.future=[];
+            setHistoryCounts([history.current.past.length,0]);
+            try{localStorage.setItem(profile.storageKey+'.before-project-load',JSON.stringify(previousDraft));}catch{}
+          }
+          try{localStorage.setItem(profile.storageKey,JSON.stringify(initial));}catch{}
+        }
+        documentRef.current = initial; setDocument(initial); scene.setDocument(initial);
+        const focus=openingUrl.searchParams.get('focus');
+        if(focus&&initial.areas?.some(a=>a.id===focus)){scene.selectPolygon('land',focus);scene.focus();scene.selectPolygon(null,null);}
+        if(openProject||focus){openingUrl.searchParams.delete('load');openingUrl.searchParams.delete('focus');window.history.replaceState(window.history.state,'',openingUrl.pathname+openingUrl.search+openingUrl.hash);}
+      }
     };
     Promise.all([scene.ready, loadDocument()]).then(() => {
       if (!cancelled) { setReady(true); setStatus(profile.name + " ready. Click an object or road to edit it."); }
     }).catch(error => { if (!cancelled) setStatus("Could not load the editor: " + (error instanceof Error ? error.message : String(error))); });
     return () => { cancelled = true; scene.dispose(); engine.current = null; };
-  }, [updateObject, commitRoads, city, normalize, profile]);
+  }, [updateObject, commitRoads, city, normalize, profile, createPolygon, changePolygon]);
   useEffect(() => {
     if(process.env.NODE_ENV==='production'&&new URLSearchParams(location.search).get('inspect')!=='1')return;
     const debug=window as typeof window&{__dakarMapEditor?:unknown};
@@ -178,12 +228,18 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
   useEffect(() => { engine.current?.setSnap(snap); }, [snap]);
   useEffect(() => { engine.current?.setRoadMode(roadMode); }, [roadMode]);
   useEffect(() => { engine.current?.setRoadWidth(roadWidth); }, [roadWidth]);
+  useEffect(() => { engine.current?.setRoadPointLimit(curvedRoad ? 26 : 100); }, [curvedRoad]);
+  useEffect(() => { engine.current?.setPolygonMode(polygonMode); }, [polygonMode]);
+  useEffect(() => { engine.current?.setDistrict(district); }, [district]);
+  useEffect(() => { if (district && !document.districts?.some(d=>d.id===district)) setDistrict(null); }, [district,document.districts]);
+  useEffect(() => { if (shape && !(shape.kind==='land'?document.areas:document.lots)?.some(p=>p.id===shape.id)) selectShape(null); }, [shape,document.areas,document.lots,selectShape]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (assetImportOpen) return;
       const target = event.target as HTMLElement;
       if (target.closest("input,textarea,select,[contenteditable=true]")) return;
       const key = event.key.toLowerCase(); const modifier = event.ctrlKey || event.metaKey;
+      if (polygonModeRef.current) return;
       if (roadModeRef.current === "draw") { if (key === "escape") { setRoadMode("select"); setStatus("Road drawing cancelled."); } return; }
       if (modifier && key === "z") { event.preventDefault(); event.shiftKey ? redo() : undo(); }
       else if (modifier && key === "y") { event.preventDefault(); redo(); }
@@ -207,7 +263,18 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
     } catch (error) { setStatus((error instanceof Error ? error.message : "Project save failed") + ". Your browser draft is still saved; Export JSON also keeps a copy."); }
     finally { setSaving(false); }
   }
+  async function loadProject() {
+    try {
+      const response = await fetch(profile.apiUrl, {cache:'no-store'});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? 'Could not load project.');
+      apply(normalize(parseEditorDocument(result.document)));
+      select(null); engine.current?.focus();
+      setStatus('Project map loaded. Undo restores your previous browser draft.');
+    } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not load project.'); }
+  }
   function placeObject(object: EditorObject) {
+    object.districtId = districtRef.current ?? undefined;
     const anchor = documentRef.current.objects.find(item => item.id === selectedRef.current);
     const area = editorMapBounds(documentRef.current);
     object.position = anchor ? [anchor.position[0] + 5, anchor.position[1], anchor.position[2] + 5] : [(area.minX + area.maxX) / 2, 0, (area.minZ + area.maxZ) / 2];
@@ -286,10 +353,10 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
     if (roadMode === "draw") { setRoadMode("select"); setStatus("Road drawing cancelled."); }
     else { select(null); setRoadMode("draw"); setStatus("Click the ground to place road points. Enter finishes; Escape cancels."); }
   }
-  const visibleObjects = document.objects.filter(object => (objectName(object) + " " + object.id).toLowerCase().includes(query.toLowerCase()));
-  const visibleRoads = (document.roads ?? []).filter(road => road.id.toLowerCase().includes(query.toLowerCase()));
+  const visibleObjects = useMemo(() => { const search = query.toLowerCase(); return document.objects.filter(object => (!district || object.districtId === district) && (objectName(object) + " " + object.id).toLowerCase().includes(search)); }, [document.objects, district, query]);
+  const visibleRoads = useMemo(() => (document.roads ?? []).filter(road => (!district || road.districtId === district) && road.id.toLowerCase().includes(query.toLowerCase())), [document.roads, district, query]);
 
-  return <main className={styles.editor} data-testid="map-editor"
+  return <EditorHoverHelp><main className={styles.editor} data-testid="map-editor"
     onDragEnter={event => { if (!assetImportOpen && Array.from(event.dataTransfer.types).includes("Files")) { event.preventDefault(); assetDragDepth.current++; setAssetDrag(true); } }}
     onDragOver={event => { if (Array.from(event.dataTransfer.types).includes("Files")) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; } }}
     onDragLeave={() => { assetDragDepth.current = Math.max(0, assetDragDepth.current - 1); if (!assetDragDepth.current) setAssetDrag(false); }}
@@ -297,7 +364,9 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
     <header className={styles.header}>
       <div><strong>Dakar Life <span>Map editor</span></strong><small>{profile.name} / Developer workspace</small></div>
       <nav aria-label="Scene files">
-        {Object.values(CITY_PROFILES).map(item => <a key={item.key} href={item.editorUrl} aria-current={city === item.key ? "page" : undefined}>{item.name}</a>)}
+        <button disabled={!ready} onClick={() => void loadProject()} data-testid="load-project">Load project</button>
+        {sharedSync.conflict && <><button onClick={sharedSync.load} title="Load the shared draft. Undo restores this browser’s draft.">Load shared draft</button><button onClick={sharedSync.publish} title="Replace the shared draft with this browser’s current draft.">Share this draft</button></>}
+        {OPEN_CITY_PROFILES.map(item => <a key={item.key} href={item.editorUrl} aria-current={city === item.key ? "page" : undefined}>{item.name}</a>)}
         <button onClick={undo} disabled={!historyCounts[0]} title="Undo (Ctrl Z)">Undo</button><button onClick={redo} disabled={!historyCounts[1]} title="Redo (Ctrl Y)">Redo</button>
         <button onClick={() => setMapMenuOpen(value => !value)} aria-expanded={mapMenuOpen} data-testid="map-menu-toggle">Map options</button>
         <button disabled={!ready} onClick={() => importInput.current?.click()}>Import JSON</button><button onClick={exportScene} disabled={!ready} data-testid="export-scene">Export JSON</button>
@@ -323,8 +392,9 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
         {([["translate", "Move", "W"], ["rotate", "Rotate", "E"], ["scale", "Resize", "R"]] as const).map(([value, label, key]) => <button key={value} aria-pressed={mode === value && roadMode !== "draw"} onClick={() => { setMode(value); if (roadMode === "draw") setRoadMode("select"); }} data-testid={"tool-" + value}>{label} <kbd>{key}</kbd></button>)}
         <button onClick={() => engine.current?.focus()} disabled={!ready}>Focus <kbd>F</kbd></button><button onClick={event => { event.currentTarget.blur(); drawRoad(); }} aria-pressed={roadMode === "draw"} disabled={!ready} data-testid="draw-road">{roadMode === "draw" ? "Cancel drawing" : "Draw road"}</button>
         {roadMode === "draw" && <label className={styles.roadWidth}>Width <input aria-label="New road width" type="number" min={2} max={30} value={roadWidth} onChange={event => setRoadWidth(Math.max(2, Math.min(30, Number(event.target.value) || 2)))} /> m</label>}
+        {isOriginalDakarMap(city)&&<><label><input type="checkbox" checked={curvedRoad} onChange={e=>setCurvedRoad(e.target.checked)}/>Curved road</label>{(['land','lot'] as const).map(kind=><button key={kind} disabled={!ready} aria-pressed={polygonMode===kind} onClick={e=>{e.currentTarget.blur();const next=polygonMode===kind?null:kind;select(null);setRoadMode('select');setPolygonMode(next);setStatus(next?'Click boundary corners, then Enter. Escape cancels.':'Drawing cancelled.');}} data-testid={'draw-'+kind}>Draw {kind}</button>)}</>}
         <label><input type="checkbox" checked={snap} onChange={event => setSnap(event.target.checked)} /> Snap</label>
-        {city === 'dakar' && <div className={styles.cameraTools} role="group" aria-label="Camera view">
+        {isOriginalDakarMap(city) && <div className={styles.cameraTools} role="group" aria-label="Camera view">
           <button disabled={!ready} onClick={() => engine.current?.rotateCamera(-Math.PI / 4)} aria-label="Rotate camera left" title="Rotate camera left 45 degrees" data-testid="camera-left">↶ View</button>
           <button disabled={!ready} onClick={() => engine.current?.rotateCamera(Math.PI / 4)} aria-label="Rotate camera right" title="Rotate camera right 45 degrees" data-testid="camera-right">View ↷</button>
           <button disabled={!ready} onClick={() => engine.current?.setCameraView('top')} data-testid="camera-top">Top view</button>
@@ -332,17 +402,20 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
         </div>}
       </div>
       <div ref={host} className={styles.canvas} data-testid="editor-canvas" />{!ready && <div className={styles.loading}>Loading the city…</div>}
-      <p className={styles.canvasHelp}>{roadMode === "draw" ? "Click ground: add point · Enter: finish road · Escape: cancel" : selectedRoad ? "Drag the road's points to reshape it · Change width in Road properties" : "Click: select · Drag handles: transform · Right drag: orbit · Wheel: zoom · Middle drag: pan"}</p>
+      <p className={styles.canvasHelp}>{polygonMode ? 'Click boundary corners · Enter: finish polygon · Escape: cancel' : roadMode === "draw" ? "Click ground: add point · Enter: finish road · Escape: cancel" : selectedRoad ? "Drag the road's points to reshape it · Change width in Road properties" : "Click: select · Drag handles: transform · Right drag: orbit · Wheel: zoom · Middle drag: pan"}</p>
       {codexOpen && <DakarEditorCodex document={document} selectedId={selectedId} onApply={apply} onClose={() => setCodexOpen(false)} />}
     </section>
     <aside className={styles.inspector}>
+      {isOriginalDakarMap(city)&&<DakarCityTools document={document} ready={ready} selectedId={selectedId} shape={shape} district={district} onDistrict={id=>{select(null);setDistrict(id);}} onApply={apply} onStatus={setStatus} onShape={selectShape} onSelect={select}/>}
       <h2>{selectedRoad ? "Road properties" : selected ? "Object properties" : "Your workspace"}</h2>
       {selectedRoad ? <>
         <h3>{roadName(selectedRoad.id)}</h3><p className={styles.identity}>{selectedRoad.id}</p><p className={styles.note}>Drag a road point in the map to reshape the street. Each change can be undone.</p>
         <div className={styles.row}><button onClick={duplicate} data-testid="duplicate-road">Duplicate</button><button onClick={remove} className={styles.danger} data-testid="delete-road">Delete road</button></div>
         <label className={styles.field}>Width · metres<input type="number" min={2} max={30} step={1} value={selectedRoad.width} onChange={event => { const width = Number(event.target.value); if (Number.isFinite(width)) updateRoad(selectedRoad.id, { width: Math.max(2, Math.min(30, width)) }); }} data-testid="road-width" /></label>
-        {city === 'dakar' && <label className={styles.field}>Sidewalk width · metres<input type="number" min={2} max={10} step={.5} value={selectedRoad.sidewalkWidth ?? 4} onChange={event => { const width = Number(event.target.value); if (Number.isFinite(width)) updateRoad(selectedRoad.id, { sidewalkWidth: Math.max(2, Math.min(10, width)) }); }} data-testid="sidewalk-width" /></label>}
+        <label className={styles.field}>Road surface<select value={selectedRoad.surface ?? 'paved'} title="Dirt lanes have earth shoulders, without painted lines or raised curbs." onChange={event=>updateRoad(selectedRoad.id,{surface:event.target.value as EditorRoad['surface']})}><option value="paved">Paved street</option><option value="dirt">Dirt lane</option></select></label>
+        {isOriginalDakarMap(city) && selectedRoad.surface!=='dirt' && <label className={styles.field}>Sidewalk width · metres<input type="number" min={2} max={10} step={.5} value={selectedRoad.sidewalkWidth ?? 4} onChange={event => { const width = Number(event.target.value); if (Number.isFinite(width)) updateRoad(selectedRoad.id, { sidewalkWidth: Math.max(2, Math.min(10, width)) }); }} data-testid="sidewalk-width" /></label>}
         <label className={styles.field}>Street type<select value={selectedRoad.kind} onChange={event => updateRoad(selectedRoad.id, { kind: event.target.value as EditorRoad["kind"] })}><option value="local">Local street</option><option value="arterial">Main road</option></select></label>
+        <button className={styles.fullWidth} disabled={selectedRoad.points.length < 3 || selectedRoad.points.length > 26} onClick={() => { updateRoad(selectedRoad.id, {points: smoothEditorRoad(selectedRoad.points)}); setStatus("Road corners rounded. Undo restores the original points."); }} data-testid="smooth-road">Round road corners</button>
         <h2>Shape points</h2><div className={styles.roadPoints}>{selectedRoad.points.map((point, index) => <div key={index}><span>{index + 1}</span>{(["x", "z"] as const).map(axis => <label key={axis}>{axis.toUpperCase()}<input aria-label={"Road point " + (index + 1) + " " + axis.toUpperCase()} type="number" step={1} min={-2000} max={2000} value={Number(point[axis].toFixed(2))} onChange={event => { const value = Number(event.target.value); if (!Number.isFinite(value)) return; updateRoad(selectedRoad.id, { points: selectedRoad.points.map((item, itemIndex) => itemIndex === index ? { ...item, [axis]: Math.max(-2000, Math.min(2000, value)) } : item) }); }} /></label>)}<button aria-label={"Remove road point " + (index + 1)} disabled={selectedRoad.points.length <= 2} onClick={() => updateRoad(selectedRoad.id, { points: selectedRoad.points.filter((_, itemIndex) => itemIndex !== index) })}>×</button></div>)}</div>
         <button className={styles.fullWidth} disabled={selectedRoad.points.length >= 100} onClick={() => { const last = selectedRoad.points[selectedRoad.points.length - 1]; updateRoad(selectedRoad.id, { points: [...selectedRoad.points, { x: Math.min(2000, last.x + 5), z: last.z }] }); }} data-testid="add-road-point">+ Add shape point</button>
       </> : selected ? <>
@@ -360,7 +433,7 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
             <button className={styles.fullWidth} onClick={()=>updateObject(selected.id,{textureUrl:undefined,textureRepeat:undefined,textureRotation:undefined,textureFlipY:undefined})} data-testid="remove-texture">Remove texture</button></>:<p>Applies one PNG across this object’s UV mapped surfaces. Tiling lets you tune bricks, fabric, signs, and painted patterns.</p>}
         </section>
       </> : <><p>Select a building, prop, tree or road to edit it.</p><ol><li>Move, rotate, resize or change colors.</li><li>Draw roads or expand the map.</li><li>Save to project, then preview.</li></ol><p className={styles.note}>Use Codex to describe changes in words. Import GLB adds your own model files.</p></>}
-      {city === 'dakar' && surfaceArea && <section className={styles.areaPanel} aria-label="Area ground surfaces" data-testid="area-surfaces">
+      {isOriginalDakarMap(city) && surfaceArea && <section className={styles.areaPanel} aria-label="Area ground surfaces" data-testid="area-surfaces">
         <h2>Neighborhood surfaces</h2><p>Apply a finish across this area’s ground, sidewalks, roads or lawns. Changes support Undo and Save to project.</p>
         <label className={styles.field}>Area<select value={surfaceArea.id} onChange={event => setSurfaceAreaId(event.target.value)} data-testid="surface-area">{document.areas?.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</select></label>
         <label className={styles.field}>Land cover<select value={surfaceArea.groundRole ?? 'ground'} onChange={event => apply({ ...documentRef.current, areas: documentRef.current.areas?.map(area => area.id === surfaceArea.id ? { ...area, groundRole: event.target.value as 'ground' | 'grass' } : area) })} data-testid="area-ground-role"><option value="ground">Sand / ground</option><option value="grass">Grass / lawn</option></select></label>
@@ -374,6 +447,6 @@ export default function DakarMapEditor({ city = "dakar" }: { city?: CityKey }) {
       </section>}
       <button className={styles.reset} disabled={!ready} onClick={() => void resetScene()}>Reset scene</button>
     </aside>
-    <footer className={styles.footer}><span role="status" data-testid="editor-status">{status}</span><small>Ctrl D duplicate · Delete remove · Ctrl Z undo · Esc deselect</small></footer>
-  </main>;
+    <footer className={styles.footer}><span role="status" data-testid="editor-status">{status}</span><span data-testid="editor-sync-status" title="The live draft and selection are shared locally with Codex. Project saving remains separate.">{sharedSync.status}</span><small>Ctrl D duplicate · Delete remove · Ctrl Z undo · Esc deselect</small></footer>
+  </main></EditorHoverHelp>;
 }

@@ -1,5 +1,5 @@
 import { CHALLENGES, challengeDuration, challengeRewards, scoreChallenge, type Difficulty, type GameInput } from './cultural-challenges';
-import { LUXURY, luxuryItem, luxuryBonuses, type LuxuryLoadout } from './luxury';
+import { luxuryItem, luxuryBonuses, prestigePrice, type LuxuryLoadout } from './luxury';
 import { npcBusiness, npcReaction } from './npc-business';
 import type { Needs } from './needs-decay';
 export type Run = {
@@ -73,7 +73,8 @@ export type ProgressionCommand = {
     inputs?: GameInput[];
     runId?: string;
     itemId?: string;
-    method?: 'credits' | 'mastery';
+    method?: 'credits' | 'mastery' | 'mixed';
+    masteryToSpend?: number;
     placeId?: string;
     productId?: string;
     care?: keyof Needs;
@@ -184,17 +185,15 @@ export function applyProgression(state: Progression, command: ProgressionCommand
                 throw Error('Cet objet ne t’appartient pas.');
             if (item.model && state.inventory.some(id => luxuryItem(id)?.model === item.model))
                 throw Error('Tu possèdes déjà ce modèle.');
-            const cost = command.method === 'mastery' ? item.mastery : item.credits;
-            if (command.method === 'mastery') {
-                if (state.mastery < cost)
-                    throw Error('Pas assez de points de maîtrise.');
-                state.mastery -= cost;
-            }
-            else {
-                if (state.credits < cost)
-                    throw Error('Pas assez d’éclats. Joue un défi ou recharge ton solde.');
-                state.credits -= cost;
-            }
+            if (command.method !== undefined && !['credits', 'mastery', 'mixed'].includes(command.method))
+                throw Error('Mode d’acquisition inconnu.');
+            const mastery = command.method === 'mixed' ? command.masteryToSpend : command.method === 'mastery' ? item.mastery : 0;
+            if (mastery === undefined) throw Error('Choisis le montant de maîtrise.');
+            const cost = prestigePrice(item, mastery);
+            if (state.mastery < cost.mastery) throw Error('Pas assez de points de maîtrise.');
+            if (state.credits < cost.credits) throw Error('Pas assez d’éclats. Joue un défi ou recharge ton solde.');
+            state.mastery -= cost.mastery;
+            state.credits -= cost.credits;
             state.inventory.push(item.id);
         }
         state.equipped[item.kind] = item.id;

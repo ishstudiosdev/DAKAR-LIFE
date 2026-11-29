@@ -1,0 +1,16 @@
+# Male player: Meshy input reference v1
+
+Image: `male-player-front-meshy-v1.png`.
+Generated with built-in ImageGen from the user's approved male turnaround. Original reference unchanged. This is an image reference, not a rigged or customizable 3D asset. No game model has been replaced.
+
+## ImageGen prompt
+
+Use case: identity-preserve. Asset type: clean single-character image-to-3D reference for DakarLife male player base. The attached turnaround is the edit/design reference. Render ONLY ONE full-body FRONT view of that exact same stylized adult male, not a sheet or collage. Preserve his recognizable face structure, adult masculine proportions, medium brown skin, short neat straight-back black cornrows, charcoal grey crew-neck short-sleeve T-shirt, pale yellow loose jogger trousers with black ankle cuffs and two cyan horizontal patches above each knee, and black sneakers with white soles, cyan laces and small red heel accents. Remove the headphones COMPLETELY including headband, ear cups and every trace or indentation. Remove sunglasses COMPLETELY. Reconstruct clean natural symmetrical stylized brown eyes, complete ears, temples, rounded skull and unmarked skin. Eyes should match this adult stylized game aesthetic, not giant doll eyes; neutral relaxed expression, looking straight ahead. Keep the approved male design rather than inventing a different person. Entire single character centered, crown and soles fully visible with generous margins. Neutral symmetrical A-pose, arms diagonally away from torso about 35 degrees, palms angled toward thighs, five distinct relaxed fingers on each hand with small separations, legs slightly apart, both feet pointing forward and flat at the same height. No props, no jewelry, no headset, no eyewear. Clean premium stylized 3D game render consistent with the reference. Plain uniform light grey studio background, even soft diffuse lighting, balanced skin color across face neck arms hands, minimal contact shadow, no dramatic cast shadow, no strong baked shadows around eyes, no depth of field, orthographic-looking straight-on camera, no perspective distortion. No text, labels, measurements, panels, additional views, additional characters, logos or watermark.
+
+## Suggested Meshy description
+
+Reconstruct the single adult male character shown in the reference. Preserve the stylized proportions, facial features, medium brown skin, black cornrows, charcoal T-shirt, yellow joggers and sneakers. Full body in a neutral symmetrical A-pose, complete ears and clean face, no headphones, no sunglasses, no jewelry. Keep hands, individual fingers, arms and legs clearly defined. Create clean game-oriented geometry and consistent textures. Prefer separately selectable hair, shirt, trousers and shoes where supported, but do not assume generation guarantees modular parts or facial morphs. No extra characters, props, environment or pedestal.
+
+## Next gate
+
+Generate one model, inspect front/side/back and hands, then export its textured mesh (GLB preferred for review, FBX also useful for rigging). Keep a neutral-pose copy. Bring the model back for topology, material, skeleton, deformation and customization assessment before generating the NPC batch. Existing female/Marième/Fatou assets remain untouched.

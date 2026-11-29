@@ -33,8 +33,8 @@ export function nextMoveTime(previous: number, moving: boolean, deltaSeconds: nu
   return moving ? previous + Math.max(0, deltaSeconds) : 0;
 }
 
-export function avatarLocomotion(moveTime: number, moving: boolean): "idle" | "walk" | "run" {
-  return !moving ? "idle" : moveTime >= RUN_AFTER_SECONDS ? "run" : "walk";
+export function avatarLocomotion(moveTime: number, moving: boolean, walkingOnly = false): "idle" | "walk" | "run" {
+  return !moving ? "idle" : !walkingOnly && moveTime >= RUN_AFTER_SECONDS ? "run" : "walk";
 }
 
 type Override = { id: AvatarAnimationId; hold: boolean; endsAt?: number };
@@ -56,10 +56,10 @@ export class World3DAvatarAnimator {
   private actions = new Map<AvatarAnimationId, THREE.AnimationAction>();
   private stops: Array<{ action: THREE.AnimationAction; at: number }> = [];
 
-  constructor(private model: THREE.Group, gender?: string) {
+  constructor(private model: THREE.Group, gender?: string, private clipLoader: (id:AvatarAnimationId)=>Promise<THREE.AnimationClip> = loadClip, private randomizeIdleStart=false) {
     this.mixer = new THREE.AnimationMixer(model);
     this.gender = gender?.toLowerCase() ?? "";
-    void Promise.all([loadClip("idle"), loadClip("walk"), loadClip("run")]).catch((error) =>
+    void Promise.all([this.clipLoader("idle"), this.clipLoader("walk"), this.clipLoader("run")]).catch((error) =>
       console.error("Dakar Life locomotion animation failed to load", error));
   }
 
@@ -101,7 +101,7 @@ export class World3DAvatarAnimator {
     }
   }
 
-  update(moving: boolean, sound: ActionSound | null, time: number): boolean {
+  update(moving: boolean, sound: ActionSound | null, time: number, walkingOnly = false): boolean {
     const elapsed = this.lastTime === null ? 0 : Math.max(0, time - this.lastTime);
     const dt = Math.min(elapsed, 0.1);
     this.lastTime = time;
@@ -116,7 +116,7 @@ export class World3DAvatarAnimator {
     }
     // Releasing movement always resets MoveTime, so the next input begins at walking speed.
     this.moveTime = nextMoveTime(this.moveTime, moving && !this.locked && !sound, elapsed);
-    this.speed = !moving || this.locked ? 0 : this.moveTime >= RUN_AFTER_SECONDS ? 2 : 1;
+    this.speed = !moving || this.locked ? 0 : !walkingOnly && this.moveTime >= RUN_AFTER_SECONDS ? 2 : 1;
     this.idleTime = moving || this.locked || sound ? 0 : this.idleTime + dt;
     if (!this.override && this.idleTime >= this.nextYawn) {
       this.override = { id: "yawn", hold: false };
@@ -129,7 +129,7 @@ export class World3DAvatarAnimator {
     const soundClip: AvatarAnimationId | null = sound === "phone" ?
       (this.gender === "femme" ? "phoneFemale" : "phoneMale") : sound === "drink" ? "drink" :
       sound === "keyboard" ? "tablet" : sound === "music" ? "dance" : null;
-    const id = this.override?.id ?? soundClip ?? avatarLocomotion(this.moveTime, moving && !sound);
+    const id = this.override?.id ?? soundClip ?? avatarLocomotion(this.moveTime, moving && !sound, walkingOnly);
     this.request(id, time);
     this.mixer.update(dt);
     return this.currentAction !== null;
@@ -139,7 +139,7 @@ export class World3DAvatarAnimator {
     if (id !== this.desired) this.desired = id;
     if (this.playing === id || this.loading === id) return;
     this.loading = id;
-    void loadClip(id).then((clip) => {
+    void this.clipLoader(id).then((clip) => {
       if (this.loading === id) this.loading = null;
       if (this.desired !== id) return;
       let next = this.actions.get(id);
@@ -149,6 +149,7 @@ export class World3DAvatarAnimator {
       }
       const loop = ["idle", "walk", "run", "sit", "sitFemale", "sitMale", "sleep", "sitTalk", "phoneFemale", "phoneMale", "phonePace", "talk", "tablet", "boxing", "dance", "drink"].includes(id);
       next.reset().setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+      if(id==='idle'&&this.randomizeIdleStart)next.time=Math.random()*clip.duration;
       next.clampWhenFinished = !loop;
       next.play();
       if (this.currentAction && this.currentAction !== next) {

@@ -1,4 +1,2 @@
-"use client";
-import dynamic from "next/dynamic";
-const DakarMapEditor = dynamic(() => import("@/components/dakar-map-editor"), {ssr: false});
-export default function MapEditorPage() { return <DakarMapEditor/>; }
+import {redirect} from 'next/navigation';
+export default function MapEditorPage(){redirect('/dev/map/merged');}

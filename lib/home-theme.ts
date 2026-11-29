@@ -18,7 +18,7 @@ export type HomeTheme = {
 
 export const HOME_THEMES: Record<string, HomeTheme> = {
   "Chambre de bonne": {
-    wall: ["#f4f1ea", "#e9e5dc", "#d4cfc4"],
+    wall: ["#f1d4ac", "#e5ba88", "#bb8761"],
     skirting: "#9a958a",
     floor: "cement",
     floorColors: ["#b9b4aa", "#b3aea4", "#bebab0", "#aea99f"],
@@ -48,7 +48,7 @@ export const HOME_THEMES: Record<string, HomeTheme> = {
     tv: false,
   },
   Appartement: {
-    wall: ["#dcebe2", "#c9ddd1", "#a9c4b3"],
+    wall: ["#f2d6ad", "#ddb789", "#b98a65"],
     skirting: "#6f5640",
     floor: "planks",
     floorColors: ["#b98352", "#ad774a", "#c28c5a", "#a87146"],
@@ -58,7 +58,7 @@ export const HOME_THEMES: Record<string, HomeTheme> = {
     tv: true,
   },
   Villa: {
-    wall: ["#f7f0e3", "#efe3cc", "#d9c9a8"],
+    wall: ["#f5ddbd", "#e6bf8d", "#c18c60"],
     skirting: "#c9a24e",
     wainscot: "#d8c39a",
     floor: "marble",

@@ -1,8 +1,11 @@
+import {isOriginalDakarMap} from './dakar-editor-data';
 import * as THREE from 'three';
 import type {EditorArea,EditorDocument,EditorSurfaceRole} from './dakar-editor-data';
+import {containsEditorArea} from './dakar-editor-data';
+import {villageSandTexture} from './village-ground';
 
 export function neighborhoodArea(document:EditorDocument,x:number,z:number):EditorArea|undefined{
- const areas=document.areas??[];for(let i=areas.length-1;i>=0;i--){const a=areas[i];if(x>=a.minX&&x<=a.maxX&&z>=a.minZ&&z<=a.maxZ)return a;}
+ const areas=document.areas??[];for(let i=areas.length-1;i>=0;i--){const a=areas[i];if(containsEditorArea(a,x,z))return a;}
 }
 
 
@@ -37,7 +40,7 @@ export function createNeighborhoodSurfaces(document:EditorDocument,failures:stri
  const textures=new Map<string,THREE.Texture>(),materials=new Map<string,THREE.MeshStandardMaterial>(),jobs:Promise<void>[]=[];
  let disposed=false;const loader=new THREE.TextureLoader();
  const apply=(root:THREE.Object3D)=>{
-  if(document.cityId&&document.cityId!=='dakar')return;
+  if(!isOriginalDakarMap(document.cityId))return;
   root.updateWorldMatrix(true,true);splitAreaSurfaces(root,document);const centre=new THREE.Vector3();
   root.traverse(o=>{
    if(!(o instanceof THREE.Mesh))return;
@@ -45,10 +48,13 @@ export function createNeighborhoodSurfaces(document:EditorDocument,failures:stri
    if(!['ground','paving','grass','asphalt'].includes(role))return;
    o.geometry.computeBoundingBox();o.geometry.boundingBox!.getCenter(centre).applyMatrix4(o.matrixWorld);
    const area=document.areas?.find(a=>a.id===o.userData.neighborhoodAreaId)??neighborhoodArea(document,centre.x,centre.z),surface=area?.surfaces?.[role];if(!surface)return;
-   const key=JSON.stringify(surface);let material=materials.get(key);
+   const villageSand=(document.cityId==='partner'||document.cityId==='merged')&&area?.districtId==='village-coast'&&role==='ground'&&surface.textureUrl?.endsWith('/sand-color.jpg');
+   const key=(villageSand?'village:':'')+JSON.stringify(surface);let material=materials.get(key);
    if(!material){
     let map:THREE.Texture|undefined;
-    if(surface.textureUrl){
+    if(villageSand){
+     map=textures.get('village-sand');if(!map){map=villageSandTexture();textures.set('village-sand',map);}
+    }else if(surface.textureUrl){
      map=textures.get(surface.textureUrl);
      if(!map){
       const url=surface.textureUrl;let resolve!:()=>void;jobs.push(new Promise<void>(r=>{resolve=r;}));

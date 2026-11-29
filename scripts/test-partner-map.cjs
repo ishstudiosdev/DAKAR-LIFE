@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+const load=require('./load-ts.cjs');
+const {parseEditorDocument,isOriginalDakarMap}=load('lib/dakar-editor-data.ts');
+const {CITY_PROFILES,parseCityKey}=load('lib/dakar-city-profiles.ts');
+const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const source=require('../public/maps/partner-source.json');
+// The imported reset checkpoint is immutable; the editable save can grow later.
+const doc=parseEditorDocument(fs.readFileSync('public/maps/partner-editor.default.json','utf8'));
+const saved=parseEditorDocument(fs.readFileSync('public/maps/partner-editor.json','utf8'));
+assert.equal(saved.cityId,'partner');
+assert.deepEqual(Object.keys(CITY_PROFILES),['merged','dakar','dakar2','partner']);
+for(const retired of ['topoexport','topoexport-0e170d'])assert.throws(()=>parseCityKey(retired),/Unknown city/);
+for(const file of source.retired)assert.ok(!fs.existsSync('public/maps/'+file),'retired map removed: '+file);
+assert.equal(doc.cityId,'partner');assert.ok(isOriginalDakarMap(doc.cityId));
+assert.equal(doc.objects.length,source.objects);assert.equal(doc.roads.length,source.roads);assert.equal(doc.areas.length,source.areas);
+assert.equal(doc.objects.filter(o=>o.sourceId.replace(/^partner:/,'')==='prop:renaissance-park').length,1);
+const hills=doc.objects.filter(o=>o.id.startsWith('partner-mamelles-hill-'));
+assert.equal(hills.length,2);assert.ok(hills.every(o=>o.assetUrl==='/models/dakar-city/mamelles-hill.glb'));
+assert.ok(doc.areas.some(a=>a.id==='renaissance-relocated-homes'));
+assert.ok(doc.roads.some(r=>r.id==='renaissance-park-ring'));
+assert.equal(doc.objects.find(o=>o.id==='residential-se-pompidou-1').position[2],-94);
+assert.deepEqual(doc,parseEditorDocument(fs.readFileSync('public/maps/partner-editor.default.json','utf8')));
+for(const {file,sha256} of source.imported)assert.equal(hash(file),sha256,'upstream module/asset preserved: '+file);
+for(const [file,sha256] of Object.entries(source.preserved))assert.equal(hash(file),sha256,'existing map preserved: '+file);
+const profiles=Object.values(CITY_PROFILES);for(const field of ['storageKey','projectUrl','apiUrl'])assert.equal(new Set(profiles.map(p=>p[field])).size,profiles.length,'independent '+field);
+console.log('Partner map: latest upstream provenance/assets, Renaissance park/hills, independent save/reset, retired maps and original-map preservation pass.');

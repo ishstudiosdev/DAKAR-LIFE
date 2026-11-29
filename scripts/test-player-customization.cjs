@@ -8,7 +8,8 @@ global.document = { createElementNS: () => ({ addEventListener(){}, removeEventL
   const headData=JSON.parse(fs.readFileSync('public/avatars/customization/head-rebuild.json'));
   const topData=JSON.parse(fs.readFileSync('public/avatars/customization/indigo-top.json'));
   const pantsData=JSON.parse(fs.readFileSync('public/avatars/customization/dakar-pants.json'));
-  global.fetch = async url => ({ok:true,json:async()=>url.includes('head-rebuild') ? headData : url.includes('dakar-pants') ? pantsData : url.includes('indigo-top') ? topData : data});
+  const shoesData=JSON.parse(fs.readFileSync('public/avatars/customization/shoes.json'));
+  global.fetch = async url => ({ok:true,json:async()=>url.includes('shoes') ? shoesData : url.includes('head-rebuild') ? headData : url.includes('dakar-pants') ? pantsData : url.includes('indigo-top') ? topData : data});
   const {FBXLoader} = await import('three/addons/loaders/FBXLoader.js');
   const bytes = fs.readFileSync('public/avatars/Ch03_nonPBR.fbx');
   const model = new FBXLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');

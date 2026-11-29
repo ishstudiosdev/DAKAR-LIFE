@@ -1,0 +1,66 @@
+{
+  "nose_narrow": {
+    "changedVertices": 560,
+    "maxDisplacementMm": 5.630807409502549
+  },
+  "nose_wide": {
+    "changedVertices": 575,
+    "maxDisplacementMm": 6.743038600454522
+  },
+  "nose_rounded": {
+    "changedVertices": 575,
+    "maxDisplacementMm": 4.157579960853438
+  },
+  "nose_defined": {
+    "changedVertices": 577,
+    "maxDisplacementMm": 8.16917210685103
+  },
+  "mouth_thin": {
+    "changedVertices": 393,
+    "maxDisplacementMm": 4.929895705688156
+  },
+  "mouth_full": {
+    "changedVertices": 393,
+    "maxDisplacementMm": 5.942011880349165
+  },
+  "mouth_wide": {
+    "changedVertices": 362,
+    "maxDisplacementMm": 8.469518408482113
+  },
+  "mouth_narrow": {
+    "changedVertices": 393,
+    "maxDisplacementMm": 8.472957893069806
+  },
+  "eyes_small": {
+    "changedVertices": 736,
+    "maxDisplacementMm": 5.654973637262449
+  },
+  "eyes_large": {
+    "changedVertices": 738,
+    "maxDisplacementMm": 5.3294201542973685
+  },
+  "eyes_almond": {
+    "changedVertices": 744,
+    "maxDisplacementMm": 6.7857151799327005
+  },
+  "eyes_round": {
+    "changedVertices": 738,
+    "maxDisplacementMm": 4.999660001640011
+  },
+  "face_round": {
+    "changedVertices": 1522,
+    "maxDisplacementMm": 8.765943157312252
+  },
+  "face_square": {
+    "changedVertices": 1499,
+    "maxDisplacementMm": 17.75835787120942
+  },
+  "face_heart": {
+    "changedVertices": 1521,
+    "maxDisplacementMm": 10.42585847088116
+  },
+  "face_long": {
+    "changedVertices": 1529,
+    "maxDisplacementMm": 11.369950756731164
+  }
+}

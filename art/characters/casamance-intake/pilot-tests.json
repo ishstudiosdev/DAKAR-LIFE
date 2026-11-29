@@ -1,0 +1,14 @@
+{
+  "male": {
+    "meshes": 8,
+    "probes": 201456,
+    "maxExtent": 2.169525695323626,
+    "morphVertices": 504
+  },
+  "female": {
+    "meshes": 8,
+    "probes": 128304,
+    "maxExtent": 2.1650454972656994,
+    "morphVertices": 486
+  }
+}

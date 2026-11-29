@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "base": "http://127.0.0.1:3100",
+  "checks": [
+    "compiled editor route",
+    "upload after server startup",
+    "new model serves immediately",
+    "correct MIME and complete GLB bytes",
+    "persistent library inventory"
+  ],
+  "testedUrl": "/models/imports/625b6d56-abe8-4f03-8f39-7092321404c5-qa-production-1792666520695.glb"
+}

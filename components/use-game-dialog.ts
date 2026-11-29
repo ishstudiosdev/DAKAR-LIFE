@@ -2,10 +2,11 @@
 import { useEffect, useRef } from 'react';
 
 /** Contain keyboard focus and return it to the control that opened the overlay. */
-export function useGameDialog(close: () => void) {
+export function useGameDialog(close: () => void, active = true) {
   const root = useRef<HTMLDivElement>(null), latest = useRef(close);
   latest.current = close;
   useEffect(() => {
+    if (!active) return;
     const previous = document.activeElement as HTMLElement | null;
     const keys = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); latest.current(); }
@@ -18,6 +19,6 @@ export function useGameDialog(close: () => void) {
     };
     window.addEventListener('keydown', keys);
     return () => { window.removeEventListener('keydown', keys); previous?.focus(); };
-  }, []);
+  }, [active]);
   return root;
 }

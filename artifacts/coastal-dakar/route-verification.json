@@ -1,0 +1,2510 @@
+{
+  "spawn": {
+    "x": 368,
+    "z": 416
+  },
+  "destinations": 250,
+  "failed": [],
+  "routes": [
+    {
+      "id": "cafe",
+      "door": {
+        "x": 313.4725839223245,
+        "z": 305.0354436291132
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 7
+    },
+    {
+      "id": "wave",
+      "door": {
+        "x": -171.3,
+        "z": -218.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1547
+    },
+    {
+      "id": "salon",
+      "door": {
+        "x": 339.30924618520345,
+        "z": 428.69089530054566
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 3
+    },
+    {
+      "id": "arcade",
+      "door": {
+        "x": -171.3,
+        "z": -235.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1525
+    },
+    {
+      "id": "skate-park",
+      "door": {
+        "x": -171.3,
+        "z": -249.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1525
+    },
+    {
+      "id": "garden-club",
+      "door": {
+        "x": -394.4,
+        "z": -315.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 2015
+    },
+    {
+      "id": "book-cafe",
+      "door": {
+        "x": 388.45882172795615,
+        "z": 389.58921788805367
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 3
+    },
+    {
+      "id": "sandaga-market",
+      "door": {
+        "x": 252,
+        "z": 217.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 213
+    },
+    {
+      "id": "fashion",
+      "door": {
+        "x": 252,
+        "z": 200.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 207
+    },
+    {
+      "id": "record-shop",
+      "door": {
+        "x": -156.3,
+        "z": -218.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1487
+    },
+    {
+      "id": "street-kitchen",
+      "door": {
+        "x": 385.8005936582473,
+        "z": 355.1180022744094
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 3
+    },
+    {
+      "id": "delivery-hub",
+      "door": {
+        "x": 252,
+        "z": 181.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 209
+    },
+    {
+      "id": "craft-house",
+      "door": {
+        "x": -212,
+        "z": -203.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1635
+    },
+    {
+      "id": "rooftop-radio",
+      "door": {
+        "x": 306.87928088075137,
+        "z": 259.63647611331527
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "juice-bar",
+      "door": {
+        "x": 252,
+        "z": 244.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 213
+    },
+    {
+      "id": "tour-diallo",
+      "door": {
+        "x": -279,
+        "z": -267.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1831
+    },
+    {
+      "id": "car",
+      "door": {
+        "x": -379.4,
+        "z": -316.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1995
+    },
+    {
+      "id": "tech-campus",
+      "door": {
+        "x": 284.34474228187486,
+        "z": 262.2599000099009
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 49
+    },
+    {
+      "id": "design-studio",
+      "door": {
+        "x": -305.3710020300803,
+        "z": -218.99073189034146
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1875
+    },
+    {
+      "id": "business-cafe",
+      "door": {
+        "x": 47.6,
+        "z": 17.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 735
+    },
+    {
+      "id": "city-hall",
+      "door": {
+        "x": 47.6,
+        "z": 1.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 737
+    },
+    {
+      "id": "la-pointe",
+      "door": {
+        "x": -364.4,
+        "z": -315.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1969
+    },
+    {
+      "id": "furniture",
+      "door": {
+        "x": 318.8113047259358,
+        "z": 361.2428434735301
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "beach-ngor",
+      "door": {
+        "x": -272.24783471950303,
+        "z": -249.79520359600372
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1827
+    },
+    {
+      "id": "surf-club",
+      "door": {
+        "x": -248.53325601208178,
+        "z": -262.23938242209243
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1755
+    },
+    {
+      "id": "beach-club",
+      "door": {
+        "x": -219,
+        "z": -267.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1637
+    },
+    {
+      "id": "ocean-photo",
+      "door": {
+        "x": -364.4,
+        "z": -287.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1969
+    },
+    {
+      "id": "fish-market",
+      "door": {
+        "x": 267,
+        "z": 199.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 127
+    },
+    {
+      "id": "beach-yoff",
+      "door": {
+        "x": -219,
+        "z": -246.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1635
+    },
+    {
+      "id": "arene-yoff",
+      "door": {
+        "x": 297,
+        "z": 220.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 49
+    },
+    {
+      "id": "boat-workshop",
+      "door": {
+        "x": -194.15,
+        "z": -320
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1627
+    },
+    {
+      "id": "coast-fitness",
+      "door": {
+        "x": -212,
+        "z": -220.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1635
+    },
+    {
+      "id": "fishing-coop",
+      "door": {
+        "x": -194.15,
+        "z": -296
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1627
+    },
+    {
+      "id": "grand-theatre",
+      "door": {
+        "x": -145,
+        "z": -233.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1361
+    },
+    {
+      "id": "dibiterie",
+      "door": {
+        "x": -195.1,
+        "z": -151
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1631
+    },
+    {
+      "id": "recording-studio",
+      "door": {
+        "x": 267,
+        "z": 244.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 125
+    },
+    {
+      "id": "dance-school",
+      "door": {
+        "x": 47.6,
+        "z": 46.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 735
+    },
+    {
+      "id": "cinema",
+      "door": {
+        "x": -165.15,
+        "z": -320
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1463
+    },
+    {
+      "id": "beach-sport",
+      "door": {
+        "x": -178.65,
+        "z": -296
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1463
+    },
+    {
+      "id": "art-gallery",
+      "door": {
+        "x": -141.3,
+        "z": -219.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1359
+    },
+    {
+      "id": "home-almadies-1",
+      "door": {
+        "x": 291.12612671801685,
+        "z": 329.9083812145809
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 49
+    },
+    {
+      "id": "home-almadies-2",
+      "door": {
+        "x": 219.90399269230812,
+        "z": 266.7913635114304
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 303
+    },
+    {
+      "id": "home-almadies-3",
+      "door": {
+        "x": 226.22316439849263,
+        "z": 236.85496536387365
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 303
+    },
+    {
+      "id": "home-centre-ville-1",
+      "door": {
+        "x": -253.41817006670965,
+        "z": -275.7926243579717
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1757
+    },
+    {
+      "id": "home-centre-ville-2",
+      "door": {
+        "x": -349.4,
+        "z": -318.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1945
+    },
+    {
+      "id": "home-yoff-1",
+      "door": {
+        "x": 244.65704743609245,
+        "z": 287.7143794901888
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 235
+    },
+    {
+      "id": "home-yoff-2",
+      "door": {
+        "x": 186.63513715751083,
+        "z": 246.19285628768114
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 403
+    },
+    {
+      "id": "home-sandaga-1",
+      "door": {
+        "x": 207.47297256849782,
+        "z": 224.67446620451545
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 361
+    },
+    {
+      "id": "home-sandaga-2",
+      "door": {
+        "x": -178.66,
+        "z": -320
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1463
+    },
+    {
+      "id": "home-grand-theatre-1",
+      "door": {
+        "x": -141.3,
+        "z": -254.35
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1361
+    },
+    {
+      "id": "coastal-building-0",
+      "door": {
+        "x": 267,
+        "z": 216.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 125
+    },
+    {
+      "id": "coastal-building-1",
+      "door": {
+        "x": 47.6,
+        "z": -18.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 735
+    },
+    {
+      "id": "coastal-building-2",
+      "door": {
+        "x": -106.53664863476206,
+        "z": -148.36753236814712
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1195
+    },
+    {
+      "id": "coastal-building-3",
+      "door": {
+        "x": -212,
+        "z": -172.66
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1635
+    },
+    {
+      "id": "coastal-building-4",
+      "door": {
+        "x": -161.66,
+        "z": -296
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1463
+    },
+    {
+      "id": "coastal-building-5",
+      "door": {
+        "x": -345.8,
+        "z": -223.66
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1945
+    },
+    {
+      "id": "coastal-building-6",
+      "door": {
+        "x": 267,
+        "z": 180.65
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 125
+    },
+    {
+      "id": "coastal-building-7",
+      "door": {
+        "x": 47.6,
+        "z": 80.44999999999999
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 739
+    },
+    {
+      "id": "coastal-building-8",
+      "door": {
+        "x": -126.30000000000001,
+        "z": -221.34
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1359
+    },
+    {
+      "id": "coastal-building-9",
+      "door": {
+        "x": -197,
+        "z": -205.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1633
+    },
+    {
+      "id": "coastal-building-10",
+      "door": {
+        "x": -234,
+        "z": -267.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1749
+    },
+    {
+      "id": "coastal-building-11",
+      "door": {
+        "x": -363.2122954042375,
+        "z": -232.0948765340457
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1967
+    },
+    {
+      "id": "coastal-building-12",
+      "door": {
+        "x": 282,
+        "z": 196.66
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 51
+    },
+    {
+      "id": "coastal-building-13",
+      "door": {
+        "x": 62.6,
+        "z": 17.549999999999997
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 715
+    },
+    {
+      "id": "coastal-building-14",
+      "door": {
+        "x": -126.30000000000001,
+        "z": -254.35
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1347
+    },
+    {
+      "id": "coastal-building-15",
+      "door": {
+        "x": -197,
+        "z": -220.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1631
+    },
+    {
+      "id": "coastal-building-16",
+      "door": {
+        "x": -197,
+        "z": -237.45
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1625
+    },
+    {
+      "id": "coastal-building-17",
+      "door": {
+        "x": 224.3416964726302,
+        "z": 196.79517891089907
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 287
+    },
+    {
+      "id": "coastal-building-18",
+      "door": {
+        "x": 282,
+        "z": 180.65
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 11
+    },
+    {
+      "id": "coastal-building-19",
+      "door": {
+        "x": 62.6,
+        "z": 0.5500000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 713
+    },
+    {
+      "id": "coastal-building-20",
+      "door": {
+        "x": -111.30000000000001,
+        "z": -221.34
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1197
+    },
+    {
+      "id": "coastal-building-21",
+      "door": {
+        "x": -111.30000000000001,
+        "z": -236.45
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1197
+    },
+    {
+      "id": "coastal-building-22",
+      "door": {
+        "x": -111.30000000000001,
+        "z": -254.35
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1199
+    },
+    {
+      "id": "coastal-building-23",
+      "door": {
+        "x": -418.47567824365484,
+        "z": -311.8217372576425
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 2047
+    },
+    {
+      "id": "coastal-building-24",
+      "door": {
+        "x": 297,
+        "z": 196.75
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 9
+    },
+    {
+      "id": "coastal-building-25",
+      "door": {
+        "x": 62.6,
+        "z": -17.35
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 715
+    },
+    {
+      "id": "coastal-building-26",
+      "door": {
+        "x": -126.30000000000001,
+        "z": -236.45
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1345
+    },
+    {
+      "id": "coastal-building-27",
+      "door": {
+        "x": -96.30000000000001,
+        "z": -219.45
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1193
+    },
+    {
+      "id": "coastal-building-28",
+      "door": {
+        "x": -96.30000000000001,
+        "z": -237.35
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1195
+    },
+    {
+      "id": "coastal-building-29",
+      "door": {
+        "x": -96.30000000000001,
+        "z": -254.35
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1195
+    },
+    {
+      "id": "coastal-building-30",
+      "door": {
+        "x": 297,
+        "z": 181.55
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 11
+    },
+    {
+      "id": "coastal-building-31",
+      "door": {
+        "x": 77.6,
+        "z": 17.549999999999997
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 687
+    },
+    {
+      "id": "coastal-building-32",
+      "door": {
+        "x": -71.3,
+        "z": -220.35
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1057
+    },
+    {
+      "id": "coastal-building-33",
+      "door": {
+        "x": -197,
+        "z": -138.75
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1631
+    },
+    {
+      "id": "coastal-building-34",
+      "door": {
+        "x": 198.2944022088964,
+        "z": 181.4644857156729
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 307
+    },
+    {
+      "id": "coastal-building-35",
+      "door": {
+        "x": 9.949584172363636,
+        "z": 19.86408378402686
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 779
+    },
+    {
+      "id": "coastal-building-36",
+      "door": {
+        "x": 312,
+        "z": 181.55
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 7
+    },
+    {
+      "id": "coastal-building-37",
+      "door": {
+        "x": 62.6,
+        "z": 48.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 715
+    },
+    {
+      "id": "coastal-building-38",
+      "door": {
+        "x": -71.3,
+        "z": -238.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1059
+    },
+    {
+      "id": "coastal-building-39",
+      "door": {
+        "x": -71.3,
+        "z": -253.45
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1061
+    },
+    {
+      "id": "coastal-building-40",
+      "door": {
+        "x": -56.3,
+        "z": -219.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1055
+    },
+    {
+      "id": "coastal-building-41",
+      "door": {
+        "x": -56.3,
+        "z": -236.45
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1057
+    },
+    {
+      "id": "coastal-building-42",
+      "door": {
+        "x": 312,
+        "z": 196.75
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 7
+    },
+    {
+      "id": "coastal-building-43",
+      "door": {
+        "x": 77.6,
+        "z": -1.3400000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 677
+    },
+    {
+      "id": "coastal-building-44",
+      "door": {
+        "x": -56.3,
+        "z": -255.24999999999997
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1057
+    },
+    {
+      "id": "coastal-building-45",
+      "door": {
+        "x": -41.3,
+        "z": -219.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 985
+    },
+    {
+      "id": "coastal-building-46",
+      "door": {
+        "x": -41.3,
+        "z": -238.34
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 985
+    },
+    {
+      "id": "coastal-building-47",
+      "door": {
+        "x": -41.3,
+        "z": -253.45
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 987
+    },
+    {
+      "id": "coastal-building-48",
+      "door": {
+        "x": 327,
+        "z": 213.66
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 3
+    },
+    {
+      "id": "coastal-building-49",
+      "door": {
+        "x": 77.6,
+        "z": -17.35
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 677
+    },
+    {
+      "id": "coastal-building-50",
+      "door": {
+        "x": -41.3,
+        "z": -190.55
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 985
+    },
+    {
+      "id": "coastal-building-51",
+      "door": {
+        "x": -26.299999999999997,
+        "z": -219.45
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 793
+    },
+    {
+      "id": "coastal-building-52",
+      "door": {
+        "x": -26.299999999999997,
+        "z": -238.34
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 791
+    },
+    {
+      "id": "coastal-building-53",
+      "door": {
+        "x": -26.299999999999997,
+        "z": -253.45
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 791
+    },
+    {
+      "id": "coastal-building-54",
+      "door": {
+        "x": 327,
+        "z": 197.65
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "coastal-building-55",
+      "door": {
+        "x": 92.6,
+        "z": 17.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 665
+    },
+    {
+      "id": "coastal-building-56",
+      "door": {
+        "x": -26.299999999999997,
+        "z": -155.65
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 791
+    },
+    {
+      "id": "coastal-building-57",
+      "door": {
+        "x": -11.299999999999997,
+        "z": -221.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 787
+    },
+    {
+      "id": "coastal-building-58",
+      "door": {
+        "x": -11.299999999999997,
+        "z": -238.34
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 787
+    },
+    {
+      "id": "coastal-building-59",
+      "door": {
+        "x": -11.299999999999997,
+        "z": -255.24999999999997
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 787
+    },
+    {
+      "id": "coastal-building-60",
+      "door": {
+        "x": 327,
+        "z": 182.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "coastal-building-61",
+      "door": {
+        "x": 92.6,
+        "z": 0.5500000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 665
+    },
+    {
+      "id": "coastal-building-62",
+      "door": {
+        "x": 3.700000000000003,
+        "z": -221.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 763
+    },
+    {
+      "id": "coastal-building-63",
+      "door": {
+        "x": 3.700000000000003,
+        "z": -236.45
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 765
+    },
+    {
+      "id": "coastal-building-64",
+      "door": {
+        "x": 3.700000000000003,
+        "z": -253.45
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 765
+    },
+    {
+      "id": "coastal-building-65",
+      "door": {
+        "x": 3.700000000000003,
+        "z": -191.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 763
+    },
+    {
+      "id": "coastal-building-66",
+      "door": {
+        "x": 352,
+        "z": 215.55
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 3
+    },
+    {
+      "id": "coastal-building-67",
+      "door": {
+        "x": 92.6,
+        "z": -18.340000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 667
+    },
+    {
+      "id": "coastal-building-68",
+      "door": {
+        "x": -104.1,
+        "z": -115.65
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1195
+    },
+    {
+      "id": "coastal-building-69",
+      "door": {
+        "x": -19.099999999999994,
+        "z": -116.55000000000001
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 789
+    },
+    {
+      "id": "coastal-building-70",
+      "door": {
+        "x": 10.900000000000006,
+        "z": -148.66
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 761
+    },
+    {
+      "id": "coastal-building-71",
+      "door": {
+        "x": -11.900000000000006,
+        "z": -75.65
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 787
+    },
+    {
+      "id": "coastal-building-72",
+      "door": {
+        "x": 352,
+        "z": 196.75
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 7
+    },
+    {
+      "id": "coastal-building-73",
+      "door": {
+        "x": 92.6,
+        "z": 48.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 665
+    },
+    {
+      "id": "coastal-building-74",
+      "door": {
+        "x": 18.099999999999994,
+        "z": -110.55000000000001
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 759
+    },
+    {
+      "id": "coastal-building-75",
+      "door": {
+        "x": -218.34,
+        "z": -166
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1729
+    },
+    {
+      "id": "coastal-building-76",
+      "door": {
+        "x": 22.43542139477274,
+        "z": 119.94446745827771
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 777
+    },
+    {
+      "id": "coastal-building-77",
+      "door": {
+        "x": 5.379887102350237,
+        "z": 94.21967968690137
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 839
+    },
+    {
+      "id": "coastal-building-78",
+      "door": {
+        "x": 352,
+        "z": 181.55
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 9
+    },
+    {
+      "id": "coastal-building-79",
+      "door": {
+        "x": 92.6,
+        "z": 82.33999999999999
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 663
+    },
+    {
+      "id": "coastal-building-80",
+      "door": {
+        "x": -4.700000000000003,
+        "z": -37.9
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 783
+    },
+    {
+      "id": "coastal-building-81",
+      "door": {
+        "x": 25.299999999999997,
+        "z": -68.75
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 757
+    },
+    {
+      "id": "coastal-building-82",
+      "door": {
+        "x": 25.299999999999997,
+        "z": -52.65
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 755
+    },
+    {
+      "id": "coastal-building-83",
+      "door": {
+        "x": 25.299999999999997,
+        "z": -34.75
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 755
+    },
+    {
+      "id": "coastal-building-84",
+      "door": {
+        "x": 367,
+        "z": 213.66
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 4
+    },
+    {
+      "id": "coastal-building-85",
+      "door": {
+        "x": 107.6,
+        "z": 17.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 637
+    },
+    {
+      "id": "coastal-building-86",
+      "door": {
+        "x": -18.706962451474755,
+        "z": -56.79574693440929
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 905
+    },
+    {
+      "id": "coastal-building-87",
+      "door": {
+        "x": 29.71185565629131,
+        "z": -206.86994831555
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 757
+    },
+    {
+      "id": "coastal-building-88",
+      "door": {
+        "x": 33.34349212175424,
+        "z": -192.10719845594457
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 751
+    },
+    {
+      "id": "coastal-building-89",
+      "door": {
+        "x": 35.02644560574926,
+        "z": -177.34444859633913
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 751
+    },
+    {
+      "id": "coastal-building-90",
+      "door": {
+        "x": 367,
+        "z": 197.65
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "coastal-building-91",
+      "door": {
+        "x": 107.6,
+        "z": -1.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 623
+    },
+    {
+      "id": "coastal-building-92",
+      "door": {
+        "x": 38.65808207121219,
+        "z": -162.58169873673373
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 751
+    },
+    {
+      "id": "coastal-building-93",
+      "door": {
+        "x": 39.45527056363089,
+        "z": -147.8189488771283
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 751
+    },
+    {
+      "id": "coastal-building-94",
+      "door": {
+        "x": 46.05705834635137,
+        "z": -121.86994831555002
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 737
+    },
+    {
+      "id": "coastal-building-95",
+      "door": {
+        "x": 51.221019365473516,
+        "z": -203.85834734419052
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 723
+    },
+    {
+      "id": "coastal-building-96",
+      "door": {
+        "x": 367,
+        "z": 179.75
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "coastal-building-97",
+      "door": {
+        "x": 107.6,
+        "z": -18.340000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 625
+    },
+    {
+      "id": "coastal-building-98",
+      "door": {
+        "x": 47.66915063102028,
+        "z": -107.10719845594458
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 737
+    },
+    {
+      "id": "coastal-building-99",
+      "door": {
+        "x": 51.37164829580932,
+        "z": -92.34444859633916
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 737
+    },
+    {
+      "id": "coastal-building-100",
+      "door": {
+        "x": 68.84774269784239,
+        "z": -206.86994831555
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 679
+    },
+    {
+      "id": "coastal-building-101",
+      "door": {
+        "x": 59.269670588930396,
+        "z": -174.33284762497965
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 719
+    },
+    {
+      "id": "coastal-building-102",
+      "door": {
+        "x": 382,
+        "z": 215.55
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 3
+    },
+    {
+      "id": "coastal-building-103",
+      "door": {
+        "x": 122.6,
+        "z": 15.75
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 597
+    },
+    {
+      "id": "coastal-building-104",
+      "door": {
+        "x": 52.25741328738565,
+        "z": -77.58169873673374
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 735
+    },
+    {
+      "id": "coastal-building-105",
+      "door": {
+        "x": 72.2825424985106,
+        "z": -177.34444859633913
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 675
+    },
+    {
+      "id": "coastal-building-106",
+      "door": {
+        "x": 61.99782676298548,
+        "z": -159.57009776537424
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 715
+    },
+    {
+      "id": "coastal-building-107",
+      "door": {
+        "x": 62.8835917545618,
+        "z": -144.8073479057688
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 715
+    },
+    {
+      "id": "coastal-building-108",
+      "door": {
+        "x": 382,
+        "z": 198.55
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "coastal-building-109",
+      "door": {
+        "x": 122.6,
+        "z": 0.5500000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 587
+    },
+    {
+      "id": "coastal-building-110",
+      "door": {
+        "x": 78.66989227109987,
+        "z": -147.8189488771283
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 673
+    },
+    {
+      "id": "coastal-building-111",
+      "door": {
+        "x": 67.39497415716215,
+        "z": -118.8583473441905
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 713
+    },
+    {
+      "id": "coastal-building-112",
+      "door": {
+        "x": 84.28552836319871,
+        "z": -121.86994831555002
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 669
+    },
+    {
+      "id": "coastal-building-113",
+      "door": {
+        "x": 70.93803412346746,
+        "z": -104.09559748458507
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 707
+    },
+    {
+      "id": "coastal-building-114",
+      "door": {
+        "x": 382,
+        "z": 180.65
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "coastal-building-115",
+      "door": {
+        "x": 122.6,
+        "z": -16.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 583
+    },
+    {
+      "id": "coastal-building-116",
+      "door": {
+        "x": 54.75527056363089,
+        "z": -62.81894887712831
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 733
+    },
+    {
+      "id": "coastal-building-117",
+      "door": {
+        "x": 88.71435332108034,
+        "z": -107.10719845594458
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 667
+    },
+    {
+      "id": "coastal-building-118",
+      "door": {
+        "x": 72.86900180510384,
+        "z": -89.33284762497965
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 677
+    },
+    {
+      "id": "coastal-building-119",
+      "door": {
+        "x": 89.60011831265666,
+        "z": -92.34444859633916
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 665
+    },
+    {
+      "id": "coastal-building-120",
+      "door": {
+        "x": 397,
+        "z": 215.55
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 9
+    },
+    {
+      "id": "coastal-building-121",
+      "door": {
+        "x": 137.6,
+        "z": 17.549999999999997
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 557
+    },
+    {
+      "id": "coastal-building-122",
+      "door": {
+        "x": 75.52629677983282,
+        "z": -74.57009776537423
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 677
+    },
+    {
+      "id": "coastal-building-123",
+      "door": {
+        "x": 94.0289432705383,
+        "z": -77.58169873673374
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 663
+    },
+    {
+      "id": "coastal-building-124",
+      "door": {
+        "x": 79.88426053838833,
+        "z": -59.80734790576879
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 677
+    },
+    {
+      "id": "coastal-building-125",
+      "door": {
+        "x": 11.117450901837701,
+        "z": -4.605178091037576
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 777
+    },
+    {
+      "id": "coastal-building-126",
+      "door": {
+        "x": 397,
+        "z": 198.55
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 9
+    },
+    {
+      "id": "coastal-building-127",
+      "door": {
+        "x": 137.6,
+        "z": 0.5500000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 543
+    },
+    {
+      "id": "coastal-building-128",
+      "door": {
+        "x": 94.9147082621146,
+        "z": -62.81894887712831
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 663
+    },
+    {
+      "id": "coastal-building-129",
+      "door": {
+        "x": 322.41663554866636,
+        "z": 402.96610752916934
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 3
+    },
+    {
+      "id": "coastal-building-130",
+      "door": {
+        "x": -9.56546449988613,
+        "z": 68.15552053414424
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 899
+    },
+    {
+      "id": "coastal-building-131",
+      "door": {
+        "x": 8.017294211110988,
+        "z": 44.07010207088445
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 779
+    },
+    {
+      "id": "coastal-building-132",
+      "door": {
+        "x": 397,
+        "z": 180.65
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 9
+    },
+    {
+      "id": "coastal-building-133",
+      "door": {
+        "x": 137.6,
+        "z": -18.340000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 545
+    },
+    {
+      "id": "coastal-building-134",
+      "door": {
+        "x": 152.6,
+        "z": 17.549999999999997
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 499
+    },
+    {
+      "id": "coastal-building-135",
+      "door": {
+        "x": 152.6,
+        "z": 0.5500000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 477
+    },
+    {
+      "id": "coastal-building-136",
+      "door": {
+        "x": 152.6,
+        "z": -17.35
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 477
+    },
+    {
+      "id": "coastal-building-137",
+      "door": {
+        "x": 167.6,
+        "z": 16.65
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 465
+    },
+    {
+      "id": "coastal-building-138",
+      "door": {
+        "x": 397,
+        "z": 246.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 9
+    },
+    {
+      "id": "coastal-building-139",
+      "door": {
+        "x": 167.6,
+        "z": 0.5500000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 463
+    },
+    {
+      "id": "coastal-building-140",
+      "door": {
+        "x": 167.6,
+        "z": -15.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 465
+    },
+    {
+      "id": "coastal-building-141",
+      "door": {
+        "x": 167.6,
+        "z": 48.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 465
+    },
+    {
+      "id": "coastal-building-142",
+      "door": {
+        "x": 167.6,
+        "z": 82.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 465
+    },
+    {
+      "id": "coastal-building-143",
+      "door": {
+        "x": 182.6,
+        "z": 17.549999999999997
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 307
+    },
+    {
+      "id": "coastal-building-144",
+      "door": {
+        "x": 412,
+        "z": 215.55
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "coastal-building-145",
+      "door": {
+        "x": 182.6,
+        "z": 1.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 309
+    },
+    {
+      "id": "coastal-building-146",
+      "door": {
+        "x": 182.6,
+        "z": -17.35
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 309
+    },
+    {
+      "id": "coastal-building-147",
+      "door": {
+        "x": 197.6,
+        "z": 17.549999999999997
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 295
+    },
+    {
+      "id": "coastal-building-148",
+      "door": {
+        "x": 197.6,
+        "z": -0.3500000000000001
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 295
+    },
+    {
+      "id": "coastal-building-149",
+      "door": {
+        "x": 197.6,
+        "z": -16.450000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 295
+    },
+    {
+      "id": "coastal-building-150",
+      "door": {
+        "x": 412,
+        "z": 199.15
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "coastal-building-151",
+      "door": {
+        "x": 212.6,
+        "z": 16.65
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 293
+    },
+    {
+      "id": "coastal-building-152",
+      "door": {
+        "x": 212.6,
+        "z": -0.3500000000000001
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 291
+    },
+    {
+      "id": "coastal-building-153",
+      "door": {
+        "x": 212.6,
+        "z": -18.340000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 291
+    },
+    {
+      "id": "coastal-building-154",
+      "door": {
+        "x": 212.6,
+        "z": 48.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 293
+    },
+    {
+      "id": "coastal-building-155",
+      "door": {
+        "x": 212.6,
+        "z": 81.35
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 291
+    },
+    {
+      "id": "coastal-building-156",
+      "door": {
+        "x": 412,
+        "z": 180.65
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "coastal-building-157",
+      "door": {
+        "x": 88.03999999999999,
+        "z": 118.44999999999999
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 675
+    },
+    {
+      "id": "coastal-building-158",
+      "door": {
+        "x": 163.04000000000002,
+        "z": 118.44999999999999
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 475
+    },
+    {
+      "id": "coastal-building-159",
+      "door": {
+        "x": 208.04000000000002,
+        "z": 120.33999999999999
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 293
+    },
+    {
+      "id": "coastal-building-160",
+      "door": {
+        "x": 38.480000000000004,
+        "z": 156.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 751
+    },
+    {
+      "id": "coastal-building-161",
+      "door": {
+        "x": 158.48000000000002,
+        "z": 156.45
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 487
+    },
+    {
+      "id": "coastal-building-162",
+      "door": {
+        "x": 427,
+        "z": 215.55
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 3
+    },
+    {
+      "id": "coastal-building-163",
+      "door": {
+        "x": 78.92,
+        "z": 177.45
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 687
+    },
+    {
+      "id": "coastal-building-164",
+      "door": {
+        "x": 153.92000000000002,
+        "z": 179.34
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 499
+    },
+    {
+      "id": "coastal-building-165",
+      "door": {
+        "x": 221.54690258141036,
+        "z": 44.47053309139574
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 289
+    },
+    {
+      "id": "coastal-building-166",
+      "door": {
+        "x": 239.9945542404974,
+        "z": 46.496001841909056
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 128
+    },
+    {
+      "id": "coastal-building-167",
+      "door": {
+        "x": 221.31059789385048,
+        "z": 59.363685668699574
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 289
+    },
+    {
+      "id": "coastal-building-168",
+      "door": {
+        "x": 427,
+        "z": 198.55
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "coastal-building-169",
+      "door": {
+        "x": 197.6,
+        "z": 82.25
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 295
+    },
+    {
+      "id": "coastal-building-170",
+      "door": {
+        "x": 29.23436533914876,
+        "z": 160.0949540563065
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 775
+    },
+    {
+      "id": "coastal-building-171",
+      "door": {
+        "x": 238.18950414812818,
+        "z": 61.38915441921289
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 129
+    },
+    {
+      "id": "coastal-building-172",
+      "door": {
+        "x": 236.42019762194448,
+        "z": 76.28230699651672
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 129
+    },
+    {
+      "id": "coastal-building-173",
+      "door": {
+        "x": 233.63219945947318,
+        "z": 91.17545957382055
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 129
+    },
+    {
+      "id": "coastal-building-174",
+      "door": {
+        "x": 427,
+        "z": 179.75
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "coastal-building-175",
+      "door": {
+        "x": 230.2842187600953,
+        "z": 106.06861215112437
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 237
+    },
+    {
+      "id": "coastal-building-176",
+      "door": {
+        "x": 228.50014523266435,
+        "z": 126.49600184190905
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 236
+    },
+    {
+      "id": "coastal-building-177",
+      "door": {
+        "x": 226.8201976219445,
+        "z": 141.38915441921287
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 277
+    },
+    {
+      "id": "coastal-building-178",
+      "door": {
+        "x": 226.80232583885171,
+        "z": 156.28230699651672
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 277
+    },
+    {
+      "id": "coastal-building-179",
+      "door": {
+        "x": 208.13624127529758,
+        "z": 169.14999082330723
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 307
+    },
+    {
+      "id": "coastal-building-180",
+      "door": {
+        "x": 397,
+        "z": 288.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 7
+    },
+    {
+      "id": "coastal-building-181",
+      "door": {
+        "x": 223.24584100339158,
+        "z": 171.17545957382055
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 289
+    },
+    {
+      "id": "coastal-building-182",
+      "door": {
+        "x": 352.8069645705308,
+        "z": 300.9504890193362
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 3
+    },
+    {
+      "id": "coastal-building-183",
+      "door": {
+        "x": -29.358542479451508,
+        "z": 42.871645523098664
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 979
+    },
+    {
+      "id": "coastal-building-184",
+      "door": {
+        "x": -12.77713466711903,
+        "z": 16.634453525812848
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 903
+    },
+    {
+      "id": "coastal-building-185",
+      "door": {
+        "x": -10.903049524455756,
+        "z": -5.69839442425782
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 845
+    },
+    {
+      "id": "coastal-building-186",
+      "door": {
+        "x": 267,
+        "z": 307.34000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 155
+    },
+    {
+      "id": "coastal-building-187",
+      "door": {
+        "x": -47.3966119775855,
+        "z": 19.445581239807755
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1051
+    },
+    {
+      "id": "coastal-building-188",
+      "door": {
+        "x": -30.1124222367543,
+        "z": -6.791610757478065
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 981
+    },
+    {
+      "id": "coastal-building-189",
+      "door": {
+        "x": -61.9660065677504,
+        "z": 3.262609360944859
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1055
+    },
+    {
+      "id": "coastal-building-190",
+      "door": {
+        "x": -240.13914323540217,
+        "z": -213.94618372334156
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1763
+    },
+    {
+      "id": "coastal-building-191",
+      "door": {
+        "x": -280.9127332790385,
+        "z": -203.23231100328186
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1833
+    },
+    {
+      "id": "coastal-building-192",
+      "door": {
+        "x": 397,
+        "z": 307.34000000000003
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 9
+    },
+    {
+      "id": "coastal-building-193",
+      "door": {
+        "x": -82.10955975861016,
+        "z": -20.966642849088203
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1189
+    },
+    {
+      "id": "coastal-building-194",
+      "door": {
+        "x": -256.9735342642299,
+        "z": -191.90502853165904
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 1789
+    },
+    {
+      "id": "coastal-building-195",
+      "door": {
+        "x": 397,
+        "z": 322.85
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 7
+    },
+    {
+      "id": "coastal-building-196",
+      "door": {
+        "x": 281.65999999999997,
+        "z": 328
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 119
+    },
+    {
+      "id": "coastal-building-197",
+      "door": {
+        "x": 300.54999999999995,
+        "z": 358
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 43
+    },
+    {
+      "id": "coastal-building-198",
+      "door": {
+        "x": 315.65999999999997,
+        "z": 388
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    },
+    {
+      "id": "coastal-building-199",
+      "door": {
+        "x": 390.45000000000005,
+        "z": 373
+      },
+      "clear": true,
+      "reachable": true,
+      "points": 5
+    }
+  ]
+}

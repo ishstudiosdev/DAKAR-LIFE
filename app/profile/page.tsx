@@ -36,7 +36,7 @@ export default function Profile() {
         <div className="px-5 pb-6">
           <div className="-mt-10 flex items-end gap-4">
             <div className="relative grid h-20 w-20 place-items-center rounded-2xl border-4 border-[#2a1810] bg-[#3f4538]">
-              <ModelPreview compact skinTone={player.skinTone} hairStyle={player.hairStyle} accessory={player.accessory} gender={player.gender} outfit={player.outfit} />
+              <ModelPreview compact skinTone={player.skinTone} hairStyle={player.hairStyle} accessory={player.accessory} gender={player.gender} outfit={player.outfit} facialFeatures={player.facialFeatures} />
               {player.isPresident && (
                 <span className="absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-full border-2 border-[#2a1810] bg-[#e8a045] text-black shadow-lg">
                   <Crown size={16} weight="fill" />

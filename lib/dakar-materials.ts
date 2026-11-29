@@ -8,21 +8,34 @@ const SURFACES: Partial<Record<MaterialRole, {metres:number;normal:number;roughn
   wood:{metres:2,normal:.28,roughness:.68}, fabric:{metres:.7,normal:.28,roughness:.92}, stone:{metres:2,normal:.45,roughness:.9},
 };
 /** Shared real CC0 color/normal/roughness maps; map UVs are measured in metres. */
-export function createDakarMaterials(options: { surfaces?: MaterialRole[]; grass?: boolean } = {}) {
+export function createDakarMaterials(options: { surfaces?: MaterialRole[]; grass?: boolean; streamTextures?: boolean } = {}) {
   const loader = new THREE.TextureLoader(), ownedTextures = new Set<THREE.Texture>(), cache = new Map<string, THREE.MeshStandardMaterial>();
   const maps = new Map<MaterialRole, {map:THREE.Texture;normalMap:THREE.Texture;roughnessMap:THREE.Texture}>(), failures: string[] = [];
   let disposed = false;
   const jobs:Promise<void>[]=[];
+  const pending = new Set<() => void>();
+  const neutral = (normal: boolean) => {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = normal ? '#8080ff' : '#ffffff'; ctx.fillRect(0, 0, 1, 1);
+    return canvas;
+  };
+  const white = options.streamTextures ? neutral(false) : undefined;
+  const flatNormal = options.streamTextures ? neutral(true) : undefined;
   const texture = (url:string,color:boolean) => {
-    const map = loader.load(url,()=>{if(disposed)map.dispose();},undefined,()=>{failures.push(url);});
+    let map!: THREE.Texture;
+    jobs.push(new Promise<void>((resolve,reject)=>{
+      pending.add(resolve);
+      map=loader.load(url,loaded=>{
+        pending.delete(resolve);if(disposed)loaded.dispose();resolve();
+      },undefined,()=>{
+        pending.delete(resolve);failures.push(url);
+        if(disposed||options.streamTextures)resolve();else reject(new Error('Texture failed: '+url));
+      });
+    }));
     map.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     map.wrapS=map.wrapT=THREE.RepeatWrapping; map.anisotropy=8; ownedTextures.add(map);
-    jobs.push(new Promise<void>((resolve,reject)=>{
-      if(map.image) {resolve();return;}
-      // LoadingManager callbacks do not own a map twice; image completion is polled only during startup.
-      const started=performance.now();
-      const check=()=>{if(disposed){resolve();return;}if(map.image){resolve();return;}if(failures.includes(url)||performance.now()-started>30000){reject(new Error('Texture failed: '+url));return;}setTimeout(check,60);};check();
-    }));
+    if(white&&!map.image){map.image=url.includes('-normal.')?flatNormal:white;map.needsUpdate=true;}
     return map;
   };
   for(const role of options.surfaces ?? Object.keys(SURFACES) as MaterialRole[])maps.set(role,{map:texture(`/materials/dakar/${role}-color.jpg`,true),normalMap:texture(`/materials/dakar/${role}-normal.jpg`,false),roughnessMap:texture(`/materials/dakar/${role}-roughness.jpg`,false)});
@@ -58,7 +71,7 @@ export function createDakarMaterials(options: { surfaces?: MaterialRole[]; grass
     mat.name=`Dakar furniture ${role} ${color??'natural'}`;mat.userData.materialRole=role;cache.set(key,mat);return mat;
   };
   const neighborhoodMaterial=(role:string,color:string)=>{const key='neighborhood:'+role+':'+color;let m=cache.get(key);if(m)return m;const original=material(role==='leaf'?'paint':role as MaterialRole,color);m=original.clone();m.color.set(color);m.map=null;m.roughness=.87;if(role==='leaf')m.side=THREE.DoubleSide;m.name=key;m.userData.materialRole=role;cache.set(key,m);return m;};
-  return {ready,failures,material,furnitureMaterial,neighborhoodMaterial,dispose(){disposed=true;ownedTextures.forEach(t=>t.dispose());cache.forEach(m=>m.dispose());},get textureCount(){return ownedTextures.size;},get materialCount(){return cache.size;}};
+  return {ready,failures,material,furnitureMaterial,neighborhoodMaterial,dispose(){disposed=true;for(const finish of pending)finish();pending.clear();ownedTextures.forEach(t=>t.dispose());cache.forEach(m=>m.dispose());},get textureCount(){return ownedTextures.size;},get materialCount(){return cache.size;}};
 }
 
 function inferRole(mesh:THREE.Mesh,material:THREE.MeshStandardMaterial,defaultRole?:MaterialRole):MaterialRole {

@@ -1,21 +1,27 @@
-# Neighborhood blockout progress
+# Original Dakar redesign: completion status
 
-This document records the earlier neighborhood study. Current full-city implementation and release status are in [dakar-city/release-notes.md](dakar-city/release-notes.md).
+Scope: Original Dakar and its southern duplicate. Imported-map data remains unchanged. No commit or GitHub push; wait for the user's explicit request.
 
-## Current revision - 2026-10-20
+Completed: forty original businesses in four downtown districts, sixteen homes in the residential north, distinct color/material palettes, ten connected streets, wide sidewalks with protected walking strips, three lawn gardens, whole-block curb clipping, camera rotation/top/angled controls, area texture presets/custom PNG/physical tiling, browser draft migration, district labels and full-map framing. All changes are stored locally.
 
-The opt-in /game/neighborhood implements the revised fictional eight-block neighborhood: 44 plots, 15 homes, genuine shared-wall residential rows with street-facing doors and corner shops, continuous market/balcony shopfronts, and pedestrian music/community plazas with four garden beds and a statue each. Five existing destinations remain home, cafe, market, clothing and music studio.
+Validation: layout/schema/curb geometry/resource ownership/overview visibility and all fifty-six walkable destinations passed. Production editor controls, mobile viewport, residential-to-cafe walk, venue entry and exit passed. Final expanded-overview fog/depth adjustment passed the rebuilt production preview: overview far range1008m, street180m, no material-load failures. All requested work is complete locally.
 
-Intent: test a short walk from home via the market shortcut, commercial street or coastal promenade using the existing 1.8 m avatar. The 192 x 160 m layout uses typed data for geometry, collision, routing, the debug map and inspector. Existing city saves, coordinates, interiors, controls and venue economy remain authoritative. No combat, failure timer or new rewards are introduced. Roads remain crossable in this traffic-free prototype; the inspector validates overlaps, bounds and every entrance route, with JSON export for session edits.
+Evidence: artifacts/dakar-districts/final-evidence.md. Authored map: public/maps/dakar-editor.json. Original backup: output/map-backups/dakar-before-districts.json. CC0 texture source manifest: public/materials/dakar-neighborhoods/manifest.json.
 
-Current fixes: camera rays pull before buildings; initial yaw faces away from home; coastal plot-edit bounds accept the authored x=20 row; north/west window glass protrusion is fixed. The mobile destination picker sits below navigation (top-40, sm:top-28). Opening the layout map clears the old route; returning to player view retains the selected route.
+## Original Dakar river crossing — 2026-10-25
+Replaced Downtown Boulevard 0 with a river and added two reusable bridge assets at the existing avenue crossings. Shared water/rail collision routes characters across the decks; all 63 previously reachable destinations remain reachable. Moved twelve former boulevard lamps onto the banks and trimmed side-street approaches. Changes are local; no push. Evidence: artifacts/dakar-river/final-evidence.md.
 
-The user authorized one local Blender asset this turn, overriding the initial no-new-assets constraint only for this original bronze baobab sculpture. Editable .blend, GLB, generator, rendered preview and metrics exist. The model is 2 m high, 1.249 x 1.270 m across, grounded at Y=0: 5,999 triangles, three materials, zero textures, 137,444-byte GLB. Async addWorldAssets integration loads once per scene with cleanup and fallback markers. Existing stone plinths remain. No external generation, map import or generation cost was used.
 
-Final production build, latest layout/navigation suite and diff check passed. Earlier avatar rig/scale and 37-interior checks also passed. A UI-created isolated QA character completed production-browser home entry/exit, a measured 3.2967 m keyboard walk, an accepted coastal-home height edit, and a map-selected route to the community plaza (target 84,111; actual 83.9853,110.8824). Final desktop 1280x720 and mobile 390x844 screenshots were inspected; the mobile layout has no overflow and navigation/picker bounds do not overlap. The Blender sculpture is visible on the existing plinth.
+## Original Dakar business frontages — 2026-10-25
+Aligned all 51 business instances with their nearest road and a 3 m asphalt-to-front-wall setback. Added a small access street through downtown's interior rows. All 68 entrances now clear and reachable; homes, river, bridge assets and imported maps preserved. Local changes only. Evidence: artifacts/dakar-frontages/final-evidence.md.
 
-Local production demo: http://127.0.0.1:3000/game/neighborhood. Latest captures: output/playwright/neighborhood-plaza.png and output/playwright/neighborhood-mobile-plaza.png. Earlier street/map/home captures predate only the final two UI fixes; neighborhood-mobile.png is a superseded overlap diagnostic. Console: zero errors and three legacy renderer/FBX warnings. The scene remains a simple blockout; no FPS/GPU measurements or premium-art claim. The other four venue browser transitions were not exercised, although all five destination routes and 37 interiors pass data tests.
 
-## Historical evidence - initial blockout only
+## Player camera choices - 2026-10-26
+Added Classic and Third person to Original Dakar, with the C shortcut and a saved local preference. Classic uses a feathered screen cutaway on city materials to keep the player visible through buildings and scenery; character materials are excluded and ground is preserved. Third person follows behind at about 5.7 m / 60 degrees FOV, supports drag/zoom, recenters after movement, and pulls in at walls. Its cutaway is disabled, correcting the reported green patch. Picking uses the rendered collision-adjusted camera. Unit checks and TypeScript pass; browser checks cover both modes, C, persistence and a 390x844 selector. Screenshots: output/playwright/camera-classic.png, camera-third-person.png, camera-mobile.png. No map edits or GitHub push.
 
-The previous 21-plot version passed its production build, HTTP 200 and original geometry/navigation checks. Offline SVG/PNG/geometry renders and the 161-box/two-batch count describe that version, not the current revision. Earlier browser discovery failed; the current CLI connection supersedes that limitation without supplying the still-pending walkthrough evidence.
+## Coastal Dakar city build — active
+User now authorizes building the full coastal city in Original Dakar. Prior editor production build passed. Generator worker owns backed-up scene and deterministic placement; runtime worker owns low-poly landmarks and gameplay integration. Lead owns editor Load project, browser travel/performance/overview captures and final build. Real geography takes priority over concept. No GitHub push. Other maps preserved.
+
+## Coastal Dakar verification - November 2, 2026
+Verification complete with limitations. Build, TypeScript, all 250 routes, editor controls, walking, cafe entry/exit and mobile width pass. Fixed gameplay polygon coastline rendering. Remaining: slow full-map rendering, overview framing, startup texture timeout under load, mobile prompt overlaps controls. Report: artifacts/coastal-dakar/verification-2026-11-02.md. Local changes only; no commit/push. Preview: 127.0.0.1:3100.
+

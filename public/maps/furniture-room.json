@@ -2,12 +2,12 @@
   "version": 1,
   "objects": [
     {
-      "id": "teranga-family-sofa-kdkfn",
-      "sourceId": "furniture:teranga-family-sofa",
+      "id": "apartment-storage-double-bed-lf3qz",
+      "sourceId": "furniture:apartment-storage-double-bed",
       "position": [
-        -0.2,
+        -0.6,
         0,
-        -2.25
+        -1
       ],
       "rotation": [
         0,
@@ -21,31 +21,12 @@
       ]
     },
     {
-      "id": "timber-sling-lounge-chair-5zane",
-      "sourceId": "furniture:timber-sling-lounge-chair",
+      "id": "apartment-six-drawer-chest-ub3py",
+      "sourceId": "furniture:apartment-six-drawer-chest",
       "position": [
-        -2.45,
+        2.6,
         0,
-        -0.2
-      ],
-      "rotation": [
-        0,
-        0.7,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    {
-      "id": "teranga-low-coffee-table-e8erd",
-      "sourceId": "furniture:teranga-low-coffee-table",
-      "position": [
-        0,
-        0,
-        -0.25
+        -2.65
       ],
       "rotation": [
         0,
@@ -59,12 +40,12 @@
       ]
     },
     {
-      "id": "woven-sand-family-rug-sqy0i",
-      "sourceId": "furniture:woven-sand-family-rug",
+      "id": "everyday-side-table-mx5bo",
+      "sourceId": "furniture:everyday-side-table",
       "position": [
+        -1.8,
         0,
-        0.005,
-        -0.35
+        -1.6
       ],
       "rotation": [
         0,
@@ -78,12 +59,12 @@
       ]
     },
     {
-      "id": "cotton-shade-floor-lamp-mg6oe",
-      "sourceId": "furniture:cotton-shade-floor-lamp",
+      "id": "pebble-bedside-lamp-96ptu",
+      "sourceId": "furniture:pebble-bedside-lamp",
       "position": [
-        1.75,
-        0,
-        -2.4
+        -1.8,
+        0.48,
+        -1.6
       ],
       "rotation": [
         0,
@@ -97,12 +78,31 @@
       ]
     },
     {
-      "id": "living-room-rubber-plant-3v76b",
-      "sourceId": "furniture:living-room-rubber-plant",
+      "id": "apartment-standing-mirror-hpgpw",
+      "sourceId": "furniture:apartment-standing-mirror",
       "position": [
         -3,
         0,
-        -2.55
+        -2.5
+      ],
+      "rotation": [
+        0,
+        0.3,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "apartment-open-wardrobe-6ua8b",
+      "sourceId": "furniture:apartment-open-wardrobe",
+      "position": [
+        1.45,
+        0,
+        -3.1
       ],
       "rotation": [
         0,
@@ -116,16 +116,35 @@
       ]
     },
     {
-      "id": "teranga-media-sideboard-95evg",
-      "sourceId": "furniture:teranga-media-sideboard",
+      "id": "large-woven-apartment-rug-7vjjr",
+      "sourceId": "furniture:large-woven-apartment-rug",
       "position": [
-        2.8,
+        -0.6,
+        0.005,
+        0.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "canvas-laundry-hamper-uv5cq",
+      "sourceId": "furniture:canvas-laundry-hamper",
+      "position": [
+        -2.7,
         0,
         0.2
       ],
       "rotation": [
         0,
-        -1.5707963267948966,
+        0,
         0
       ],
       "scale": [
@@ -135,130 +154,16 @@
       ]
     },
     {
-      "id": "side-table-leafy-plant-tc6a5",
-      "sourceId": "furniture:side-table-leafy-plant",
+      "id": "living-room-rubber-plant-77k84",
+      "sourceId": "furniture:living-room-rubber-plant",
       "position": [
         2.8,
-        0.54,
-        -0.3
+        0,
+        2.3
       ],
       "rotation": [
         0,
         0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    {
-      "id": "reading-books-and-candle-kd9d8",
-      "sourceId": "furniture:reading-books-and-candle",
-      "position": [
-        0.12,
-        0.42,
-        -0.23
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    {
-      "id": "woven-living-room-basket-leg3y",
-      "sourceId": "furniture:woven-living-room-basket",
-      "position": [
-        -1.8,
-        0,
-        -2.4
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    {
-      "id": "dakar-abstract-wall-pair-0pq0l",
-      "sourceId": "furniture:dakar-abstract-wall-pair",
-      "position": [
-        -0.2,
-        1.52,
-        -3.38
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    {
-      "id": "large-companion-cushion-po2ek",
-      "sourceId": "furniture:large-companion-cushion",
-      "position": [
-        1.6,
-        0,
-        1.5
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    {
-      "id": "stacking-ring-toy-56ko8",
-      "sourceId": "furniture:stacking-ring-toy",
-      "position": [
-        1.65,
-        0,
-        0.8
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
-    },
-    {
-      "id": "apartment-open-bookcase-s87fa",
-      "sourceId": "furniture:apartment-open-bookcase",
-      "position": [
-        -3.45,
-        0,
-        1.1
-      ],
-      "rotation": [
-        0,
-        1.5707963267948966,
         0
       ],
       "scale": [

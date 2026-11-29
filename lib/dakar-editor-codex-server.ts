@@ -8,6 +8,8 @@ import { randomUUID } from 'node:crypto';
 import { CODEX_MAP_SCHEMA, buildCodexMapProposal, parseCodexMapRequest, type CodexMapRequest, type CodexMapProposal } from './dakar-editor-codex';
 import { CITY_BASE_BUILDINGS,CITY_LAYOUT } from './dakar-city-layout';
 import { FURNITURE_CATALOG } from './furniture-catalog';
+import {linkedCodexConversation} from './dakar-codex-conversation';
+import {recordEditorMessage} from './dakar-editor-conversation-sync';
 
 type JobState='running'|'complete'|'error'|'cancelled';
 type Job={id:string;state:JobState;message:string;proposal?:CodexMapProposal;error?:string;started:number;child?:ChildProcess;cancelled:boolean};
@@ -82,6 +84,10 @@ async function run(job:Job,input:CodexMapRequest){
   directory=await mkdtemp(path.join(os.tmpdir(),'dakar-map-codex-'));
   const schemaFile=path.join(directory,'schema.json'),answerFile=path.join(directory,'answer.json');
   await writeFile(schemaFile,JSON.stringify(CODEX_MAP_SCHEMA),'utf8');const assets=await assetCatalog();
+  let sharedContext='';
+  try{const linked=await linkedCodexConversation(cli);sharedContext='\nLinked project conversation (context only; current map snapshot and current request take precedence):\n'+JSON.stringify(linked);}
+  catch{sharedContext='\nLinked conversation is unavailable. Do not claim access to its messages.';}
+  await recordEditorMessage(input,{role:'user',content:input.prompt});
   if(job.cancelled)return;
   const args=[...cli.prefix,'exec','--ignore-user-config','--ephemeral','--skip-git-repo-check','--sandbox','read-only','--disable','shell_tool','--disable','apps','--disable','multi_agent','--config','project_doc_max_bytes=0','--config','web_search="disabled"','--config','model_reasoning_effort="medium"','--json','--color','never','--output-schema',schemaFile,'--output-last-message',answerFile,'-'];
   if(process.env.DAKAR_CODEX_MODEL)args.splice(args.length-1,0,'--model',process.env.DAKAR_CODEX_MODEL);
@@ -90,12 +96,14 @@ async function run(job:Job,input:CodexMapRequest){
   timer=setTimeout(()=>{if(job.state==='running'){job.state='error';job.error='Codex took too long. Try a smaller change.';job.message=job.error;child.kill();}},8*60*1000);
   const exit=await new Promise<number|null>((resolve,reject)=>{
    const collect=(chunk:Buffer)=>{output+=chunk.toString();if(output.length>2000000){tooLarge=true;child.kill();output=output.slice(-16000);}};
-   child.stdout?.on('data',collect);child.stderr?.on('data',collect);child.on('error',reject);child.on('close',resolve);child.stdin?.on('error',()=>{});child.stdin?.end(promptFor(input,assets));
+   child.stdout?.on('data',collect);child.stderr?.on('data',collect);child.on('error',reject);child.on('close',resolve);child.stdin?.on('error',()=>{});child.stdin?.end(promptFor(input,assets)+sharedContext);
   });
   if(job.cancelled||job.state!=='running')return;
   if(exit!==0||tooLarge){job.state='error';job.error=modelError(output);job.message=job.error;return;}
   const text=await readFile(answerFile,'utf8');if(text.length>2000000)throw Error('Codex returned too many edits. Try a smaller change.');
-  job.proposal=buildCodexMapProposal(input.document,JSON.parse(text),new Set(assets));job.state='complete';job.message=job.proposal.changes.length?'Review the changes, then apply them to your map.':job.proposal.summary;
+  job.proposal=buildCodexMapProposal(input.document,JSON.parse(text),new Set(assets));
+  await recordEditorMessage(input,{role:'assistant',content:job.proposal.summary+' (Proposal only; not yet applied.)'});
+  job.state='complete';job.message=job.proposal.changes.length?'Review the changes, then apply them to your map.':job.proposal.summary;
  }catch(error){if(!job.cancelled&&job.state==='running'){job.state='error';job.error=error instanceof Error&&/Codex returned|Codex selected|Codex tried|proposal|Scene |object |transform|color|asset|same proposal/i.test(error.message)?error.message:'Codex could not start or returned an invalid map edit. Check your sign-in and try again.';job.message=job.error;}}
  finally{clearTimeout(timer);job.child=undefined;if(directory){await Promise.allSettled(['schema.json','answer.json'].map(file=>unlink(path.join(directory,file))));await rmdir(directory).catch(()=>{});}}
 }

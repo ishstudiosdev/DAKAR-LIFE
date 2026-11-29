@@ -6,6 +6,7 @@ import {
   heartbeat,
   subscribeToOnlinePlayers,
   upsertPlayer,
+  updatePlayerAppearance,
   type OnlinePlayer,
 } from "@/lib/multiplayer";
 import { decayNeeds, needsThatCrossedWarning } from "@/lib/needs-decay";
@@ -16,8 +17,12 @@ import { CLOTHING, clothingQuote } from "@/lib/clothing-shop";
 import { beginClothingPurchase, finishClothingPurchase, refundClothingPurchase } from "@/lib/clothing-purchase";
 import { VEHICLES } from "@/lib/garage";
 import { migrateGarage } from "@/lib/vehicle-migration";
+import {appearanceStoragePatch} from '@/lib/player-appearance-sync';
+import {faceKey} from '@/lib/facial-features';
 import { beginVehiclePurchase, finishVehiclePurchase, refundVehiclePurchase } from "@/lib/vehicle-purchase";
 export type Player = {
+  vertexAppearance?: import('@/lib/vertex-test-appearance').VertexTestAppearance;
+  facialFeatures?: import('@/lib/facial-features').FacialFeatures;
   luxury?: import('@/lib/luxury').LuxuryLoadout;
   progressionApplied?: {version:number;careAt?:number;totals:{money:number;xp:number;status:number};needs:import('@/lib/needs-decay').Needs;equipped:import('@/lib/luxury').LuxuryLoadout};
   pendingVehicle?: {id:string;cost:number};
@@ -27,6 +32,8 @@ export type Player = {
   startingOutfit?: { outfit: string; outfitColor: string };
   homeLights?: Record<string,boolean>;
   /** "Ta première journée à Dakar" progress; absent for players who never get it. */
+  neighborhoodWork?: import("@/lib/neighborhood-work").NeighborhoodWork;
+  starterTrip?: import("@/lib/starter-trip").StarterTrip;
   firstDay?: import("@/lib/first-day").FirstDay;
   homeLayout?: import('@/lib/home-layout').FurniturePlacement[];
   username: string;
@@ -182,6 +189,17 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (hydrated)
       localStorage.setItem("dakarlife-player", JSON.stringify(player));
   }, [player, hydrated]);
+  useEffect(()=>{
+    if(!hydrated)return;
+    const changed=(event:StorageEvent)=>{
+      if(event.key!=='dakarlife-player'||!event.newValue)return;
+      try{
+        const incoming:unknown=JSON.parse(event.newValue);
+        setPlayer(current=>{const patch=appearanceStoragePatch(current,incoming);return patch?{...current,...patch}:current;});
+      }catch{/* A malformed external save must not replace the current player. */}
+    };
+    window.addEventListener('storage',changed);return()=>window.removeEventListener('storage',changed);
+  },[hydrated]);
 
   // Daily rent: settled once per real day on the first load of that day,
   // whichever page the player opens.
@@ -275,6 +293,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     heartbeat(supabaseId, player.location);
   }, [player.location, supabaseId]);
 
+  const facialAppearanceKey=faceKey(player.facialFeatures);
+  useEffect(()=>{
+    if(isDemo || !supabaseId || !hydrated || !player.joined)return;
+    const timer=setTimeout(()=>{void updatePlayerAppearance(supabaseId,playerRef.current).catch(()=>console.warn('Appearance sync unavailable; local character remains saved.'));},500);
+    return ()=>clearTimeout(timer);
+  },[supabaseId,hydrated,player.joined,player.skinTone,player.hairStyle,player.hairColor,player.eyeShape,player.outfit,player.outfitColor,facialAppearanceKey]);
+
   const update = (change: Partial<Player> | ((x: Player) => Partial<Player>)) =>
     setPlayer((x) => {
       const patch = typeof change === "function" ? change(x) : change;
@@ -286,6 +311,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           "dakarlife-character-v3",
           JSON.stringify({
             username: next.username,
+            vertexAppearance: next.vertexAppearance,
             gender: next.gender,
             skinTone: next.skinTone,
             hairStyle: next.hairStyle,
@@ -293,6 +319,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             facialHair: next.facialHair,
             eyeShape: next.eyeShape,
             faceShape: next.faceShape,
+            facialFeatures: next.facialFeatures,
             bodyBuild: next.bodyBuild,
             accessory: next.accessory,
             height: next.height,

@@ -10,7 +10,9 @@ import { makeBuilding, windowFrame, hipRoof, rail, pot, bench, lamp, terraceTabl
 import type { StudyBuilding } from './city-study-layout';
 import { applyDakarMaterials, type DakarMaterialLibrary, type MaterialRole } from './dakar-materials';
 import { addWorld3DFoliage } from './world-3d-foliage';
+import streetVariants from './merged-street-assets.json';
 import { createEditorObject } from './dakar-editor-objects';
+import type { EditorArea } from './dakar-editor-data';
 import type { FoliagePlacement, FoliageModel } from './world-3d-foliage-layout';
 
 const WOOD=new Set(['#936b48','#604b37','#b78a5b','#c8a778','#b17d56','#78553e','#b78a5b','#ac9a77','#bfae86']);
@@ -135,16 +137,28 @@ function buildShell(k:CityKit,district:THREE.Group,b:CityBuilding){
 export type CityCar={root:THREE.Group;kind:'sedan'|'taxi'|'rapide';position:Point;yaw:number;length:number;width:number;traffic?:boolean};
 // The user will supply replacement car references; the supplied car rapide remains.
 export const CITY_PERSONAL_CARS_ENABLED=false;
-export function createDakarCityArt(materials:DakarMaterialLibrary, options:{environmentOnly?:boolean}={}){
+export function createDakarCityArt(materials:DakarMaterialLibrary, options:{environmentOnly?:boolean;streetAssets?:boolean}={}){
   const editableDocument=getActiveCityEditorDocument();
   const editableEnvironment=Boolean(editableDocument),neighborhood=createNeighborhoodSurfaces(editableDocument??{version:1,objects:[]},materials.failures);
   const kit=new CityKit(),root=new THREE.Group(),ground=new THREE.Group(),districts=new Map<string,THREE.Group>(),streetProps=new THREE.Group(),dynamic=new THREE.Group();
   root.name='Dakar Life · rebuilt original city';root.add(ground,streetProps,dynamic);
   ground.name='Textured roads, pavements and ground';streetProps.name='Street furniture, utility lines and plazas';
-  for(const area of editableDocument?.areas??[{id:'base',minX:CITY_LAYOUT.land.minX,maxX:CITY_LAYOUT.land.maxX,minZ:CITY_LAYOUT.land.minZ,maxZ:CITY_LAYOUT.land.maxZ}]){const grassy='groundRole' in area&&area.groundRole==='grass',patch=surface(kit,ground,[(area.minX+area.maxX)/2,grassy?.005:-.15,(area.minZ+area.maxZ)/2],[area.maxX-area.minX,grassy?.02:.27,area.maxZ-area.minZ],'#c3baa6',grassy?'grass':'paving',0);patch.userData.neighborhoodSurface=grassy?'grass':'ground';patch.userData.neighborhoodAreaId=area.id;}
+  const landAreas:EditorArea[]=editableDocument?.areas??[{id:'base',name:'Original Dakar',kind:'city',...CITY_LAYOUT.land}];
+  for(const area of landAreas){
+    const grassy=area.groundRole==='grass';
+    let patch:THREE.Mesh;
+    if(area.points){
+      const geometry=new THREE.ShapeGeometry(new THREE.Shape(area.points.map(p=>new THREE.Vector2(p.x,-p.z))));
+      geometry.rotateX(-Math.PI/2);
+      patch=kit.mesh(ground,geometry,[0,grassy?.015:-.015,0],'#c3baa6');
+      patch.castShadow=false;
+      patch.userData.materialRole=grassy?'grass':'paving';
+    }else patch=surface(kit,ground,[(area.minX+area.maxX)/2,grassy?.005:-.15,(area.minZ+area.maxZ)/2],[area.maxX-area.minX,grassy?.02:.27,area.maxZ-area.minZ],'#c3baa6',grassy?'grass':'paving',0);
+    patch.userData.neighborhoodSurface=grassy?'grass':'ground';patch.userData.neighborhoodAreaId=area.id;
+  }
   // Ocean and coastline stay outside the land collider; tiled normals carry a restrained surface sheen.
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:'#527f83',roughness:.32,metalness:.18}));sea.rotation.x=-Math.PI/2;sea.position.set(-230,-.28,0);sea.receiveShadow=true;root.add(sea);
-  surface(kit,ground,[-98,-.04,0],[12,.06,144],'#cabf9b','stone',0);
+  if(!landAreas.some(area=>area.points))surface(kit,ground,[-98,-.04,0],[12,.06,144],'#cabf9b','stone',0);
   for(const r of CITY_LAYOUT.roads){
     for(let i=1;i<r.points.length;i++){
       const a=r.points[i-1],b=r.points[i];ribbon(kit,ground,a,b,r.width+2*(r.sidewalkWidth??2.2),.08,'#c9c5b5','paving');
@@ -251,10 +265,40 @@ export function createDakarCityArt(materials:DakarMaterialLibrary, options:{envi
     const group=template.clone(true);group.position.set(p.x,.15,p.z);group.rotation.y=yaw;dynamic.add(group);
     const car:CityCar={root:group,kind,position:{...p},yaw,length:kind==='rapide'?5.7:4.5,width:kind==='rapide'?2.5:2.22,traffic};cars.push(car);return car;
   };
+  async function addStarterSedan(position:Point,yaw:number,color:string){
+    const asset=await new GLTFLoader().loadAsync('/models/city-study/vehicles/teranga-sedan.glb');
+    if(disposed){disposeStudy(asset.scene);return null;}
+    asset.scene.traverse(o=>{
+      if(!(o instanceof THREE.Mesh))return;
+      o.castShadow=true;o.receiveShadow=true;
+      for(const m of Array.isArray(o.material)?o.material:[o.material])
+        if(m instanceof THREE.MeshStandardMaterial&&m.name==='Sea glass teal paint')m.color.set(color);
+    });
+    carTemplates.set('sedan',asset.scene);
+    return addCar('sedan',position,yaw);
+  }
   const editedGroup=new THREE.Group();dynamic.add(editedGroup);
-  const editedReady=options.environmentOnly?Promise.resolve():Promise.all((getActiveCityEditorDocument()?.objects??[]).filter(o=>!o.hidden).map(async item=>{const object=await createEditorObject(item,materials);if(disposed){disposeStudy(object);return;}editedGroup.add(object);})).then(()=>{if(!disposed)bakeStudyGroup(editedGroup,24,true);});
-  const ready=Promise.all([materials.ready,neighborhood.ready,plants.ready,carsReady,monumentReady,editedReady]).then(()=>undefined);void ready.catch(()=>{});
-  return {root,cars,ready,addCar,foliageCount:foliage.length,districts,
+  async function loadEditedObjects(){
+    if(options.environmentOnly)return;
+    const items=(getActiveCityEditorDocument()?.objects??[]).filter(item=>!item.hidden);
+    const variants:Record<string,string>=streetVariants;
+    let next=0,failed=false;
+    async function loadNext(){
+      while(!disposed&&!failed&&next<items.length){
+        const item=items[next++];
+        const url=options.streetAssets&&item.assetUrl?variants[item.assetUrl]:undefined;
+        try {
+          const object=await createEditorObject(url?{...item,assetUrl:url}:item,materials);
+          if(disposed)disposeStudy(object);else editedGroup.add(object);
+        } catch(error){failed=true;throw error;}
+      }
+    }
+    await Promise.all(Array.from({length:Math.min(6,items.length)},loadNext));
+    if(!disposed)bakeStudyGroup(editedGroup,24,true);
+  }
+  const editedReady=loadEditedObjects();
+  const ready=Promise.all([options.streetAssets?undefined:materials.ready,neighborhood.ready,plants.ready,carsReady,monumentReady,editedReady]).then(()=>undefined);void ready.catch(()=>{});
+  return {root,cars,ready,addCar,addStarterSedan,foliageCount:foliage.length,districts,
     setOverview(on:boolean){for(const g of districts.values())g.visible=true;root.userData.overview=on;},
     dispose(){disposed=true;neighborhood.dispose();plants.dispose();disposeStudy(root);carTemplates.forEach(c=>disposeStudy(c));kit.dispose();root.removeFromParent();}};
 }

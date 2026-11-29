@@ -1,0 +1,20 @@
+/** Original, lightweight meshes; dimensions in metres, pivot at ground centre. */
+export const VILLAGE_ASSETS = [
+  ['hut-sand', 'Village home · sand plaster & thatch'],
+  ['hut-clay', 'Village home · clay plaster & thatch'],
+  ['hut-lime', 'Village home · limewash & thatch'],
+  ['home-tin', 'Village home · patched metal roof'],
+  ['shop', 'Village boutique · timber counter & awning'],
+  ['produce-stall', 'Vegetable stall · woven baskets'],
+  ['cow', 'Grazing cow'], ['bull', 'Zebu bull'],
+  ['farm', 'Market garden · planted beds'],
+  ['pitch', 'Dirt football pitch · timber goals'],
+  ['pirogue-red', 'Fishing pirogue · red & yellow'],
+  ['pirogue-blue', 'Fishing pirogue · blue & green'],
+  ['acacia', 'Village shade tree'], ['well', 'Village well'],
+  ['courtyard', 'Courtyard · laundry, stools & water jars'],
+  ['fence', 'Woven compound fence · open entrance'],
+  ['mud', 'Muddy wheel ruts & puddles'],
+  ['fish-rack', 'Fishing landing · drying racks & nets'],
+  ['grass', 'Grazing grass & scrub'], ['surf', 'Shoreline foam'],
+].map(([id,name])=>({id:'village:'+id,name}));

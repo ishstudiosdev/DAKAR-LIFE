@@ -1,10 +1,11 @@
 import {applyDakarGardenCity} from './dakar-garden-city';
+import {coastalLandmarkObstacle} from './dakar-coastal-landmarks';
 import {neighborhoodObstacles} from './dakar-neighborhood-props';
 import {applyDakarBusinessFrontages} from './dakar-business-frontages';
 import {applyDakarRiver,dakarRiverBlocked} from './dakar-river';
 import {applyDakarDistrictDesign} from './dakar-district-design';
 import { NEIGHBORHOODS, type NeighborhoodId } from "./isometric-world";
-import { editorMapBounds, parseEditorDocument, type EditorDocument } from "./dakar-editor-data";
+import { containsEditorArea, editorMapBounds, parseEditorDocument, type EditorDocument } from "./dakar-editor-data";
 import { createDefaultEnvironmentObjects } from "./dakar-editor-environment";
 export { duplicateEditorMap, appendEditorArea, editorMapBounds } from "./dakar-editor-data";
 
@@ -183,12 +184,20 @@ export function getActiveCityEditorDocument(): EditorDocument | null { return ac
 /** Rebuild destination footprints and invalidate the route graph after authoring edits. */
 export function applyCityEditorDocument(input: EditorDocument): void {
   const document = normalizeEditorDocument(input);
+  if (document.cityId === 'merged') {
+    document.areas = document.areas?.map(area => {
+      if (area.id !== 'land-mw2h1k4b-dqez' || !area.points) return area;
+      return { ...area, maxZ: Math.max(area.maxZ, -109.5),
+        points: area.points.map(point => point.z >= -111 ? { ...point, z: -109.5 } : point) };
+    });
+  }
   const templates = new Map(CITY_BASE_BUILDINGS.map(b => [b.id, b]));
   const buildings: CityBuilding[] = [];
   for (const object of document.objects) {
-    const base = templates.get(object.sourceId) ?? templates.get(object.id);
+    const sourceId = object.sourceId.replace(/^(merged|partner):/, "");
+    const base = templates.get(sourceId) ?? templates.get(object.id);
     if (!base) {
-      if (object.sourceId.startsWith("furniture:") || object.sourceId.startsWith("prop:") || object.sourceId.startsWith("foliage:") || object.assetUrl) continue;
+      if (/^(furniture|prop|foliage|village):/.test(sourceId) || object.assetUrl) continue;
       throw new Error(`Unknown building template: ${object.sourceId}`);
     }
     if (object.hidden) continue;
@@ -214,9 +223,13 @@ export function applyCityEditorDocument(input: EditorDocument): void {
   const cityAreas = document.areas?.filter(a => a.kind !== "blank");
   plazas.splice(0, plazas.length, ...(cityAreas ? cityAreas.flatMap(a => CITY_BASE_PLAZAS.map(p => ({ ...p,
     id: `${a.id}-${p.id}`, x: p.x + (a.minX + a.maxX) / 2, z: p.z + (a.minZ + a.maxZ) / 2 }))) : CITY_BASE_PLAZAS.map(p => ({ ...p }))));
-  obstacles.splice(0, obstacles.length, ...document.objects.filter(o => !o.hidden && o.sourceId === "prop:monument").map(o => ({
+  obstacles.splice(0, obstacles.length, ...document.objects.filter(o => !o.hidden && o.sourceId.replace(/^(merged|partner):/, "") === "prop:monument").map(o => ({
     id: o.id, x: o.position[0] - 2.2 * o.scale[0], z: o.position[2] - 2.2 * o.scale[2], w: 4.4 * o.scale[0], d: 4.4 * o.scale[2] })));
   obstacles.push(...document.objects.filter(o=>!o.hidden).flatMap(neighborhoodObstacles));
+  obstacles.push(...document.objects.filter(o=>!o.hidden).flatMap(coastalLandmarkObstacle));
+  const coastal = document.areas?.some(a=>a.id==='coastal-peninsula');
+  const arrival = coastal ? document.roads?.find(r=>r.id==='corniche-ouest')?.points[0] : undefined;
+  Object.assign(CITY_LAYOUT.spawn,arrival??{x:-17.5,z:-17});
   solids.splice(0, solids.length, ...buildings.filter(b => !b.outdoor).map(b => ({ id: b.id,
     x: b.x - b.w / 2, z: b.z - b.d / 2, w: b.w, d: b.d })), ...obstacles);
   walkingGrid = null; lastStart = -1; lastParents = null;
@@ -243,8 +256,7 @@ const onLand = (p: Point, radius: number) => {
   const areas = activeEditorDocument?.areas;
   if (!areas?.length) return true;
   // Check the union, so adjacent area seams remain walkable and L-shaped gaps stay water.
-  return [-radius, radius].every(dx => [-radius, radius].every(dz => areas.some(a =>
-    p.x + dx >= a.minX && p.x + dx <= a.maxX && p.z + dz >= a.minZ && p.z + dz <= a.maxZ)));
+  return [-radius, 0, radius].every(dx => [-radius, 0, radius].every(dz => areas.some(a => containsEditorArea(a,p.x+dx,p.z+dz))));
 };
 
 export function cityWalkable(point: Point, radius = .3): boolean {

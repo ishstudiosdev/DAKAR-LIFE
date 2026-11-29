@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const {appearanceStoragePatch}=require('./load-ts.cjs')('lib/player-appearance-sync.ts');
+const female={gender:'Femme',skinTone:'#89583c',outfit:'streetwear',balance:100000,energy:70};
+const male={...female,gender:'Homme',skinTone:'#62402d',outfit:'male-indigo|tapered|cream',facialFeatures:{face:'square',eyes:'large',nose:'wide',mouth:'full'},balance:0,energy:0};
+const patch=appearanceStoragePatch(female,male);
+assert.equal(patch.gender,'Homme');assert.equal(patch.outfit,male.outfit);assert.equal(patch.balance,undefined);assert.equal(patch.energy,undefined);
+assert.equal(appearanceStoragePatch({...female,...patch},male),null,'equal appearances do not create a cross-tab write loop');
+assert.equal(appearanceStoragePatch(female,{gender:null,outfit:17,balance:0}),null);
+assert.equal(appearanceStoragePatch(female,null),null);
+console.log('Appearance synchronization preserves economy/progress and stops stale open tabs reverting the saved character.');

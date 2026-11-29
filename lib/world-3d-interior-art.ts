@@ -12,13 +12,31 @@ export function addDakarInterior(scene:THREE.Scene,room:BusinessInterior){
  const box=(w:number,h:number,d:number,x:number,y:number,z:number,c:THREE.ColorRepresentation)=>cityBox(scene,w,h,d,x,y,z,c);
  const render=(f:InteriorFixture)=>{
   const x=f.x+f.w/2-room.width/2,z=f.y+f.d/2-room.depth/2,w=f.w*.86,d=f.d*.86;
+  if(room.id==='book-cafe'&&f.kind==='shelf')return; // The custom wall bookcases replace these displays.
+  if(['street-kitchen','juice-bar','dibiterie','garden-club','sandaga-market','record-shop','craft-house','fish-market'].includes(room.id)&&f.kind==='shelf')return;
+  if(room.id==='fish-market'&&f.kind==='fish')return;
+  if(room.id==='craft-house'&&f.kind==='pottery')return;
+  if(room.id==='sandaga-market'&&f.kind==='produce')return;
+  if(room.id==='garden-club'&&f.kind==='planter')return;
+  if(room.id==='salon'&&f.kind==='chair')return;
+  if(room.id==='cafe'&&f.kind==='table'){
+   // Painted café furniture is authored locally so its contrast survives material remapping.
+   const dark=new THREE.MeshStandardMaterial({color:0x234f58,roughness:.75});
+   const cushion=new THREE.MeshStandardMaterial({color:0xb84f3c,roughness:.9});
+   const piece=(geo:THREE.BufferGeometry,mat:THREE.Material,px:number,py:number,pz:number)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;m.userData.dakarTextured=true;scene.add(m);};
+   piece(new THREE.CylinderGeometry(.66,.66,.07,32),dark,x,.77,z);
+   piece(new THREE.CylinderGeometry(.07,.1,.7,12),dark,x,.38,z);
+   piece(new THREE.CylinderGeometry(.37,.37,.05,24),dark,x,.04,z);
+   for(const side of [-1,1]){const cx=x+side*(f.w/2-.25);piece(new THREE.BoxGeometry(.42,.09,.42),cushion,cx,.48,z);piece(new THREE.BoxGeometry(.42,.52,.07),dark,cx,.76,z-.19);for(const dx of [-.16,.16])for(const dz of [-.15,.15])piece(new THREE.BoxGeometry(.05,.44,.05),dark,cx+dx,.22,z+dz);}
+   return;
+  }
   const common=models[f.kind];
   if(common){
    const count=f.kind==='chair'?Math.max(1,Math.floor(w/.75)):1;
-   for(let i=0;i<count;i++)placements.push({name:common[0],x:x+(i-(count-1)/2)*.8,z,height:common[1],maxWidth:w/count-.05,maxDepth:d,rotation:f.kind==='chair'?Math.PI:0});
+   for(let i=0;i<count;i++)placements.push({name:common[0],x:x+(i-(count-1)/2)*.8,z,height:common[1],maxWidth:w/count-.05,maxDepth:d,rotation:f.kind==='chair'?Math.PI:0,tint:room.id==='cafe'&&f.kind==='table'?0x5c8583:undefined});
    if(f.kind==='table'){
     cylinder(scene,.18,.035,x,.8,z,0xe7d8bb);cylinder(scene,.06,.13,x+.3,.85,z+.1,0x8d4138);
-    for(const side of [-1,1])placements.push({name:'Chair_1',x:x+side*(f.w/2-.25),z,height:.9,maxWidth:.45,maxDepth:d*.65,rotation:-side*Math.PI/2});
+    for(const side of [-1,1])placements.push({name:'Chair_1',x:x+side*(f.w/2-.25),z,height:.9,maxWidth:.45,maxDepth:d*.65,rotation:-side*Math.PI/2,tint:room.id==='cafe'?0x588681:undefined});
    }
    if(f.kind==='shelf')for(let row=0;row<4;row++)for(let i=0;i<6;i++)box(.09,.23,.14,x-.4+i*.15,.4+row*.4,z+.13,[0xb7654e,0x557c81,0xc2a14f,0xd2baa0][(i+row)%4]);
    return;
@@ -37,7 +55,7 @@ export function addDakarInterior(scene:THREE.Scene,room:BusinessInterior){
    const h=f.kind==='screen'?Math.min(2,w*.58):1.8;
    box(w,h,.12,x,1.5,z,room.trim);box(w-.12,h-.12,.04,x,1.5,z+.085,f.kind==='mirror'?0xa6c5c5:f.kind==='screen'?0x253847:room.wall);
    if(f.kind==='art'){for(let i=0;i<6;i++)box(w*.1,.4+(i%3)*.28,.025,x-w*.38+i*w*.15,1.4,z+.12,[0xba634b,0xd4af59,0x358681][i%3]);}
-   if(f.kind==='screen')citySign(scene,room.id==='cinema'?'CINÉ DAKAR':'DAKAR LIVE',w*.7,x,1.5,z+.12,'#233e50',.5);return;
+   if(f.kind==='screen')citySign(scene,room.id==='cinema'?'CINÉ DAKAR':room.id==='wave'?'SERVICES':room.id==='ocean-photo'?'STUDIO PHOTO':'DAKAR LIVE',w*.7,x,1.5,z+.12,'#233e50',.5);return;
   }
   if(f.kind==='rack'){
    for(const side of [-1,1])box(.07,1.8,.07,x+side*w*.43,.9,z,0x434e4e);

@@ -14,6 +14,7 @@ const apps = [
   { href: "/chat", icon: "◉", name: "Messages", color: "#6698ad" },
   { href: "/election", icon: "✦", name: "Élections", color: "#b5986c" },
   { href: "/profile", icon: "◎", name: "Profil", color: "#967ba4" },
+  { href: "/leaderboard?view=collection", icon: "◇", name: "Prestige", color: "#78663e" },
   { href: "/leaderboard", icon: "▥", name: "Classement", color: "#8d9068" },
 ] as const;
 

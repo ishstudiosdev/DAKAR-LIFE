@@ -1,0 +1,90 @@
+{
+  "errors": [],
+  "captures": [
+    "furniture-living-final.png",
+    "furniture-sofa-final.png",
+    "furniture-armchair-final.png",
+    "furniture-bedroom-final.png",
+    "furniture-mobile-final.png"
+  ],
+  "inspections": [
+    {
+      "name": "Teranga family sofa",
+      "ready": true,
+      "objects": 1,
+      "triangles": 13176,
+      "drawCalls": 10,
+      "textures": 12,
+      "textureFailures": [],
+      "selected": "teranga-family-sofa-f5rjn",
+      "inspection": true
+    },
+    {
+      "name": "Apartment storage double bed",
+      "ready": true,
+      "objects": 1,
+      "triangles": 11784,
+      "drawCalls": 10,
+      "textures": 12,
+      "textureFailures": [],
+      "selected": "apartment-storage-double-bed-j8uds",
+      "inspection": true
+    },
+    {
+      "name": "Courtyard draped armchair",
+      "ready": true,
+      "objects": 1,
+      "triangles": 7464,
+      "drawCalls": 10,
+      "textures": 12,
+      "textureFailures": [],
+      "selected": "courtyard-draped-armchair-nl3kb",
+      "inspection": true
+    },
+    {
+      "name": "Paper lantern floor lamp",
+      "ready": true,
+      "objects": 1,
+      "triangles": 7472,
+      "drawCalls": 6,
+      "textures": 12,
+      "textureFailures": [],
+      "selected": "paper-lantern-floor-lamp-xo7i0",
+      "inspection": true
+    },
+    {
+      "name": "Heart scatter cushion",
+      "ready": true,
+      "objects": 1,
+      "triangles": 1272,
+      "drawCalls": 2,
+      "textures": 12,
+      "textureFailures": [],
+      "selected": "heart-scatter-cushion-5vkc8",
+      "inspection": true
+    }
+  ],
+  "living": {
+    "ready": true,
+    "objects": 14,
+    "triangles": 81376,
+    "drawCalls": 342,
+    "textures": 12,
+    "textureFailures": [],
+    "selected": null,
+    "inspection": false
+  },
+  "bedroom": {
+    "ready": true,
+    "objects": 9,
+    "triangles": 54120,
+    "drawCalls": 296,
+    "textures": 12,
+    "textureFailures": [],
+    "selected": null,
+    "inspection": false
+  },
+  "passed": true,
+  "build": "npm run build passed",
+  "url": "http://127.0.0.1:3100/dev/furniture"
+}

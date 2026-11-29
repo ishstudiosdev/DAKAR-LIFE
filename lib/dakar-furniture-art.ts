@@ -14,12 +14,12 @@ const C = { linen: '#c7bca5', cream: '#e5dfcf', ink: '#3d4b48', wood: '#a77c50',
 export class FurnitureBuilder {
     root = new THREE.Group();
     mats = new Map<string, THREE.MeshStandardMaterial>();
-    constructor(public library: DakarMaterialLibrary) { }
+    constructor(public library: DakarMaterialLibrary, public bevelSegments = 2) { }
     mat(role: MaterialRole, color: string, roughness?: number) { const key = role + color + (roughness ?? ''); let m = this.mats.get(key); if (m)
         return m; m = (this.library.furnitureMaterial?.(role, '#ffffff') ?? this.library.material(role, '#ffffff')).clone(); m.color.set(color); if (roughness !== undefined)
         m.roughness = roughness; m.name = `Furniture ${role} ${color}`; m.userData.materialRole = role; this.mats.set(key, m); return m; }
     mesh(g: THREE.BufferGeometry, m: THREE.MeshStandardMaterial, p: V3 = [0, 0, 0], r: V3 = [0, 0, 0]) { const o = new THREE.Mesh(g, m); o.position.set(...p); o.rotation.set(...r); o.castShadow = true; o.receiveShadow = true; this.root.add(o); return o; }
-    box(p: V3, s: V3, m: THREE.MeshStandardMaterial, b = .015, r: V3 = [0, 0, 0]) { return this.mesh(b > 0 ? new RoundedBoxGeometry(...s, 2, Math.min(b, ...s.map(v => v * .32))) : new THREE.BoxGeometry(...s), m, p, r); }
+    box(p: V3, s: V3, m: THREE.MeshStandardMaterial, b = .015, r: V3 = [0, 0, 0]) { return this.mesh(b > 0 ? new RoundedBoxGeometry(...s, this.bevelSegments, Math.min(b, ...s.map(v => v * .32))) : new THREE.BoxGeometry(...s), m, p, r); }
     ball(p: V3, s: V3, m: THREE.MeshStandardMaterial) { const g = new THREE.SphereGeometry(1, 12, 8); g.scale(...s); return this.mesh(g, m, p); }
     cylinder(p: V3, top: number, bottom: number, h: number, m: THREE.MeshStandardMaterial, n = 16) { return this.mesh(new THREE.CylinderGeometry(top, bottom, h, n, 1), m, p); }
     rod(a: V3, b: V3, r: number, m: THREE.MeshStandardMaterial, n = 8) { const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b), d = end.clone().sub(start); const o = this.mesh(new THREE.CylinderGeometry(r, r, d.length(), n, 1), m, start.clone().add(end).multiplyScalar(.5).toArray() as V3); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o; }
@@ -568,9 +568,9 @@ function sculpture(b: FurnitureBuilder, color: string) { const m = b.mat('paint'
     b.curve(pts, .014, m, 16);
 } b.box([0, .008, 0], [.33, .016, .085], m, .008); }
 /** Every object owns its geometry/materials; shared map images belong to the library. */
-export function createDakarFurniture(id: string, materials: DakarMaterialLibrary, color?: string): THREE.Group {
+export function createDakarFurniture(id: string, materials: DakarMaterialLibrary, color?: string, bevelSegments = 2): THREE.Group {
     const key = id.replace(/^furniture:/, ''), def = getFurnitureDefinition(key), tint = color ?? def?.defaultColor ?? C.linen;
-    const b = new FurnitureBuilder(materials);
+    const b = new FurnitureBuilder(materials,bevelSegments);
     buildFurniture(b, key, tint);
     const group = b.finish(key);
     const bounds = new THREE.Box3().setFromObject(group), size = bounds.getSize(new THREE.Vector3()), center = bounds.getCenter(new THREE.Vector3());

@@ -1,3 +1,5 @@
+// Retired editor maps must not regenerate their deleted project saves.
+if (!('topoexport' in require('./load-ts.cjs')('lib/dakar-city-profiles.ts').CITY_PROFILES)) { console.log('Retired map fixture: topoexport.'); process.exit(0); }
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const crypto = require('node:crypto');

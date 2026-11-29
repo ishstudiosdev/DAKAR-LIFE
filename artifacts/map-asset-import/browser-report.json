@@ -1,0 +1,46 @@
+{
+  "passed": true,
+  "checks": [
+    "GLB",
+    "OBJ",
+    "textured glTF plus BIN and image",
+    "missing companion recovery",
+    "height",
+    "placement",
+    "duplicate",
+    "undo",
+    "reload",
+    "shared library reuse",
+    "drag/drop",
+    "invalid upload rejection",
+    "FBX cm to metres",
+    "folder model selection"
+  ],
+  "runtimeErrors": [],
+  "objects": [
+    {
+      "id": "imported-mvjdiuji-9suq",
+      "sourceId": "prop:imported",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "assetUrl": "/models/imports/9dd75e1b-bbd4-44af-95de-e6045adc9eb1-qa-textured.glb"
+    }
+  ],
+  "cleanupUrls": [
+    "/models/imports/0f4d9776-d91c-4075-a358-99635de80103-qa-textured.glb",
+    "/models/imports/9dd75e1b-bbd4-44af-95de-e6045adc9eb1-qa-textured.glb"
+  ]
+}

@@ -10,6 +10,14 @@ const Hub = dynamic(() => import("@/components/isometric/luxury-hub").then((modu
 export default function Leaderboard() {
   const router = useRouter();
   const [from3D, setFrom3D] = useState(false);
-  useEffect(() => setFrom3D(isWorld3DReturn(window.location.search)), []);
-  return <main className="relative h-dvh"><Hub initialView="board" onClose={() => router.push(worldReturnHref("/game", from3D))} onChallenge={(id) => router.push(worldReturnHref(`/game?challenge=${encodeURIComponent(id)}`, from3D))} /></main>;
+  const [itemId, setItemId] = useState('');
+  const [view, setView] = useState<'board' | 'collection' | null>(null);
+  useEffect(() => {
+    setFrom3D(isWorld3DReturn(window.location.search));
+    const params = new URLSearchParams(window.location.search);
+    setItemId(params.get('item') ?? '');
+    setView(params.get('view') === 'collection' ? 'collection' : 'board');
+  }, []);
+  if (!view) return null;
+  return <main className="relative h-dvh"><Hub initialView={view} initialItemId={itemId} onClose={() => router.push(worldReturnHref("/game", from3D))} /></main>;
 }

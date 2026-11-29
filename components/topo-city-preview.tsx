@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {cityProfile,type CityKey,CITY_PROFILES} from '@/lib/dakar-city-profiles';
+import {cityProfile,type CityKey,OPEN_CITY_PROFILES} from '@/lib/dakar-city-profiles';
 import {parseEditorDocument} from '@/lib/dakar-editor-data';
 import type {createEditorScene} from '@/lib/dakar-editor-scene';
 
@@ -27,7 +27,7 @@ export default function TopoCityPreview({city}:{city:CityKey}){
    <button onClick={mode} disabled={!ready} style={{background:'#d9c298',color:'#243d36',border:0,borderRadius:5,padding:'10px 16px',cursor:'pointer'}}>{walking?'City overview':'Walk the streets'}</button>
    {!walking&&<button onClick={()=>{engine.current?.select(null);engine.current?.focus();}} style={{background:'transparent',border:'1px solid #89958a',borderRadius:5,color:'inherit',padding:'9px 14px'}}>Frame city</button>}
    <a href={profile.editorUrl} style={{color:'#e6d0a8'}}>Edit this city</a>
-   <select aria-label="Choose city" value={city} onChange={e=>{window.location.href=cityProfile(e.target.value as CityKey).previewUrl;}} style={{background:'#2d433c',color:'inherit',padding:9,border:'1px solid #788579',borderRadius:5}}>{Object.values(CITY_PROFILES).map(p=><option key={p.key} value={p.key}>{p.name}</option>)}</select>
+   <select aria-label="Choose city" value={city} onChange={e=>{window.location.href=cityProfile(e.target.value as CityKey).previewUrl;}} style={{background:'#2d433c',color:'inherit',padding:9,border:'1px solid #788579',borderRadius:5}}>{OPEN_CITY_PROFILES.map(p=><option key={p.key} value={p.key}>{p.name}</option>)}</select>
   </header>
   <footer style={{position:'absolute',bottom:18,left:18,right:18,padding:'12px 16px',background:'rgba(31,45,42,.92)',borderRadius:7,fontSize:13,pointerEvents:'none'}}>{walking?'WASD / arrows to walk · Shift to run · Drag to look around':'Scroll to zoom · Right-drag to orbit · Left-drag to pan · Open the editor to change assets'}{selected&&<span style={{float:'right'}}>Selected: {selected}</span>}</footer>
  </main>;

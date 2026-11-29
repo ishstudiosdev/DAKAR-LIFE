@@ -1,0 +1,202 @@
+[
+  {
+    "id": "cafe",
+    "url": "http://localhost:3000/npc-preview?character=cafe",
+    "loaded": true
+  },
+  {
+    "id": "wave",
+    "url": "http://localhost:3000/npc-preview?character=wave",
+    "loaded": true
+  },
+  {
+    "id": "marieme",
+    "url": "http://localhost:3000/npc-preview?character=marieme",
+    "loaded": true
+  },
+  {
+    "id": "garden-club",
+    "url": "http://localhost:3000/npc-preview?character=garden-club",
+    "loaded": true
+  },
+  {
+    "id": "book-cafe",
+    "url": "http://localhost:3000/npc-preview?character=book-cafe",
+    "loaded": true
+  },
+  {
+    "id": "fatou",
+    "url": "http://localhost:3000/npc-preview?character=fatou",
+    "loaded": true
+  },
+  {
+    "id": "fashion",
+    "url": "http://localhost:3000/npc-preview?character=fashion",
+    "loaded": true
+  },
+  {
+    "id": "street-kitchen",
+    "url": "http://localhost:3000/npc-preview?character=street-kitchen",
+    "loaded": true
+  },
+  {
+    "id": "rooftop-radio",
+    "url": "http://localhost:3000/npc-preview?character=rooftop-radio",
+    "loaded": true
+  },
+  {
+    "id": "juice-bar",
+    "url": "http://localhost:3000/npc-preview?character=juice-bar",
+    "loaded": true
+  },
+  {
+    "id": "tech-campus",
+    "url": "http://localhost:3000/npc-preview?character=tech-campus",
+    "loaded": true
+  },
+  {
+    "id": "design-studio",
+    "url": "http://localhost:3000/npc-preview?character=design-studio",
+    "loaded": true
+  },
+  {
+    "id": "city-hall",
+    "url": "http://localhost:3000/npc-preview?character=city-hall",
+    "loaded": true
+  },
+  {
+    "id": "la-pointe",
+    "url": "http://localhost:3000/npc-preview?character=la-pointe",
+    "loaded": true
+  },
+  {
+    "id": "beach-club",
+    "url": "http://localhost:3000/npc-preview?character=beach-club",
+    "loaded": true
+  },
+  {
+    "id": "coast-fitness",
+    "url": "http://localhost:3000/npc-preview?character=coast-fitness",
+    "loaded": true
+  },
+  {
+    "id": "grand-theatre",
+    "url": "http://localhost:3000/npc-preview?character=grand-theatre",
+    "loaded": true
+  },
+  {
+    "id": "dance-school",
+    "url": "http://localhost:3000/npc-preview?character=dance-school",
+    "loaded": true
+  },
+  {
+    "id": "beach-sport",
+    "url": "http://localhost:3000/npc-preview?character=beach-sport",
+    "loaded": true
+  },
+  {
+    "id": "art-gallery",
+    "url": "http://localhost:3000/npc-preview?character=art-gallery",
+    "loaded": true
+  },
+  {
+    "id": "resident-0",
+    "url": "http://localhost:3000/npc-preview?character=resident-0&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-2",
+    "url": "http://localhost:3000/npc-preview?character=resident-2&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-4",
+    "url": "http://localhost:3000/npc-preview?character=resident-4&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-6",
+    "url": "http://localhost:3000/npc-preview?character=resident-6&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-8",
+    "url": "http://localhost:3000/npc-preview?character=resident-8&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-10",
+    "url": "http://localhost:3000/npc-preview?character=resident-10&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-12",
+    "url": "http://localhost:3000/npc-preview?character=resident-12&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-14",
+    "url": "http://localhost:3000/npc-preview?character=resident-14&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-16",
+    "url": "http://localhost:3000/npc-preview?character=resident-16&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-18",
+    "url": "http://localhost:3000/npc-preview?character=resident-18&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-20",
+    "url": "http://localhost:3000/npc-preview?character=resident-20&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-22",
+    "url": "http://localhost:3000/npc-preview?character=resident-22&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-25",
+    "url": "http://localhost:3000/npc-preview?character=resident-25&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-27",
+    "url": "http://localhost:3000/npc-preview?character=resident-27&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-29",
+    "url": "http://localhost:3000/npc-preview?character=resident-29&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-31",
+    "url": "http://localhost:3000/npc-preview?character=resident-31&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-33",
+    "url": "http://localhost:3000/npc-preview?character=resident-33&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-35",
+    "url": "http://localhost:3000/npc-preview?character=resident-35&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-37",
+    "url": "http://localhost:3000/npc-preview?character=resident-37&group=residents",
+    "loaded": true
+  },
+  {
+    "id": "resident-39",
+    "url": "http://localhost:3000/npc-preview?character=resident-39&group=residents",
+    "loaded": true
+  }
+]

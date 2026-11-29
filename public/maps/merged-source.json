@@ -1,0 +1,468 @@
+{
+  "name": "Merged Map",
+  "commit": "b937ac9bc9030dc827138f0d73994a120e4a00e2",
+  "branch": "origin/codex/partner-city-active",
+  "foundation": "Partner Dakar",
+  "localRevision": "e7473341-e5b5-4403-b36f-9ea761b633c0",
+  "objects": 514,
+  "roads": 35,
+  "areas": 21,
+  "localVillageObjects": 156,
+  "mergedVillageObjects": 156,
+  "conflicts": [],
+  "changes": [
+    {
+      "field": "objects",
+      "id": "residential-se-felix-faure-4",
+      "action": "removed"
+    },
+    {
+      "field": "objects",
+      "id": "residential-se-felix-faure-6",
+      "action": "removed"
+    },
+    {
+      "field": "objects",
+      "id": "garden-city-residential-se-felix-faure-4-compound",
+      "action": "removed"
+    },
+    {
+      "field": "objects",
+      "id": "garden-city-residential-se-felix-faure-4-path",
+      "action": "removed"
+    },
+    {
+      "field": "objects",
+      "id": "garden-city-residential-se-felix-faure-6-compound",
+      "action": "removed"
+    },
+    {
+      "field": "objects",
+      "id": "garden-city-residential-se-felix-faure-6-path",
+      "action": "removed"
+    },
+    {
+      "field": "objects",
+      "id": "garden-city-shade-tree-20",
+      "action": "removed"
+    },
+    {
+      "field": "objects",
+      "id": "garden-city-shade-tree-21",
+      "action": "removed"
+    },
+    {
+      "field": "objects",
+      "id": "residential-se-south-2",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "residential-se-south-4",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "yoff-house-2",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "yoff-house-3",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "yoff-house-4",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "yoff-house-5",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "yoff-beach-mosque",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "yoff-pirogue-0",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "yoff-pirogue-1",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "yoff-pirogue-2",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "yoff-pirogue-3",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "residential-se-south-6",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "residential-se-north-1",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "parcelles-house-1",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "parcelles-house-2",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "parcelles-house-3",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "parcelles-house-4",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "residential-se-north-3",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "residential-se-north-5",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "grand-dakar-house-1",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "grand-dakar-house-2",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "grand-dakar-house-3",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "grand-dakar-house-4",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "colobane-market",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "colobane-stall-0",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "colobane-stall-1",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "colobane-stall-2",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "colobane-stall-3",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "colobane-stall-4",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "colobane-stall-5",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "colobane-stall-6",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "colobane-stall-back-0",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "colobane-stall-back-1",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "colobane-stall-back-2",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "colobane-stall-back-3",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "colobane-stall-back-4",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "almadies-hotel",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "almadies-supermarket",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "village-fishing-boat-0",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "village-fishing-boat-1",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "village-fishing-boat-2",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "village-fishing-boat-3",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "village-fishing-boat-4",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "village-fishing-boat-5",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "village-beached-boat-0",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "village-beached-boat-1",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "village-beached-boat-2",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "village-beached-boat-3",
+      "action": "updated"
+    },
+    {
+      "field": "objects",
+      "id": "yoff-floating-boat-0",
+      "action": "added"
+    },
+    {
+      "field": "objects",
+      "id": "yoff-floating-boat-1",
+      "action": "added"
+    },
+    {
+      "field": "objects",
+      "id": "yoff-floating-boat-2",
+      "action": "added"
+    },
+    {
+      "field": "objects",
+      "id": "coast-palm-0",
+      "action": "added"
+    },
+    {
+      "field": "objects",
+      "id": "coast-palm-1",
+      "action": "added"
+    },
+    {
+      "field": "objects",
+      "id": "coast-palm-2",
+      "action": "added"
+    },
+    {
+      "field": "objects",
+      "id": "coast-palm-3",
+      "action": "added"
+    },
+    {
+      "field": "objects",
+      "id": "masalikul-jinaan",
+      "action": "added"
+    },
+    {
+      "field": "objects",
+      "id": "masalikul-tree-0",
+      "action": "added"
+    },
+    {
+      "field": "objects",
+      "id": "masalikul-tree-1",
+      "action": "added"
+    },
+    {
+      "field": "objects",
+      "id": "masalikul-tree-2",
+      "action": "added"
+    },
+    {
+      "field": "objects",
+      "id": "masalikul-tree-3",
+      "action": "added"
+    },
+    {
+      "field": "roads",
+      "id": "parcelles-sand-lane",
+      "action": "updated"
+    },
+    {
+      "field": "roads",
+      "id": "grand-dakar-lane",
+      "action": "updated"
+    },
+    {
+      "field": "roads",
+      "id": "almadies-v-west",
+      "action": "updated"
+    },
+    {
+      "field": "roads",
+      "id": "almadies-v-east",
+      "action": "updated"
+    },
+    {
+      "field": "roads",
+      "id": "almadies-parking-lane",
+      "action": "updated"
+    },
+    {
+      "field": "roads",
+      "id": "almadies-parking-access",
+      "action": "updated"
+    },
+    {
+      "field": "areas",
+      "id": "yoff-fishing-beach",
+      "action": "updated"
+    },
+    {
+      "field": "areas",
+      "id": "dakar-west-coast-north",
+      "action": "added"
+    },
+    {
+      "field": "areas",
+      "id": "dakar-west-coast-south",
+      "action": "added"
+    }
+  ],
+  "assets": [
+    {
+      "file": "public/models/dakar-city/yoff-mosque.glb",
+      "sha256": "fc2720cc9bb092d3a392a3ba85ac1f1d6e1a0dfcbba0e4ffb8e674104a87a9bc"
+    },
+    {
+      "file": "public/models/dakar-city/yoff-boat-1.glb",
+      "sha256": "0281f4ec19ffdb3a98f93cf81b5a901957402efc52cc2b334461eaf122b8b5d9"
+    },
+    {
+      "file": "public/models/dakar-city/yoff-boat-2.glb",
+      "sha256": "6e8689bfd2106ebf2d17b900249acbec538ca4b0af858f24a1c3af2e94a3089e"
+    },
+    {
+      "file": "public/models/dakar-city/colobane-market.glb",
+      "sha256": "e59a6a1f4fc39ebdf8bee1efead45d42713d1fbefb7d08627e538bd56bf93c61"
+    },
+    {
+      "file": "public/models/dakar-city/colobane-clothes.glb",
+      "sha256": "929297bfeeadec572af9b4027f45089475e2bc118ed2208421fc34032d82069b"
+    },
+    {
+      "file": "public/models/dakar-city/colobane-produce.glb",
+      "sha256": "a48ebe3ad7a83b2446d436d929b75249242880bc42795bff7ceb449073158c4d"
+    },
+    {
+      "file": "public/models/dakar-city/colobane-shoes.glb",
+      "sha256": "770ddfc39e2c6241a8b417c8dbd0110d449eb5f18eab49824c96e7b9ea57c97d"
+    },
+    {
+      "file": "public/models/dakar-city/colobane-household.glb",
+      "sha256": "303c0e939d3782b6972cf2e2bb7cadd4e6bdc82be64db07414723844bff7685d"
+    },
+    {
+      "file": "public/models/dakar-city/masalikul-jinaan.glb",
+      "sha256": "7d98270c729b2b0e564ece41983721e486b1cbcf149e3eb23ca26fc6c003c84b"
+    },
+    {
+      "file": "public/models/dakar-city/senegal-shade-tree-mosque.glb",
+      "sha256": "25e0f16deea83d5f175285d46422ffc97283e4aef44d31ccfdc6b8a67a2913af"
+    },
+    {
+      "file": "public/materials/dakar-neighborhoods/yoff-beach-sand-color.jpg",
+      "sha256": "0bc7182c14713347ab6c3379372aa04770cfa38dc27b83a565c8a5adee74a7ab"
+    }
+  ],
+  "snapshotFiles": [
+    "dakar-almadies.ts",
+    "dakar-city-art.ts",
+    "dakar-colobane-art.ts",
+    "dakar-colobane.ts",
+    "dakar-editor-objects.ts",
+    "dakar-grand-dakar.ts",
+    "dakar-masalikul.ts",
+    "dakar-monument-park-art.ts",
+    "dakar-monument-park.ts",
+    "dakar-parcelles-art.ts",
+    "dakar-parcelles.ts",
+    "dakar-stylized-water.ts",
+    "dakar-ultra-coast.ts",
+    "dakar-village.ts",
+    "dakar-yoff-art.ts",
+    "dakar-yoff-shore.ts",
+    "dakar-yoff-surf.ts",
+    "dakar-yoff.ts",
+    "gltf-browser-loader.ts"
+  ],
+  "checkpoint": ".local-data/checkpoints/merged-map-20261111"
+}

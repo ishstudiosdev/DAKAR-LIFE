@@ -1,0 +1,34 @@
+{
+  "male": {
+    "matched": 53,
+    "bones": 232,
+    "clips": [
+      {
+        "id": "idle",
+        "duration": 13.933333396911621,
+        "tracks": 53
+      },
+      {
+        "id": "walk",
+        "duration": 0.9666666388511658,
+        "tracks": 53
+      }
+    ]
+  },
+  "female": {
+    "matched": 53,
+    "bones": 232,
+    "clips": [
+      {
+        "id": "idle",
+        "duration": 13.933333396911621,
+        "tracks": 53
+      },
+      {
+        "id": "walk",
+        "duration": 0.9666666388511658,
+        "tracks": 53
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "triangles": 30805,
+  "joints": 23,
+  "clips": 2,
+  "sampledFrames": 10,
+  "sampledSkinnedVertices": 22170,
+  "sourceHashesUnchanged": true,
+  "limitations": [
+    "No idle clip",
+    "No finger joints",
+    "No facial morphs",
+    "One combined material/mesh",
+    "Preview only; not player integration"
+  ]
+}

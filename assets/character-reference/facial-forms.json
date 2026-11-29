@@ -1,0 +1,32 @@
+{
+  "version":1,
+  "notes":"Controlled neutral-basis cage morphs, in Blender metres (front -Y/up Z). Source character and rig unchanged. Original face is oval. References are visual targets, not measurements.",
+  "nose":{
+    "original":{"label":"Original","width":1,"projection":0,"tip":0},
+    "narrow":{"label":"Fin","width":0.68,"projection":0,"tip":-0.001},
+    "wide":{"label":"Large","width":1.38,"projection":0.001,"tip":0},
+    "rounded":{"label":"Arrondi","width":1.15,"projection":-0.003,"tip":0.005},
+    "defined":{"label":"Défini","width":0.84,"projection":0.008,"tip":0.002}
+  },
+  "mouth":{
+    "original":{"label":"Originale","width":1,"height":1,"projection":0},
+    "thin":{"label":"Lèvres fines","width":1,"height":0.58,"projection":-0.002},
+    "full":{"label":"Lèvres pulpeuses","width":1.04,"height":1.48,"projection":0.003},
+    "wide":{"label":"Bouche large","width":1.30,"height":1,"projection":0},
+    "narrow":{"label":"Bouche étroite","width":0.70,"height":1.05,"projection":0}
+  },
+  "eyes":{
+    "original":{"label":"Originaux","width":1,"height":1,"tilt":0},
+    "small":{"label":"Petits","width":0.82,"height":0.74,"tilt":0},
+    "large":{"label":"Grands","width":1.16,"height":1.28,"tilt":0},
+    "almond":{"label":"En amande","width":1.12,"height":0.64,"tilt":0.065},
+    "round":{"label":"Ronds","width":0.90,"height":1.30,"tilt":-0.02}
+  },
+  "face":{
+    "round":{"label":"Rond","jaw":0.15,"cheek":0.045,"forehead":0.02,"narrow":0,"length":0,"chin":0.010},
+    "oval":{"label":"Ovale · original","jaw":0,"cheek":0,"forehead":0,"narrow":0,"length":0,"chin":0},
+    "square":{"label":"Carré","jaw":0.32,"cheek":0.01,"forehead":0,"narrow":0,"length":0,"chin":0.003},
+    "heart":{"label":"Cœur","jaw":-0.19,"cheek":0.015,"forehead":0.115,"narrow":0,"length":0,"chin":-0.003},
+    "long":{"label":"Allongé","jaw":0,"cheek":0,"forehead":0,"narrow":-0.075,"length":0.10,"chin":-0.002}
+  }
+}

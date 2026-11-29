@@ -1,0 +1,7371 @@
+{
+  "version": 1,
+  "gardenCityVersion": 1,
+  "frontageVersion": 1,
+  "riverVersion": 1,
+  "cityId": "dakar",
+  "designVersion": 1,
+  "environmentVersion": 1,
+  "areas": [
+    {
+      "id": "dakar-original",
+      "name": "Teranga - Garden suburbs",
+      "minX": -108,
+      "maxX": 108,
+      "minZ": -72,
+      "maxZ": 72,
+      "kind": "blank",
+      "theme": "residential",
+      "groundRole": "grass",
+      "surfaces": {
+        "ground": {
+          "color": "#d3ddad",
+          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
+          "metres": 8
+        },
+        "paving": {
+          "color": "#fff0da",
+          "textureUrl": "/materials/dakar-neighborhoods/terracotta-walk-color.jpg",
+          "metres": 4
+        },
+        "asphalt": {
+          "color": "#8c897b",
+          "textureUrl": "/materials/dakar-neighborhoods/asphalt-color.jpg",
+          "metres": 6
+        },
+        "grass": {
+          "color": "#e1eac4",
+          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
+          "metres": 6
+        }
+      }
+    },
+    {
+      "id": "dakar-original-copy-1",
+      "name": "Les Saveurs · Dining",
+      "minX": -108,
+      "maxX": -36,
+      "minZ": 72,
+      "maxZ": 146,
+      "kind": "blank",
+      "theme": "downtown",
+      "surfaces": {
+        "ground": {
+          "color": "#cbd7d7",
+          "textureUrl": "/materials/dakar-neighborhoods/paving-cool-color.jpg",
+          "metres": 5
+        },
+        "paving": {
+          "color": "#d7e0dc",
+          "textureUrl": "/materials/dakar-neighborhoods/paving-cool-color.jpg",
+          "metres": 4
+        },
+        "asphalt": {
+          "color": "#526873",
+          "textureUrl": "/materials/dakar-neighborhoods/asphalt-color.jpg",
+          "metres": 6
+        },
+        "grass": {
+          "color": "#e1eac4",
+          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
+          "metres": 6
+        }
+      }
+    },
+    {
+      "id": "dakar-retail",
+      "name": "Sandaga Avenue · Retail",
+      "minX": -36,
+      "maxX": 36,
+      "minZ": 72,
+      "maxZ": 146,
+      "kind": "blank",
+      "theme": "downtown",
+      "surfaces": {
+        "ground": {
+          "color": "#cbd7d7",
+          "textureUrl": "/materials/dakar-neighborhoods/paving-cool-color.jpg",
+          "metres": 5
+        },
+        "paving": {
+          "color": "#d7e0dc",
+          "textureUrl": "/materials/dakar-neighborhoods/paving-cool-color.jpg",
+          "metres": 4
+        },
+        "asphalt": {
+          "color": "#526873",
+          "textureUrl": "/materials/dakar-neighborhoods/asphalt-color.jpg",
+          "metres": 6
+        },
+        "grass": {
+          "color": "#e1eac4",
+          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
+          "metres": 6
+        }
+      }
+    },
+    {
+      "id": "dakar-offices",
+      "name": "Plateau · Offices & Civic",
+      "minX": -108,
+      "maxX": 36,
+      "minZ": 146,
+      "maxZ": 216,
+      "kind": "blank",
+      "theme": "downtown",
+      "surfaces": {
+        "ground": {
+          "color": "#cbd7d7",
+          "textureUrl": "/materials/dakar-neighborhoods/paving-cool-color.jpg",
+          "metres": 5
+        },
+        "paving": {
+          "color": "#d7e0dc",
+          "textureUrl": "/materials/dakar-neighborhoods/paving-cool-color.jpg",
+          "metres": 4
+        },
+        "asphalt": {
+          "color": "#526873",
+          "textureUrl": "/materials/dakar-neighborhoods/asphalt-color.jpg",
+          "metres": 6
+        },
+        "grass": {
+          "color": "#e1eac4",
+          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
+          "metres": 6
+        }
+      }
+    },
+    {
+      "id": "dakar-arts",
+      "name": "Les Arts · Culture & Leisure",
+      "minX": 36,
+      "maxX": 108,
+      "minZ": 72,
+      "maxZ": 216,
+      "kind": "blank",
+      "theme": "downtown",
+      "surfaces": {
+        "ground": {
+          "color": "#cbd7d7",
+          "textureUrl": "/materials/dakar-neighborhoods/paving-cool-color.jpg",
+          "metres": 5
+        },
+        "paving": {
+          "color": "#d7e0dc",
+          "textureUrl": "/materials/dakar-neighborhoods/paving-cool-color.jpg",
+          "metres": 4
+        },
+        "asphalt": {
+          "color": "#526873",
+          "textureUrl": "/materials/dakar-neighborhoods/asphalt-color.jpg",
+          "metres": 6
+        },
+        "grass": {
+          "color": "#e1eac4",
+          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
+          "metres": 6
+        }
+      }
+    },
+    {
+      "id": "dakar-residential-green",
+      "name": "Teranga neighborhood garden",
+      "minX": -25,
+      "maxX": 25,
+      "minZ": 40,
+      "maxZ": 66,
+      "kind": "blank",
+      "theme": "residential",
+      "groundRole": "grass",
+      "surfaces": {
+        "ground": {
+          "color": "#d3ddad",
+          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
+          "metres": 8
+        },
+        "paving": {
+          "color": "#fff0da",
+          "textureUrl": "/materials/dakar-neighborhoods/terracotta-walk-color.jpg",
+          "metres": 4
+        },
+        "asphalt": {
+          "color": "#8c897b",
+          "textureUrl": "/materials/dakar-neighborhoods/asphalt-color.jpg",
+          "metres": 6
+        },
+        "grass": {
+          "color": "#e1eac4",
+          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
+          "metres": 6
+        }
+      }
+    },
+    {
+      "id": "dakar-civic-garden",
+      "name": "Place du Plateau - Market and cafes",
+      "minX": -25,
+      "maxX": 25,
+      "minZ": 174,
+      "maxZ": 188,
+      "kind": "blank",
+      "theme": "downtown",
+      "groundRole": "ground",
+      "surfaces": {
+        "ground": {
+          "color": "#e3e5d9",
+          "textureUrl": "/materials/dakar-neighborhoods/plaza-mosaic-color.jpg",
+          "metres": 5
+        },
+        "paving": {
+          "color": "#d7e0dc",
+          "textureUrl": "/materials/dakar-neighborhoods/paving-cool-color.jpg",
+          "metres": 4
+        },
+        "asphalt": {
+          "color": "#526873",
+          "textureUrl": "/materials/dakar-neighborhoods/asphalt-color.jpg",
+          "metres": 6
+        },
+        "grass": {
+          "color": "#e1eac4",
+          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
+          "metres": 6
+        }
+      }
+    },
+    {
+      "id": "dakar-arts-green",
+      "name": "Les Arts - Palm garden",
+      "minX": 83,
+      "maxX": 104,
+      "minZ": 174,
+      "maxZ": 188,
+      "kind": "blank",
+      "theme": "downtown",
+      "groundRole": "grass",
+      "surfaces": {
+        "ground": {
+          "color": "#e1eac4",
+          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
+          "metres": 6
+        },
+        "paving": {
+          "color": "#d7e0dc",
+          "textureUrl": "/materials/dakar-neighborhoods/paving-cool-color.jpg",
+          "metres": 4
+        },
+        "asphalt": {
+          "color": "#526873",
+          "textureUrl": "/materials/dakar-neighborhoods/asphalt-color.jpg",
+          "metres": 6
+        },
+        "grass": {
+          "color": "#e1eac4",
+          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
+          "metres": 6
+        }
+      }
+    },
+    {
+      "id": "teranga-linear-garden",
+      "name": "Teranga - Shaded neighborhood park",
+      "minX": -25,
+      "maxX": 25,
+      "minZ": -39,
+      "maxZ": -25,
+      "kind": "blank",
+      "theme": "residential",
+      "groundRole": "grass",
+      "surfaces": {
+        "ground": {
+          "color": "#d3ddad",
+          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
+          "metres": 8
+        },
+        "paving": {
+          "color": "#fff0da",
+          "textureUrl": "/materials/dakar-neighborhoods/terracotta-walk-color.jpg",
+          "metres": 4
+        },
+        "asphalt": {
+          "color": "#8c897b",
+          "textureUrl": "/materials/dakar-neighborhoods/asphalt-color.jpg",
+          "metres": 6
+        },
+        "grass": {
+          "color": "#e1eac4",
+          "textureUrl": "/materials/dakar-neighborhoods/garden-lawn-color.jpg",
+          "metres": 6
+        }
+      }
+    }
+  ],
+  "roads": [
+    {
+      "id": "teranga-avenue-0",
+      "width": 6,
+      "sidewalkWidth": 2.7,
+      "kind": "local",
+      "points": [
+        {
+          "x": -36,
+          "z": -66
+        },
+        {
+          "x": -36,
+          "z": 72
+        }
+      ]
+    },
+    {
+      "id": "downtown-avenue-0",
+      "width": 7.5,
+      "sidewalkWidth": 2.7,
+      "kind": "arterial",
+      "points": [
+        {
+          "x": -36,
+          "z": 72
+        },
+        {
+          "x": -36,
+          "z": 212
+        }
+      ]
+    },
+    {
+      "id": "teranga-avenue-1",
+      "width": 6,
+      "sidewalkWidth": 2.7,
+      "kind": "local",
+      "points": [
+        {
+          "x": 36,
+          "z": -66
+        },
+        {
+          "x": 36,
+          "z": 72
+        }
+      ]
+    },
+    {
+      "id": "downtown-avenue-1",
+      "width": 7.5,
+      "sidewalkWidth": 2.7,
+      "kind": "arterial",
+      "points": [
+        {
+          "x": 36,
+          "z": 72
+        },
+        {
+          "x": 36,
+          "z": 137
+        }
+      ]
+    },
+    {
+      "id": "downtown-avenue-1-south",
+      "width": 7.5,
+      "sidewalkWidth": 2.7,
+      "kind": "arterial",
+      "points": [
+        {
+          "x": 36,
+          "z": 155
+        },
+        {
+          "x": 36,
+          "z": 212
+        }
+      ]
+    },
+    {
+      "id": "teranga-lane-0",
+      "width": 6,
+      "sidewalkWidth": 2.7,
+      "kind": "local",
+      "points": [
+        {
+          "x": -104,
+          "z": -66
+        },
+        {
+          "x": 104,
+          "z": -66
+        }
+      ]
+    },
+    {
+      "id": "teranga-lane-1",
+      "width": 6,
+      "sidewalkWidth": 2.7,
+      "kind": "local",
+      "points": [
+        {
+          "x": -104,
+          "z": -18
+        },
+        {
+          "x": 104,
+          "z": -18
+        }
+      ]
+    },
+    {
+      "id": "teranga-lane-2",
+      "width": 6,
+      "sidewalkWidth": 2.7,
+      "kind": "local",
+      "points": [
+        {
+          "x": -104,
+          "z": 30
+        },
+        {
+          "x": 100,
+          "z": 30
+        }
+      ]
+    },
+    {
+      "id": "downtown-boulevard-1",
+      "width": 7.5,
+      "sidewalkWidth": 2.7,
+      "kind": "arterial",
+      "points": [
+        {
+          "x": -104,
+          "z": 146
+        },
+        {
+          "x": 27,
+          "z": 146
+        }
+      ]
+    },
+    {
+      "id": "downtown-boulevard-1-east",
+      "width": 7.5,
+      "sidewalkWidth": 2.7,
+      "kind": "arterial",
+      "points": [
+        {
+          "x": 45,
+          "z": 146
+        },
+        {
+          "x": 104,
+          "z": 146
+        }
+      ]
+    },
+    {
+      "id": "downtown-boulevard-2",
+      "width": 7.5,
+      "sidewalkWidth": 2.7,
+      "kind": "arterial",
+      "points": [
+        {
+          "x": -104,
+          "z": 212
+        },
+        {
+          "x": 104,
+          "z": 212
+        }
+      ]
+    },
+    {
+      "id": "teranga-east-roundabout",
+      "width": 7.5,
+      "sidewalkWidth": 2.7,
+      "kind": "arterial",
+      "points": [
+        {
+          "x": 36,
+          "z": 137
+        },
+        {
+          "x": 40.5,
+          "z": 138.206
+        },
+        {
+          "x": 43.794,
+          "z": 141.5
+        },
+        {
+          "x": 45,
+          "z": 146
+        },
+        {
+          "x": 43.794,
+          "z": 150.5
+        },
+        {
+          "x": 40.5,
+          "z": 153.794
+        },
+        {
+          "x": 36,
+          "z": 155
+        },
+        {
+          "x": 31.5,
+          "z": 153.794
+        },
+        {
+          "x": 28.206,
+          "z": 150.5
+        },
+        {
+          "x": 27,
+          "z": 146
+        },
+        {
+          "x": 28.206,
+          "z": 141.5
+        },
+        {
+          "x": 31.5,
+          "z": 138.206
+        },
+        {
+          "x": 36,
+          "z": 137
+        }
+      ]
+    },
+    {
+      "id": "west-corner-connector",
+      "width": 4,
+      "sidewalkWidth": 2.7,
+      "kind": "local",
+      "points": [
+        {
+          "x": -100,
+          "z": 30
+        },
+        {
+          "x": -100,
+          "z": 65.15
+        }
+      ]
+    },
+    {
+      "id": "east-corner-connector",
+      "width": 4,
+      "sidewalkWidth": 2.7,
+      "kind": "local",
+      "points": [
+        {
+          "x": 100,
+          "z": 30
+        },
+        {
+          "x": 100,
+          "z": 59
+        }
+      ]
+    },
+    {
+      "id": "downtown-frontage-street",
+      "width": 4,
+      "sidewalkWidth": 2.7,
+      "kind": "local",
+      "points": [
+        {
+          "x": -103,
+          "z": 103
+        },
+        {
+          "x": 103,
+          "z": 103
+        }
+      ]
+    },
+    {
+      "id": "downtown-merchants-lane",
+      "width": 4,
+      "sidewalkWidth": 2.7,
+      "kind": "local",
+      "points": [
+        {
+          "x": -103,
+          "z": 179
+        },
+        {
+          "x": -36,
+          "z": 179
+        }
+      ]
+    },
+    {
+      "id": "downtown-arts-lane",
+      "width": 4,
+      "sidewalkWidth": 2.7,
+      "kind": "local",
+      "points": [
+        {
+          "x": 36,
+          "z": 179
+        },
+        {
+          "x": 103,
+          "z": 179
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "cafe",
+      "sourceId": "cafe",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -95,
+        0,
+        170
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.6666666666666666
+      ],
+      "color": "#318d93",
+      "hidden": false
+    },
+    {
+      "id": "book-cafe",
+      "sourceId": "book-cafe",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -74,
+        0,
+        93
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#cf7959",
+      "hidden": false
+    },
+    {
+      "id": "street-kitchen",
+      "sourceId": "street-kitchen",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -74,
+        0,
+        170
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9333333333333333,
+        1,
+        0.7142857142857143
+      ],
+      "color": "#c6a54b",
+      "hidden": false
+    },
+    {
+      "id": "juice-bar",
+      "sourceId": "juice-bar",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -95,
+        0,
+        113
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#6e83a7",
+      "hidden": false
+    },
+    {
+      "id": "la-pointe",
+      "sourceId": "la-pointe",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -74,
+        0,
+        114
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#b76f81",
+      "hidden": false
+    },
+    {
+      "id": "beach-club",
+      "sourceId": "beach-club",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -53,
+        0,
+        114
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#70a597",
+      "hidden": false
+    },
+    {
+      "id": "dibiterie",
+      "sourceId": "dibiterie",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -95,
+        0,
+        133.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.8888888888888888
+      ],
+      "color": "#318d93",
+      "hidden": false
+    },
+    {
+      "id": "business-cafe",
+      "sourceId": "business-cafe",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -74,
+        0,
+        134.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#cf7959",
+      "hidden": false
+    },
+    {
+      "id": "garden-club",
+      "sourceId": "garden-club",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -53,
+        0,
+        133.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#c6a54b",
+      "hidden": false
+    },
+    {
+      "id": "wave",
+      "sourceId": "wave",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -19,
+        0,
+        92
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1.12,
+        1
+      ],
+      "color": "#6e83a7",
+      "hidden": false
+    },
+    {
+      "id": "salon",
+      "sourceId": "salon",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        0,
+        0,
+        93
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1.12,
+        1
+      ],
+      "color": "#b76f81",
+      "hidden": false
+    },
+    {
+      "id": "sandaga-market",
+      "sourceId": "sandaga-market",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -53,
+        0,
+        170
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9333333333333333,
+        1.12,
+        0.5714285714285714
+      ],
+      "color": "#70a597",
+      "hidden": false
+    },
+    {
+      "id": "fashion",
+      "sourceId": "fashion",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -19,
+        0,
+        114
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1.12,
+        0.8571428571428571
+      ],
+      "color": "#318d93",
+      "hidden": false
+    },
+    {
+      "id": "record-shop",
+      "sourceId": "record-shop",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        0,
+        0,
+        114
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1.12,
+        1
+      ],
+      "color": "#cf7959",
+      "hidden": false
+    },
+    {
+      "id": "craft-house",
+      "sourceId": "craft-house",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        19,
+        0,
+        113
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1.12,
+        1
+      ],
+      "color": "#c6a54b",
+      "hidden": false
+    },
+    {
+      "id": "furniture",
+      "sourceId": "furniture",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -19,
+        0,
+        134.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1.12,
+        1
+      ],
+      "color": "#6e83a7",
+      "hidden": false
+    },
+    {
+      "id": "ocean-photo",
+      "sourceId": "ocean-photo",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        0,
+        0,
+        134.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1.12,
+        1
+      ],
+      "color": "#b76f81",
+      "hidden": false
+    },
+    {
+      "id": "fish-market",
+      "sourceId": "fish-market",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        15,
+        0,
+        133.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1.12,
+        1
+      ],
+      "color": "#70a597",
+      "hidden": false
+    },
+    {
+      "id": "delivery-hub",
+      "sourceId": "delivery-hub",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -95,
+        0,
+        157.75
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1.344,
+        1
+      ],
+      "color": "#318d93",
+      "hidden": false
+    },
+    {
+      "id": "rooftop-radio",
+      "sourceId": "rooftop-radio",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -74,
+        0,
+        157.75
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1.344,
+        1
+      ],
+      "color": "#cf7959",
+      "hidden": false
+    },
+    {
+      "id": "tour-diallo",
+      "sourceId": "tour-diallo",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -53,
+        0,
+        158.75
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1.45,
+        1
+      ],
+      "color": "#c6a54b",
+      "hidden": false
+    },
+    {
+      "id": "tech-campus",
+      "sourceId": "tech-campus",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -19,
+        0,
+        158.75
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1.344,
+        0.8571428571428571
+      ],
+      "color": "#6e83a7",
+      "hidden": false
+    },
+    {
+      "id": "design-studio",
+      "sourceId": "design-studio",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        0,
+        0,
+        158.75
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1.344,
+        1
+      ],
+      "color": "#b76f81",
+      "hidden": false
+    },
+    {
+      "id": "city-hall",
+      "sourceId": "city-hall",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        15,
+        0,
+        158.75
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1.344,
+        1
+      ],
+      "color": "#70a597",
+      "hidden": false
+    },
+    {
+      "id": "boat-workshop",
+      "sourceId": "boat-workshop",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -95,
+        0,
+        188
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        0.875,
+        1.2,
+        0.6666666666666666
+      ],
+      "color": "#318d93",
+      "hidden": false
+    },
+    {
+      "id": "fishing-coop",
+      "sourceId": "fishing-coop",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -74,
+        0,
+        199.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1.344,
+        1
+      ],
+      "color": "#cf7959",
+      "hidden": false
+    },
+    {
+      "id": "car",
+      "sourceId": "car",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -53,
+        0,
+        200.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1.344,
+        1
+      ],
+      "color": "#c6a54b",
+      "hidden": false
+    },
+    {
+      "id": "arcade",
+      "sourceId": "arcade",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        53,
+        0,
+        92
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#6e83a7",
+      "hidden": false
+    },
+    {
+      "id": "skate-park",
+      "sourceId": "skate-park",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        74,
+        0,
+        92
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.6956521739130435,
+        1,
+        0.6666666666666666
+      ],
+      "color": "#b76f81",
+      "hidden": false
+    },
+    {
+      "id": "beach-ngor",
+      "sourceId": "beach-ngor",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        95,
+        0,
+        95
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#70a597",
+      "hidden": false
+    },
+    {
+      "id": "surf-club",
+      "sourceId": "surf-club",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        53,
+        0,
+        114
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#318d93",
+      "hidden": false
+    },
+    {
+      "id": "beach-yoff",
+      "sourceId": "beach-yoff",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        74,
+        0,
+        110
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        0.8888888888888888,
+        1,
+        1
+      ],
+      "color": "#cf7959",
+      "hidden": false
+    },
+    {
+      "id": "arene-yoff",
+      "sourceId": "arene-yoff",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        95,
+        0,
+        114
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        0.8888888888888888,
+        1,
+        0.6
+      ],
+      "color": "#c6a54b",
+      "hidden": false
+    },
+    {
+      "id": "coast-fitness",
+      "sourceId": "coast-fitness",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        57,
+        0,
+        134.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#6e83a7",
+      "hidden": false
+    },
+    {
+      "id": "grand-theatre",
+      "sourceId": "grand-theatre",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        53,
+        0,
+        170
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5833333333333334,
+        1,
+        0.4444444444444444
+      ],
+      "color": "#b76f81",
+      "hidden": false
+    },
+    {
+      "id": "recording-studio",
+      "sourceId": "recording-studio",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        95,
+        0,
+        134.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#70a597",
+      "hidden": false
+    },
+    {
+      "id": "dance-school",
+      "sourceId": "dance-school",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        74,
+        0,
+        188
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.8
+      ],
+      "color": "#318d93",
+      "hidden": false
+    },
+    {
+      "id": "cinema",
+      "sourceId": "cinema",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        74,
+        0,
+        158.75
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1.12,
+        0.8571428571428571
+      ],
+      "color": "#cf7959",
+      "hidden": false
+    },
+    {
+      "id": "beach-sport",
+      "sourceId": "beach-sport",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        95,
+        0,
+        156.25
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        0.8888888888888888,
+        1.12,
+        1
+      ],
+      "color": "#c6a54b",
+      "hidden": false
+    },
+    {
+      "id": "art-gallery",
+      "sourceId": "art-gallery",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        53,
+        0,
+        200.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1.12,
+        1
+      ],
+      "color": "#6e83a7",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-south-2",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        -86,
+        0,
+        -48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        0.88,
+        1
+      ],
+      "color": "#d9836b",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-south-4",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        -62,
+        0,
+        -48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        0.94,
+        1
+      ],
+      "color": "#60aaa4",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-south-6",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        -12,
+        0,
+        -48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#e1b85a",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-north-1",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        12,
+        0,
+        -48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        0.88,
+        1
+      ],
+      "color": "#9ab8a3",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-north-3",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        62,
+        0,
+        -48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        0.94,
+        1
+      ],
+      "color": "#dca57f",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-north-5",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        86,
+        0,
+        -48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#819fbd",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-north-6",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        -86,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        0.88,
+        1
+      ],
+      "color": "#d9836b",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-south-1",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        -62,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        0.94,
+        1
+      ],
+      "color": "#60aaa4",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-pompidou-1",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        -12,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#e1b85a",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-pompidou-3",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        12,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        0.88,
+        1
+      ],
+      "color": "#9ab8a3",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-pompidou-5",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        62,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        0.94,
+        1
+      ],
+      "color": "#dca57f",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-pompidou-6",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        86,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#819fbd",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-felix-faure-1",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        -86,
+        0,
+        48
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        0.88,
+        1
+      ],
+      "color": "#d9836b",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-felix-faure-2",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        -62,
+        0,
+        48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        0.94,
+        1
+      ],
+      "color": "#60aaa4",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-felix-faure-4",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        62,
+        0,
+        48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#e1b85a",
+      "hidden": false
+    },
+    {
+      "id": "residential-se-felix-faure-6",
+      "sourceId": "home-centre-ville-2",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        86,
+        0,
+        48
+      ],
+      "rotation": [
+        -3.141592653589793,
+        4.440892098500626e-16,
+        -3.141592653589793
+      ],
+      "scale": [
+        1,
+        0.88,
+        1
+      ],
+      "color": "#9ab8a3",
+      "hidden": false
+    },
+    {
+      "id": "district-prop-lamp-1",
+      "sourceId": "prop:lamp",
+      "position": [
+        -32.35,
+        0,
+        -53
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-2",
+      "sourceId": "prop:lamp",
+      "position": [
+        -39.65,
+        0,
+        -53
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-3",
+      "sourceId": "prop:lamp",
+      "position": [
+        -32.35,
+        0,
+        -5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-4",
+      "sourceId": "prop:lamp",
+      "position": [
+        -39.65,
+        0,
+        -5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-5",
+      "sourceId": "prop:lamp",
+      "position": [
+        -32.35,
+        0,
+        43
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-6",
+      "sourceId": "prop:lamp",
+      "position": [
+        -39.65,
+        0,
+        43
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-7",
+      "sourceId": "prop:lamp",
+      "position": [
+        -31.6,
+        0,
+        109
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-8",
+      "sourceId": "prop:lamp",
+      "position": [
+        -40.4,
+        0,
+        109
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-9",
+      "sourceId": "prop:lamp",
+      "position": [
+        -31.6,
+        0,
+        133
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-10",
+      "sourceId": "prop:lamp",
+      "position": [
+        -40.4,
+        0,
+        133
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-11",
+      "sourceId": "prop:lamp",
+      "position": [
+        -31.6,
+        0,
+        181
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-12",
+      "sourceId": "prop:lamp",
+      "position": [
+        -40.4,
+        0,
+        181
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-13",
+      "sourceId": "prop:lamp",
+      "position": [
+        39.65,
+        0,
+        -53
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-14",
+      "sourceId": "prop:lamp",
+      "position": [
+        32.35,
+        0,
+        -53
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-15",
+      "sourceId": "prop:lamp",
+      "position": [
+        39.65,
+        0,
+        -5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-16",
+      "sourceId": "prop:lamp",
+      "position": [
+        32.35,
+        0,
+        -5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-17",
+      "sourceId": "prop:lamp",
+      "position": [
+        39.65,
+        0,
+        43
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-18",
+      "sourceId": "prop:lamp",
+      "position": [
+        32.35,
+        0,
+        43
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-19",
+      "sourceId": "prop:lamp",
+      "position": [
+        40.4,
+        0,
+        109
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-20",
+      "sourceId": "prop:lamp",
+      "position": [
+        31.6,
+        0,
+        109
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-21",
+      "sourceId": "prop:lamp",
+      "position": [
+        40.4,
+        0,
+        133
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-22",
+      "sourceId": "prop:lamp",
+      "position": [
+        31.6,
+        0,
+        133
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-23",
+      "sourceId": "prop:lamp",
+      "position": [
+        40.4,
+        0,
+        181
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-24",
+      "sourceId": "prop:lamp",
+      "position": [
+        31.6,
+        0,
+        181
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-25",
+      "sourceId": "prop:lamp",
+      "position": [
+        -91,
+        0,
+        -69.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-26",
+      "sourceId": "prop:lamp",
+      "position": [
+        -91,
+        0,
+        -62.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-27",
+      "sourceId": "prop:lamp",
+      "position": [
+        -67,
+        0,
+        -69.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-28",
+      "sourceId": "prop:lamp",
+      "position": [
+        -67,
+        0,
+        -62.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-29",
+      "sourceId": "prop:lamp",
+      "position": [
+        -19,
+        0,
+        -69.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-30",
+      "sourceId": "prop:lamp",
+      "position": [
+        -19,
+        0,
+        -62.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-31",
+      "sourceId": "prop:lamp",
+      "position": [
+        5,
+        0,
+        -69.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-32",
+      "sourceId": "prop:lamp",
+      "position": [
+        5,
+        0,
+        -62.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-33",
+      "sourceId": "prop:lamp",
+      "position": [
+        53,
+        0,
+        -69.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-34",
+      "sourceId": "prop:lamp",
+      "position": [
+        53,
+        0,
+        -62.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-35",
+      "sourceId": "prop:lamp",
+      "position": [
+        77,
+        0,
+        -69.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-36",
+      "sourceId": "prop:lamp",
+      "position": [
+        77,
+        0,
+        -62.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-37",
+      "sourceId": "prop:lamp",
+      "position": [
+        -91,
+        0,
+        -21.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-38",
+      "sourceId": "prop:lamp",
+      "position": [
+        -91,
+        0,
+        -14.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-39",
+      "sourceId": "prop:lamp",
+      "position": [
+        -67,
+        0,
+        -21.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-40",
+      "sourceId": "prop:lamp",
+      "position": [
+        -67,
+        0,
+        -14.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-41",
+      "sourceId": "prop:lamp",
+      "position": [
+        -19,
+        0,
+        -21.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-42",
+      "sourceId": "prop:lamp",
+      "position": [
+        -19,
+        0,
+        -14.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-43",
+      "sourceId": "prop:lamp",
+      "position": [
+        5,
+        0,
+        -21.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-44",
+      "sourceId": "prop:lamp",
+      "position": [
+        5,
+        0,
+        -14.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-45",
+      "sourceId": "prop:lamp",
+      "position": [
+        53,
+        0,
+        -21.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-46",
+      "sourceId": "prop:lamp",
+      "position": [
+        53,
+        0,
+        -14.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-47",
+      "sourceId": "prop:lamp",
+      "position": [
+        77,
+        0,
+        -21.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-48",
+      "sourceId": "prop:lamp",
+      "position": [
+        77,
+        0,
+        -14.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-49",
+      "sourceId": "prop:lamp",
+      "position": [
+        -91,
+        0,
+        26.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-50",
+      "sourceId": "prop:lamp",
+      "position": [
+        -91,
+        0,
+        33.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-51",
+      "sourceId": "prop:lamp",
+      "position": [
+        -67,
+        0,
+        26.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-52",
+      "sourceId": "prop:lamp",
+      "position": [
+        -67,
+        0,
+        33.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-53",
+      "sourceId": "prop:lamp",
+      "position": [
+        -19,
+        0,
+        26.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-54",
+      "sourceId": "prop:lamp",
+      "position": [
+        -19,
+        0,
+        33.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-55",
+      "sourceId": "prop:lamp",
+      "position": [
+        5,
+        0,
+        26.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-56",
+      "sourceId": "prop:lamp",
+      "position": [
+        5,
+        0,
+        33.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-57",
+      "sourceId": "prop:lamp",
+      "position": [
+        53,
+        0,
+        26.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-58",
+      "sourceId": "prop:lamp",
+      "position": [
+        53,
+        0,
+        33.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-59",
+      "sourceId": "prop:lamp",
+      "position": [
+        77,
+        0,
+        26.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-60",
+      "sourceId": "prop:lamp",
+      "position": [
+        77,
+        0,
+        33.65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#756c53"
+    },
+    {
+      "id": "district-prop-lamp-61",
+      "sourceId": "prop:lamp",
+      "position": [
+        -91,
+        0,
+        68.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-62",
+      "sourceId": "prop:lamp",
+      "position": [
+        -91,
+        0,
+        83.45
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-63",
+      "sourceId": "prop:lamp",
+      "position": [
+        -67,
+        0,
+        68.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-64",
+      "sourceId": "prop:lamp",
+      "position": [
+        -67,
+        0,
+        83.45
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-65",
+      "sourceId": "prop:lamp",
+      "position": [
+        -19,
+        0,
+        68.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-66",
+      "sourceId": "prop:lamp",
+      "position": [
+        -19,
+        0,
+        83.45
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-67",
+      "sourceId": "prop:lamp",
+      "position": [
+        5,
+        0,
+        68.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-68",
+      "sourceId": "prop:lamp",
+      "position": [
+        5,
+        0,
+        83.45
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-69",
+      "sourceId": "prop:lamp",
+      "position": [
+        53,
+        0,
+        68.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-70",
+      "sourceId": "prop:lamp",
+      "position": [
+        53,
+        0,
+        83.45
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-71",
+      "sourceId": "prop:lamp",
+      "position": [
+        77,
+        0,
+        68.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-72",
+      "sourceId": "prop:lamp",
+      "position": [
+        77,
+        0,
+        83.45
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-73",
+      "sourceId": "prop:lamp",
+      "position": [
+        -91,
+        0,
+        141.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-74",
+      "sourceId": "prop:lamp",
+      "position": [
+        -91,
+        0,
+        150.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-75",
+      "sourceId": "prop:lamp",
+      "position": [
+        -67,
+        0,
+        141.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-76",
+      "sourceId": "prop:lamp",
+      "position": [
+        -67,
+        0,
+        150.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-77",
+      "sourceId": "prop:lamp",
+      "position": [
+        -19,
+        0,
+        141.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-78",
+      "sourceId": "prop:lamp",
+      "position": [
+        -19,
+        0,
+        150.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-79",
+      "sourceId": "prop:lamp",
+      "position": [
+        5,
+        0,
+        141.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-80",
+      "sourceId": "prop:lamp",
+      "position": [
+        5,
+        0,
+        150.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-81",
+      "sourceId": "prop:lamp",
+      "position": [
+        53,
+        0,
+        141.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-82",
+      "sourceId": "prop:lamp",
+      "position": [
+        53,
+        0,
+        150.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-83",
+      "sourceId": "prop:lamp",
+      "position": [
+        77,
+        0,
+        141.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-84",
+      "sourceId": "prop:lamp",
+      "position": [
+        77,
+        0,
+        150.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-85",
+      "sourceId": "prop:lamp",
+      "position": [
+        -91,
+        0,
+        207.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-86",
+      "sourceId": "prop:lamp",
+      "position": [
+        -67,
+        0,
+        207.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-87",
+      "sourceId": "prop:lamp",
+      "position": [
+        -19,
+        0,
+        207.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-88",
+      "sourceId": "prop:lamp",
+      "position": [
+        5,
+        0,
+        207.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-89",
+      "sourceId": "prop:lamp",
+      "position": [
+        53,
+        0,
+        207.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-lamp-90",
+      "sourceId": "prop:lamp",
+      "position": [
+        77,
+        0,
+        207.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ],
+      "color": "#38585e"
+    },
+    {
+      "id": "district-prop-bench-155",
+      "sourceId": "prop:bench",
+      "position": [
+        -12,
+        0,
+        48
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "district-prop-bench-156",
+      "sourceId": "prop:bench",
+      "position": [
+        12,
+        0,
+        48
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "district-prop-bench-157",
+      "sourceId": "prop:bench",
+      "position": [
+        -10,
+        0,
+        182
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "district-prop-bench-158",
+      "sourceId": "prop:bench",
+      "position": [
+        10,
+        0,
+        182
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "district-prop-bench-159",
+      "sourceId": "prop:bench",
+      "position": [
+        91,
+        0,
+        181
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "district-prop-plinth-160",
+      "sourceId": "prop:plinth",
+      "position": [
+        36,
+        0,
+        146
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    {
+      "id": "district-prop-monument-161",
+      "sourceId": "prop:monument",
+      "position": [
+        36,
+        1,
+        146
+      ],
+      "rotation": [
+        0,
+        -0.2617993877991494,
+        0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    {
+      "id": "district-prop-planter-162",
+      "sourceId": "prop:planter",
+      "position": [
+        -25,
+        0,
+        170
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    {
+      "id": "district-prop-planter-163",
+      "sourceId": "prop:planter",
+      "position": [
+        25,
+        0,
+        170
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    {
+      "id": "residential-pocket-skate",
+      "sourceId": "skate-park",
+      "position": [
+        0,
+        0,
+        49
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.35,
+        0.65,
+        0.5
+      ],
+      "hidden": false
+    },
+    {
+      "id": "residential-skate-bench",
+      "sourceId": "prop:bench",
+      "position": [
+        0,
+        0,
+        -51
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "hidden": false
+    },
+    {
+      "id": "residential-picnic-table",
+      "sourceId": "furniture:large-family-dining-table",
+      "position": [
+        -74,
+        0,
+        -44
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "hidden": false
+    },
+    {
+      "id": "residential-picnic-chair-01",
+      "sourceId": "furniture:everyday-timber-desk-chair",
+      "position": [
+        -74.6,
+        0,
+        -45
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "hidden": false
+    },
+    {
+      "id": "residential-picnic-chair-02",
+      "sourceId": "furniture:everyday-timber-desk-chair",
+      "position": [
+        -73.4,
+        0,
+        -45
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "hidden": false
+    },
+    {
+      "id": "residential-picnic-chair-03",
+      "sourceId": "furniture:everyday-timber-desk-chair",
+      "position": [
+        -74.6,
+        0,
+        -43
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "hidden": false
+    },
+    {
+      "id": "residential-picnic-chair-04",
+      "sourceId": "furniture:everyday-timber-desk-chair",
+      "position": [
+        -73.4,
+        0,
+        -43
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "hidden": false
+    },
+    {
+      "id": "residential-garden-lounge-01",
+      "sourceId": "furniture:timber-sling-lounge-chair",
+      "position": [
+        -4,
+        0,
+        55
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "hidden": false
+    },
+    {
+      "id": "residential-garden-lounge-02",
+      "sourceId": "furniture:timber-sling-lounge-chair",
+      "position": [
+        -4,
+        0,
+        57
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "hidden": false
+    },
+    {
+      "id": "residential-garden-lounge-03",
+      "sourceId": "furniture:timber-sling-lounge-chair",
+      "position": [
+        0,
+        0,
+        55
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "hidden": false
+    },
+    {
+      "id": "residential-garden-lounge-04",
+      "sourceId": "furniture:timber-sling-lounge-chair",
+      "position": [
+        0,
+        0,
+        57
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "hidden": false
+    },
+    {
+      "id": "residential-garden-lounge-table",
+      "sourceId": "furniture:teranga-low-coffee-table",
+      "position": [
+        -2,
+        0,
+        56
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "hidden": false
+    },
+    {
+      "id": "downtown-infill-cafe-west",
+      "sourceId": "cafe",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -95,
+        0,
+        92
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#b76f81",
+      "hidden": false
+    },
+    {
+      "id": "downtown-infill-bakery-cafe",
+      "sourceId": "business-cafe",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -53,
+        0,
+        93
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#70a597",
+      "hidden": false
+    },
+    {
+      "id": "downtown-infill-market",
+      "sourceId": "sandaga-market",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        19,
+        0,
+        92
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1.12,
+        0.8571428571428571
+      ],
+      "color": "#318d93",
+      "hidden": false
+    },
+    {
+      "id": "downtown-infill-logistics",
+      "sourceId": "delivery-hub",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -95,
+        0,
+        200.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1.344,
+        1
+      ],
+      "color": "#cf7959",
+      "hidden": false
+    },
+    {
+      "id": "downtown-infill-dance",
+      "sourceId": "dance-school",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        58.5,
+        -1,
+        157.5
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1.12,
+        1
+      ],
+      "color": "#c6a54b",
+      "hidden": false
+    },
+    {
+      "id": "downtown-infill-theatre",
+      "sourceId": "grand-theatre",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        74,
+        0,
+        199.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.6666666666666666,
+        1.12,
+        0.6666666666666666
+      ],
+      "color": "#6e83a7",
+      "hidden": false
+    },
+    {
+      "id": "downtown-infill-records",
+      "sourceId": "record-shop",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        95,
+        0,
+        199.25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1.12,
+        1
+      ],
+      "color": "#b76f81",
+      "hidden": false
+    },
+    {
+      "id": "downtown-small-shop-west-1",
+      "sourceId": "wave",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -84.5,
+        0,
+        111
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.85,
+        0.5
+      ],
+      "color": "#70a597",
+      "hidden": false
+    },
+    {
+      "id": "downtown-small-shop-west-2",
+      "sourceId": "salon",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -63.5,
+        0,
+        111
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.85,
+        0.6
+      ],
+      "color": "#318d93",
+      "hidden": false
+    },
+    {
+      "id": "downtown-small-shop-central-1",
+      "sourceId": "wave",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        -9.5,
+        0,
+        111
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.85,
+        0.5
+      ],
+      "color": "#cf7959",
+      "hidden": false
+    },
+    {
+      "id": "downtown-small-shop-central-2",
+      "sourceId": "salon",
+      "neighborhoodStyle": "downtown",
+      "position": [
+        9.5,
+        0,
+        111
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.85,
+        0.6
+      ],
+      "color": "#c6a54b",
+      "hidden": false
+    },
+    {
+      "id": "downtown-civic-plaza-surface",
+      "sourceId": "prop:plinth",
+      "position": [
+        0,
+        0,
+        52
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        12,
+        0.05,
+        5
+      ],
+      "color": "#D9D9CF",
+      "hidden": false
+    },
+    {
+      "id": "downtown-lake-bench-west",
+      "sourceId": "prop:bench",
+      "position": [
+        -13,
+        0,
+        196
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#496E77",
+      "hidden": false
+    },
+    {
+      "id": "downtown-lake-bench-east",
+      "sourceId": "prop:bench",
+      "position": [
+        13,
+        0,
+        196
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#496E77",
+      "hidden": false
+    },
+    {
+      "id": "downtown-lake-bench-south",
+      "sourceId": "prop:bench",
+      "position": [
+        0,
+        0,
+        205
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#496E77",
+      "hidden": false
+    },
+    {
+      "id": "downtown-park-bin",
+      "sourceId": "prop:bin",
+      "position": [
+        15,
+        0,
+        202
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": "#496E77",
+      "hidden": false
+    },
+    {
+      "id": "dakar-river",
+      "sourceId": "prop:river-channel",
+      "position": [
+        0,
+        0,
+        76
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "teranga-river-bridge",
+      "sourceId": "prop:river-bridge",
+      "position": [
+        -36,
+        0,
+        76
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "sandaga-river-bridge",
+      "sourceId": "prop:river-bridge",
+      "position": [
+        36,
+        0,
+        76
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-villa-cafe",
+      "sourceId": "home-centre-ville-1",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        -88,
+        0,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        0.9,
+        1
+      ],
+      "color": "#d9836b"
+    },
+    {
+      "id": "garden-villa-street-kitchen",
+      "sourceId": "home-centre-ville-1",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        -63,
+        0,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        0.98,
+        1
+      ],
+      "color": "#60aaa4"
+    },
+    {
+      "id": "garden-villa-sandaga-market",
+      "sourceId": "home-centre-ville-1",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        -12,
+        0,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        0.9,
+        1
+      ],
+      "color": "#e1b85a"
+    },
+    {
+      "id": "garden-villa-boat-workshop",
+      "sourceId": "home-centre-ville-1",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        12,
+        0,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        0.98,
+        1
+      ],
+      "color": "#9ab8a3"
+    },
+    {
+      "id": "garden-villa-grand-theatre",
+      "sourceId": "home-centre-ville-1",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        63,
+        0,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        0.9,
+        1
+      ],
+      "color": "#dca57f"
+    },
+    {
+      "id": "garden-villa-dance-school",
+      "sourceId": "home-centre-ville-1",
+      "neighborhoodStyle": "suburban",
+      "position": [
+        88,
+        0,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        0.98,
+        1
+      ],
+      "color": "#819fbd"
+    },
+    {
+      "id": "garden-city-residential-se-south-2-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        -86,
+        0,
+        -48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-south-2-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -86,
+        0,
+        -58.275
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        4.550000000000001
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-south-4-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        -62,
+        0,
+        -48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-south-4-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -62,
+        0,
+        -58.275
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        4.550000000000001
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-south-6-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        -12,
+        0,
+        -48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-south-6-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -11.999999999999998,
+        0,
+        -58.275
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        4.550000000000001
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-north-1-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        12,
+        0,
+        -48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-north-1-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        12.000000000000002,
+        0,
+        -58.275
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        4.550000000000001
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-north-3-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        62,
+        0,
+        -48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-north-3-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        62,
+        0,
+        -58.275
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        4.550000000000001
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-north-5-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        86,
+        0,
+        -48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-north-5-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        86,
+        0,
+        -58.275
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        4.550000000000001
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-north-6-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        -86,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-north-6-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -86,
+        0,
+        -12.275
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-south-1-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        -62,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-south-1-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -62,
+        0,
+        -12.275
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-pompidou-1-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        -12,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-pompidou-1-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -11.999999999999998,
+        0,
+        -12.275
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-pompidou-3-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        12,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-pompidou-3-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        12.000000000000002,
+        0,
+        -12.275
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-pompidou-5-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        62,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-pompidou-5-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        62,
+        0,
+        -12.275
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-pompidou-6-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        86,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-pompidou-6-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        86,
+        0,
+        -12.275
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-felix-faure-1-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        -86,
+        0,
+        48
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-felix-faure-1-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -94.775,
+        0,
+        48
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-felix-faure-2-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        -62,
+        0,
+        48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-felix-faure-2-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -62,
+        0,
+        37.725
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        4.550000000000001
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-felix-faure-4-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        62,
+        0,
+        48
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-felix-faure-4-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        62,
+        0,
+        37.725
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        4.550000000000001
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-felix-faure-6-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        86,
+        0,
+        48
+      ],
+      "rotation": [
+        -3.141592653589793,
+        4.440892098500626e-16,
+        -3.141592653589793
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-residential-se-felix-faure-6-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        86,
+        0,
+        39.5
+      ],
+      "rotation": [
+        -3.141592653589793,
+        4.440892098500626e-16,
+        -3.141592653589793
+      ],
+      "scale": [
+        1,
+        1,
+        1.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-garden-villa-cafe-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        -88,
+        0,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-garden-villa-cafe-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -88,
+        0,
+        24.275
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-garden-villa-street-kitchen-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        -63,
+        0,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-garden-villa-street-kitchen-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -63,
+        0,
+        24.275
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-garden-villa-sandaga-market-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        -12,
+        0,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-garden-villa-sandaga-market-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -12,
+        0,
+        24.275
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-garden-villa-boat-workshop-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        12,
+        0,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-garden-villa-boat-workshop-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        12,
+        0,
+        24.275
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-garden-villa-grand-theatre-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        63,
+        0,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-garden-villa-grand-theatre-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        63,
+        0,
+        24.275
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-garden-villa-dance-school-compound",
+      "sourceId": "prop:garden-compound",
+      "position": [
+        88,
+        0,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-garden-villa-dance-school-path",
+      "sourceId": "prop:garden-path",
+      "position": [
+        88,
+        0,
+        24.275
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        0.5500000000000007
+      ]
+    },
+    {
+      "id": "garden-city-river-north-walk-0",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -99,
+        0,
+        67.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.4
+      ]
+    },
+    {
+      "id": "garden-city-river-south-walk-0",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -99,
+        0,
+        84.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.2
+      ]
+    },
+    {
+      "id": "garden-city-river-north-walk-18",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -81,
+        0,
+        67.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.4
+      ]
+    },
+    {
+      "id": "garden-city-river-south-walk-18",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -81,
+        0,
+        84.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.2
+      ]
+    },
+    {
+      "id": "garden-city-river-north-walk-36",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -63,
+        0,
+        67.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.4
+      ]
+    },
+    {
+      "id": "garden-city-river-south-walk-36",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -63,
+        0,
+        84.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.2
+      ]
+    },
+    {
+      "id": "garden-city-river-north-walk-54",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -45,
+        0,
+        67.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.4
+      ]
+    },
+    {
+      "id": "garden-city-river-south-walk-54",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -45,
+        0,
+        84.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.2
+      ]
+    },
+    {
+      "id": "garden-city-river-north-walk-72",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -27,
+        0,
+        67.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.4
+      ]
+    },
+    {
+      "id": "garden-city-river-south-walk-72",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -27,
+        0,
+        84.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.2
+      ]
+    },
+    {
+      "id": "garden-city-river-north-walk-90",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -9,
+        0,
+        67.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.4
+      ]
+    },
+    {
+      "id": "garden-city-river-south-walk-90",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -9,
+        0,
+        84.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.2
+      ]
+    },
+    {
+      "id": "garden-city-river-north-walk-108",
+      "sourceId": "prop:garden-path",
+      "position": [
+        9,
+        0,
+        67.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.4
+      ]
+    },
+    {
+      "id": "garden-city-river-south-walk-108",
+      "sourceId": "prop:garden-path",
+      "position": [
+        9,
+        0,
+        84.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.2
+      ]
+    },
+    {
+      "id": "garden-city-river-north-walk-126",
+      "sourceId": "prop:garden-path",
+      "position": [
+        27,
+        0,
+        67.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.4
+      ]
+    },
+    {
+      "id": "garden-city-river-south-walk-126",
+      "sourceId": "prop:garden-path",
+      "position": [
+        27,
+        0,
+        84.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.2
+      ]
+    },
+    {
+      "id": "garden-city-river-north-walk-144",
+      "sourceId": "prop:garden-path",
+      "position": [
+        45,
+        0,
+        67.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.4
+      ]
+    },
+    {
+      "id": "garden-city-river-south-walk-144",
+      "sourceId": "prop:garden-path",
+      "position": [
+        45,
+        0,
+        84.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.2
+      ]
+    },
+    {
+      "id": "garden-city-river-north-walk-162",
+      "sourceId": "prop:garden-path",
+      "position": [
+        63,
+        0,
+        67.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.4
+      ]
+    },
+    {
+      "id": "garden-city-river-south-walk-162",
+      "sourceId": "prop:garden-path",
+      "position": [
+        63,
+        0,
+        84.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.2
+      ]
+    },
+    {
+      "id": "garden-city-river-north-walk-180",
+      "sourceId": "prop:garden-path",
+      "position": [
+        81,
+        0,
+        67.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.4
+      ]
+    },
+    {
+      "id": "garden-city-river-south-walk-180",
+      "sourceId": "prop:garden-path",
+      "position": [
+        81,
+        0,
+        84.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.2
+      ]
+    },
+    {
+      "id": "garden-city-river-north-walk-198",
+      "sourceId": "prop:garden-path",
+      "position": [
+        99,
+        0,
+        67.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.4
+      ]
+    },
+    {
+      "id": "garden-city-river-south-walk-198",
+      "sourceId": "prop:garden-path",
+      "position": [
+        99,
+        0,
+        84.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8.181818181818182,
+        1,
+        3.2
+      ]
+    },
+    {
+      "id": "garden-city-plateau-plaza",
+      "sourceId": "prop:city-plaza",
+      "position": [
+        0,
+        0,
+        180
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-plaza-west-link",
+      "sourceId": "prop:garden-path",
+      "position": [
+        -25,
+        0,
+        180
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        2.727272727272727,
+        1,
+        12
+      ]
+    },
+    {
+      "id": "garden-city-plaza-east-link",
+      "sourceId": "prop:garden-path",
+      "position": [
+        25,
+        0,
+        180
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        2.727272727272727,
+        1,
+        12
+      ]
+    },
+    {
+      "id": "garden-city-north-park-shade",
+      "sourceId": "prop:shade-pergola",
+      "position": [
+        0,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-north-garden-shade",
+      "sourceId": "prop:shade-pergola",
+      "position": [
+        0,
+        0,
+        62
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-plateau-shade",
+      "sourceId": "prop:shade-pergola",
+      "position": [
+        12,
+        0,
+        180
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-plateau-market",
+      "sourceId": "prop:market-kiosk",
+      "position": [
+        -14,
+        0,
+        180
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-arts-market",
+      "sourceId": "prop:market-kiosk",
+      "position": [
+        94,
+        0,
+        187
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-arts-shade",
+      "sourceId": "prop:shade-pergola",
+      "position": [
+        94,
+        0,
+        169
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-0",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -102,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-1",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -75,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-2",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -48,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-3",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -22,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-4",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        22,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-5",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        48,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-6",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        75,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-7",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        102,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-8",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -102,
+        0,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-9",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -75,
+        0,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-10",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -48,
+        0,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-11",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        0,
+        0,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-12",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        48,
+        0,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-13",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        25.5,
+        0,
+        16.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-14",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        102,
+        0,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-15",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -75,
+        0,
+        56
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-16",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -48,
+        0,
+        56
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-17",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -22,
+        0,
+        56
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-18",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        0,
+        0,
+        56
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-19",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        22,
+        0,
+        56
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-20",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        48,
+        0,
+        56
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-21",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        75,
+        0,
+        56
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-22",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -75,
+        0,
+        65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-23",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -48,
+        0,
+        65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-24",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -22,
+        0,
+        65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-25",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        22,
+        0,
+        65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-26",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        48,
+        0,
+        65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-shade-tree-27",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        75,
+        0,
+        65
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "garden-city-palm-28",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        -103,
+        0,
+        89
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-29",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        -84,
+        0,
+        89
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-30",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        -63,
+        0,
+        89
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-31",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        63,
+        0,
+        89
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-32",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        103,
+        0,
+        89
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-33",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        -103,
+        0,
+        122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-34",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        -84,
+        0,
+        122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-35",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        -63,
+        0,
+        122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-36",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        25,
+        0,
+        122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-37",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        63,
+        0,
+        122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-38",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        84,
+        0,
+        122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-39",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        -25,
+        0,
+        173
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-40",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        25,
+        0,
+        173
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-41",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        -84,
+        0,
+        187
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-42",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        -63,
+        0,
+        187
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-43",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        -25,
+        0,
+        187
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-44",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        25,
+        0,
+        187
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-45",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        63,
+        0,
+        187
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-46",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        84,
+        0,
+        187
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-palm-47",
+      "sourceId": "prop:fan-palm",
+      "position": [
+        103,
+        0,
+        187
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.85,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "id": "garden-city-park-tree-48",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -20,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        1.05,
+        0.9
+      ]
+    },
+    {
+      "id": "garden-city-park-tree-49",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        20,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        1.05,
+        0.9
+      ]
+    },
+    {
+      "id": "garden-city-park-tree-50",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -20,
+        0,
+        44
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        1.05,
+        0.9
+      ]
+    },
+    {
+      "id": "garden-city-park-tree-51",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        20,
+        0,
+        44
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        1.05,
+        0.9
+      ]
+    },
+    {
+      "id": "garden-city-park-tree-52",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -20,
+        0,
+        62
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        1.05,
+        0.9
+      ]
+    },
+    {
+      "id": "garden-city-park-tree-53",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        20,
+        0,
+        62
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        1.05,
+        0.9
+      ]
+    },
+    {
+      "id": "garden-city-park-tree-54",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        -22,
+        0,
+        180
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        1.05,
+        0.9
+      ]
+    },
+    {
+      "id": "garden-city-park-tree-55",
+      "sourceId": "prop:coastal-tree",
+      "position": [
+        22,
+        0,
+        180
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        1.05,
+        0.9
+      ]
+    },
+    {
+      "id": "garden-city-flowers-56",
+      "sourceId": "prop:flower-planter",
+      "position": [
+        -10,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-flowers-57",
+      "sourceId": "prop:flower-planter",
+      "position": [
+        10,
+        0,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-flowers-58",
+      "sourceId": "prop:flower-planter",
+      "position": [
+        -10,
+        0,
+        60
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-flowers-59",
+      "sourceId": "prop:flower-planter",
+      "position": [
+        10,
+        0,
+        60
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-flowers-60",
+      "sourceId": "prop:flower-planter",
+      "position": [
+        -8,
+        0,
+        174
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-flowers-61",
+      "sourceId": "prop:flower-planter",
+      "position": [
+        8,
+        0,
+        174
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-flowers-62",
+      "sourceId": "prop:flower-planter",
+      "position": [
+        -8,
+        0,
+        186
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-flowers-63",
+      "sourceId": "prop:flower-planter",
+      "position": [
+        8,
+        0,
+        186
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-flowers-64",
+      "sourceId": "prop:flower-planter",
+      "position": [
+        -72,
+        0,
+        83.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-flowers-65",
+      "sourceId": "prop:flower-planter",
+      "position": [
+        -4,
+        0,
+        83.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "garden-city-flowers-66",
+      "sourceId": "prop:flower-planter",
+      "position": [
+        66,
+        0,
+        83.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "copy-mvq5uaql-wg16",
+      "sourceId": "prop:garden-path",
+      "position": [
+        86,
+        0,
+        38
+      ],
+      "rotation": [
+        -3.141592653589793,
+        4.440892098500626e-16,
+        -3.141592653589793
+      ],
+      "scale": [
+        1,
+        1,
+        1.5500000000000007
+      ]
+    },
+    {
+      "id": "copy-mvq5vn8e-gjoc",
+      "sourceId": "prop:garden-path",
+      "position": [
+        86,
+        0,
+        36.5
+      ],
+      "rotation": [
+        -3.141592653589793,
+        4.440892098500626e-16,
+        -3.141592653589793
+      ],
+      "scale": [
+        1,
+        1,
+        1.5500000000000007
+      ]
+    }
+  ]
+}

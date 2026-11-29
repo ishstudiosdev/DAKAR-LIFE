@@ -1,6 +1,8 @@
 import { getSupabase, isDemo } from "./supabase";
+import {encodeFace,type FacialFeatures} from './facial-features';
 
 type PlayerAppearance = {
+  facialFeatures?: Partial<FacialFeatures>;
   username: string;
   location: string;
   skinTone: string;
@@ -66,18 +68,25 @@ async function establishAuth(): Promise<string | null> {
   return authUid;
 }
 
+export function playerAppearancePatch(p:Pick<PlayerAppearance,'skinTone'|'hairStyle'|'hairColor'|'eyeShape'|'outfit'|'outfitColor'|'facialFeatures'>) {
+  return {skin_tone:p.skinTone,hair_style:p.hairStyle,hair_color:p.hairColor,eye_shape:p.facialFeatures ? encodeFace(p.facialFeatures) : p.eyeShape,outfit:p.outfit,outfit_color:p.outfitColor};
+}
+
+/** Update only appearance, never overwrite live balances/needs from a preview. */
+export async function updatePlayerAppearance(id:string,p:PlayerAppearance) {
+  if(isDemo)return;
+  const supabase=await getSupabase();if(!supabase)return;
+  const {error}=await supabase.from('players').update(playerAppearancePatch(p)).eq('id',id);
+  if(error)throw error;
+}
+
 export function playerToRow(id: string, p: PlayerAppearance) {
   return {
     id,
     username: p.username || "Dakarois",
     location_name: p.location,
-    skin_tone: p.skinTone,
-    hair_style: p.hairStyle,
-    hair_color: p.hairColor,
-    eye_shape: p.eyeShape,
+    ...playerAppearancePatch(p),
     height: p.height,
-    outfit: p.outfit,
-    outfit_color: p.outfitColor,
     cfa_balance: p.balance,
     energy: p.energy,
     hunger: p.hunger,

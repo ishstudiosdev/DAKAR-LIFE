@@ -1,0 +1,79 @@
+{
+  "passed": true,
+  "north": {
+    "ready": true,
+    "view": "street",
+    "quality": "balanced",
+    "driving": false,
+    "speed": 0,
+    "position": {
+      "x": -17.5,
+      "z": -17
+    },
+    "near": null,
+    "route": 0,
+    "buildings": 56,
+    "businesses": 40,
+    "foliage": 0,
+    "cars": 1,
+    "npcs": 4,
+    "render": {
+      "calls": 310,
+      "triangles": 328724,
+      "geometries": 407,
+      "textures": 36
+    },
+    "frameMs": 0.699999988079071,
+    "cpuFrameMs": 2803.300000011921,
+    "renderSubmitMs": 2799.4000000059605,
+    "materials": 85,
+    "textureFailures": [],
+    "dpr": 1,
+    "ao": false,
+    "postProcessingLoaded": false,
+    "farClip": 180,
+    "antialias": "native browser MSAA",
+    "characterState": "loading"
+  },
+  "downtown": {
+    "ready": true,
+    "view": "street",
+    "quality": "balanced",
+    "driving": false,
+    "speed": 0,
+    "position": {
+      "x": -95.00152220389755,
+      "z": 85.6880819973186
+    },
+    "near": "cafe",
+    "route": 2,
+    "buildings": 56,
+    "businesses": 40,
+    "foliage": 0,
+    "cars": 1,
+    "npcs": 4,
+    "render": {
+      "calls": 317,
+      "triangles": 206814,
+      "geometries": 1046,
+      "textures": 108
+    },
+    "frameMs": 25.254664425689995,
+    "cpuFrameMs": 6.299999982118607,
+    "renderSubmitMs": 5.9000000059604645,
+    "materials": 85,
+    "textureFailures": [],
+    "dpr": 1,
+    "ao": false,
+    "postProcessingLoaded": false,
+    "farClip": 180,
+    "antialias": "native browser MSAA",
+    "characterState": "run"
+  },
+  "downtownHeading": "Les Saveurs · Dining",
+  "cafeEnterAndLeave": true,
+  "mobile": {
+    "width": 390,
+    "scroll": 390
+  }
+}

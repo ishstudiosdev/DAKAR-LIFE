@@ -14,8 +14,8 @@ export type LuxuryItem = {
     floors?: number;
 };
 export const LUXURY: LuxuryItem[] = [
-    ...VEHICLES.map(v => ({ id: v.id, name: v.name, kind: 'car' as const, credits: Math.ceil(v.price / 1500), mastery: v.topTier ? 180 : 30, color: v.color, model: v.model, description: v.subtitle, perks: v.topTier ? `Vitesse ${v.speed * 8} km/h · carburant réduit · +${8 + (v.tier ?? 0) * 3} % revenus` : 'Transport privé · +5 % revenus' })),
-    ...BOUBOUS.map(b => ({ id: b.id, name: b.name, kind: 'boubou' as const, credits: Math.ceil(b.price / 1000), mastery: 25, color: b.cloth, description: b.description, perks: b.id.endsWith('white') ? '+25 % statut · +15 % XP' : '+15 % statut · +8 % XP' })),
+    ...VEHICLES.map(v => ({ id: v.id, name: v.name, kind: 'car' as const, credits: Math.ceil(v.price / 1500), mastery: v.topTier ? 100 + 20 * (v.tier ?? 0) : 18 + 3 * (v.tier ?? 0), color: v.color, model: v.model, description: v.subtitle, perks: v.topTier ? `Vitesse ${v.speed * 8} km/h · carburant réduit · +${8 + (v.tier ?? 0) * 3} % revenus` : 'Transport privé · +5 % revenus' })),
+    ...BOUBOUS.map(b => ({ id: b.id, name: b.name, kind: 'boubou' as const, credits: Math.ceil(b.price / 1000), mastery: b.id.endsWith('white') ? 25 : b.id.endsWith('jewel') ? 20 : 15, color: b.cloth, description: b.description, perks: b.id.endsWith('white') ? '+25 % statut · +15 % XP' : '+15 % statut · +8 % XP' })),
     { id: 'mansion-corniche', name: 'Villa Corniche', kind: 'mansion', credits: 650, mastery: 120, color: '#45b9ba', floors: 2, description: 'Deux étages, terrasse panoramique, salon privé et suite face à l’océan.', perks: '+20 % récupération · +12 % revenus · visite des deux étages' },
     { id: 'mansion-almadies', name: 'Palais des Almadies', kind: 'mansion', credits: 1600, mastery: 260, color: '#e7b94f', floors: 3, description: 'Trois étages, atelier de création, suite en marbre et rooftop de réception.', perks: '+35 % récupération · +20 % revenus · +15 % statut' },
     { id: 'aura-sabar', name: 'Couronne Sabar', kind: 'aura', credits: 240, mastery: 60, color: '#f4bf4d', description: 'Une couronne dorée et un cercle de rythme suivent tes pas.', perks: '+20 % statut · +10 % XP' },
@@ -31,6 +31,12 @@ export type LuxuryLoadout = {
     companion?: string;
 };
 export const luxuryItem = (id: string) => LUXURY.find(i => i.id === id);
+/** Round the remaining shard price up so splitting a price never makes a fraction free. */
+export function prestigePrice(item: LuxuryItem, mastery: number) {
+    if (!Number.isSafeInteger(mastery) || mastery < 0 || mastery > item.mastery)
+        throw Error('Montant de maîtrise invalide.');
+    return { mastery, credits: Math.ceil(item.credits * (item.mastery - mastery) / item.mastery) };
+}
 export function luxuryBonuses(equipped: LuxuryLoadout = {}) {
     let pay = 1, xp = 1, status = 1, recovery = 1, fatigue = 1;
     if (equipped.car) {

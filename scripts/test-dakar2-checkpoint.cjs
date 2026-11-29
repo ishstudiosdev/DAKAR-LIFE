@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');const fs=require('node:fs');const {execFileSync}=require('node:child_process');
+const load=require('./load-ts.cjs');const {parseEditorDocument,isOriginalDakarMap}=load('lib/dakar-editor-data.ts');
+const {cityProfile,parseCityKey}=load('lib/dakar-city-profiles.ts');
+const original=JSON.parse(execFileSync('git',['-c','safe.directory=C:/Users/mabaj/DAKAR-LIFE','show','68e588c:public/maps/dakar-editor.json'],{encoding:'utf8',maxBuffer:20000000}));
+const expected=parseEditorDocument({...original,cityId:'dakar2'});
+const restored=parseEditorDocument(fs.readFileSync('public/maps/dakar2-editor.json','utf8'));
+const reset=parseEditorDocument(fs.readFileSync('public/maps/dakar2-editor.default.json','utf8'));
+assert.deepEqual(restored,expected,'checkpoint data preserved without current-map migrations');assert.deepEqual(reset,expected);
+assert.equal(restored.objects.length,277);assert.equal(restored.roads.length,15);assert.equal(restored.areas.length,9);
+assert.equal(restored.gardenCityVersion,undefined,'later garden-city redesign is not applied');
+assert.equal(parseCityKey('dakar2'),'dakar2');assert.ok(isOriginalDakarMap('dakar2'));assert.ok(!isOriginalDakarMap('topoexport'));
+const a=cityProfile('dakar'),b=cityProfile('dakar2');
+for(const key of ['storageKey','projectUrl','editorUrl','apiUrl'])assert.notEqual(a[key],b[key],key+' must be isolated');
+console.log('Dakar 2: exact checkpoint layout, independent saves/drafts/reset, original terrain/tools and no redesign migration pass.');

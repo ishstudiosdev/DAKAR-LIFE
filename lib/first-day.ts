@@ -73,6 +73,7 @@ export const FIRST_DAY_STEPS: FirstDayStep[] = [
 ];
 
 export type FirstDay = {
+  sandaga?: import("./sandaga-first-day").SandagaDay;
   /** Index of the current step; 7 ("fin") means the summary is showing. */
   step: number;
   /** Residents greeted during the "rencontre" step. */

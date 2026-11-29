@@ -1,0 +1,19 @@
+{
+  "skullBoundaryEdges": 0,
+  "skullNonManifoldEdges": 0,
+  "discardedOldRearTriangles": 2690,
+  "parts": {
+    "male-body": 4955,
+    "male-hair": 7699,
+    "male-top": 19196,
+    "male-pants": 6043,
+    "male-shoes": 4338,
+    "male-top-alternate": 19196,
+    "male-pants-alternate": 6043,
+    "male-shoes-alternate": 4338,
+    "male-scalp": 16996,
+    "male-crop": 12432
+  },
+  "headSurface": "continuous face/skull/neck with closed ear shells",
+  "sourceUntouched": true
+}

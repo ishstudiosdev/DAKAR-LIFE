@@ -1,0 +1,352 @@
+diff --git a/components/world-3d-home.tsx b/components/world-3d-home.tsx
+index bbc00d0..3366926 100644
+--- a/components/world-3d-home.tsx
++++ b/components/world-3d-home.tsx
+@@ -12,6 +12,9 @@ import { heartbeat } from "@/lib/multiplayer";
+ import { home3DBlocked, home3DBuiltIns, home3DFurnitureApproach, home3DPath, home3DPlan } from "@/lib/home-3d-plan";
+ import { homeTheme, mansionTheme } from "@/lib/home-theme";
+ import { homeFloorVisual } from "@/lib/world-3d-home-floor";
++import { createBedFurniture, alignSleepingAvatar, BED_ASSET } from "@/lib/bed-furniture";
++import { createHomeFurnishing, arrangeHomeFurnishings, refineHomeDiningLayout, furnishingFacing, canWatchHomeTV, homeFurnitureObstacles, type HomeAsset } from "@/lib/home-furnishings";
++import { createHomeWindowWall, createHomeWindowExteriors } from "@/lib/home-windows";
+ import { luxuryItem } from "@/lib/luxury";
+ import { homeRecoveryAmount } from "@/lib/home-recovery";
+ import { createWorld3DPlayerAvatar, poseWorld3DAvatar, syncWorld3DAvatar, triggerWorld3DAvatarAnimation, holdWorld3DAvatarPosture, standWorld3DAvatarUp, world3DAvatarLocked, world3DAvatarRunning } from "@/lib/world-3d-avatar";
+@@ -26,6 +29,7 @@ type HomeEffect = "sleep" | "nap" | "prepare" | "eat" | "drink" | "wash" | "sit"
+ type HomeTarget = { id: string; objectId: string; name: string; stand: Point; cost: number; gain: number; effect: HomeEffect; durationMs?: number; requiresMeal?: boolean };
+ type FurnitureMotion = { from: THREE.Vector3; to: THREE.Vector3; fromYaw: number; toYaw: number; startedAt: number; phase: "enter" | "hold" | "exit"; posture: "sleep" | "sit" };
+ const [BED, FRIDGE, SHOWER] = HOME_OBJECTS;
++const KITCHEN_TABLE = { x: 7, y: 1, w: 3, d: 2 };
+ const FIXED: HomeTarget[] = [
+   { id: "bed-sleep", objectId: "bed", name: "Dormir", stand: BED.stand, cost: 0, gain: BED.gain, effect: "sleep" },
+   { id: "bed-nap", objectId: "bed", name: "Faire une sieste", stand: BED.stand, cost: 0, gain: 14, effect: "nap", durationMs: 2500 },
+@@ -42,9 +46,15 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+   const root = useRef<HTMLDivElement>(null);
+   const game = useGame(); const gameRef = useRef(game); gameRef.current = game;
+   const saved = useMemo(() => savedLayout(game.player.homeLayout, game.player.inventory), [game.player.homeLayout, game.player.inventory]);
++  // One-time room arrangement. Subsequent player edits remain exactly as saved.
++  useEffect(() => {
++    if ((game.player.homeFurnishingVersion ?? 0) >= 2) return;
++    gameRef.current.update({ homeLayout: game.player.homeFurnishingVersion === 1 ? refineHomeDiningLayout(saved) : arrangeHomeFurnishings(saved), homeFurnishingVersion: 2 });
++  }, [game.player.homeFurnishingVersion, saved]);
+   const [draft, setDraft] = useState<FurniturePlacement[] | null>(null);
+   const [candidate, setCandidate] = useState<FurniturePlacement | null>(null);
+   const layout = draft ?? saved;
++  const ownsTV = game.player.inventory.includes('iso-tv');
+   const mansion = game.player.luxury?.mansion ? luxuryItem(game.player.luxury.mansion) : undefined;
+   const floors = mansion?.kind === "mansion" ? mansion.floors ?? 1 : 1;
+   const [floor, setFloor] = useState(0);
+@@ -55,7 +65,15 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+   const [selectedObject, setSelectedObject] = useState<string | null>(null);
+   const [menuAnchor, setMenuAnchor] = useState<{ x: number; y: number } | null>(null);
+   const targets = useMemo<HomeTarget[]>(() => [
+-    ...FIXED,
++    ...FIXED.filter(target => target.objectId !== 'bed' || visual.furniture === 'bed'),
++    ...(visual.furniture !== 'bed' ? [
++      { id: 'main-lounge-sit', objectId: 'main-lounge', name: 'S’asseoir', stand: BED.stand, cost: 0, gain: 0, effect: 'sit' as const, durationMs: 1000 },
++      ...(canWatchHomeTV(layout, game.player.inventory, {x:1.5,y:1}) ? [{ id: 'main-lounge-watch', objectId: 'main-lounge', name: 'Regarder la télé', stand: BED.stand, cost: 0, gain: 20, effect: 'watch' as const }] : []),
++    ] : []),
++    ...(!layout.some(item => item.id === "iso-table") ? [
++      { id: "kitchen-table-sit", objectId: "kitchen-table", name: "S’asseoir à table", stand: { x: 6, y: 2 }, cost: 0, gain: 0, effect: "sit" as const, durationMs: 1000 },
++      { id: "kitchen-table-eat", objectId: "kitchen-table", name: "Manger le repas préparé", stand: { x: 6, y: 2 }, cost: 0, gain: 30, effect: "eat" as const, requiresMeal: true },
++    ] : []),
+     ...home3DBuiltIns(rooms).flatMap((item, index): HomeTarget[] => {
+       const objectId = `built-in-${index}`;
+       const stand = { x: item.x - 1, y: item.y };
+@@ -70,7 +88,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+       if (item.kind === "sofa") return [
+         { id: `${objectId}-sit`, objectId, name: "S’asseoir", stand, cost: 0, gain: 0, effect: "sit", durationMs: 1000 },
+         { id: `${objectId}-relax`, objectId, name: "Se détendre", stand, cost: 0, gain: 25, effect: "relax" },
+-        ...(layout.some((piece) => piece.id === "iso-tv" && Math.hypot(piece.x - item.x, piece.y - item.y) <= 5) ? [{ id: `${objectId}-watch`, objectId, name: "Regarder la télé", stand, cost: 0, gain: 20, effect: "watch" as const }] : []),
++        ...(canWatchHomeTV(layout, game.player.inventory, {x:item.x+item.w/2,y:item.y+item.d/2}) ? [{ id: `${objectId}-watch`, objectId, name: "Regarder la télé", stand, cost: 0, gain: 20, effect: "watch" as const }] : []),
+       ];
+       return [];
+     }),
+@@ -83,7 +101,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+       if (item.id === "iso-sofa" || item.id === "iso-chair") return [
+         { ...base, id: `${item.id}-sit`, name: "S’asseoir", gain: 0, effect: "sit" as const, durationMs: 1000 },
+         { ...base, id: `${item.id}-relax`, name: "Se détendre", gain: 25, effect: "relax" as const },
+-        ...(layout.some((piece) => piece.id === "iso-tv" && Math.hypot(piece.x - item.x, piece.y - item.y) <= 5) ? [{ ...base, id: `${item.id}-watch`, name: "Regarder la télé", gain: 20, effect: "watch" as const }] : []),
++        ...(canWatchHomeTV(layout, game.player.inventory, {x:rect.x+rect.w/2,y:rect.y+rect.d/2}) ? [{ ...base, id: `${item.id}-watch`, name: "Regarder la télé", gain: 20, effect: "watch" as const }] : []),
+       ];
+       if (item.id === "iso-table") return [
+         { ...base, id: "iso-table-sit", name: "S’asseoir à table", gain: 0, effect: "sit" as const, durationMs: 1000 },
+@@ -91,7 +109,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+       ];
+       return item.id === "iso-lamp" ? [{ ...base, id: item.id, name: "Allumer / éteindre", gain: 0, effect: "light" as const }] : [];
+     }),
+-  ], [layout, rooms]);
++  ], [layout, rooms, visual.furniture, game.player.inventory]);
+   const posRef = useRef<Point>({ x: 5, y: 8 });
+   const touchRef = useRef<MovementInput>({ x: 0, y: 0 });
+   useEffect(() => {
+@@ -155,7 +173,11 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+     if (target.requiresMeal && !mealReady) { setStatus("Prépare d’abord un repas au réfrigérateur."); return; }
+     const placed = layout.find((item) => item.id === target.objectId);
+     const builtInIndex = target.objectId.startsWith("built-in-") ? Number(target.objectId.slice(9)) : -1;
+-    const object = placed ? footprint(placed) : home3DBuiltIns(rooms)[builtInIndex] ?? HOME_OBJECTS.find((item) => item.id === target.objectId);
++    const object = placed ? footprint(placed) : target.objectId === 'main-lounge' ? BED : target.objectId === "kitchen-table" ? KITCHEN_TABLE : home3DBuiltIns(rooms)[builtInIndex] ?? HOME_OBJECTS.find((item) => item.id === target.objectId);
++    if (target.effect === 'watch' && (!object || !canWatchHomeTV(layout, gameRef.current.player.inventory,
++      target.objectId === 'main-lounge' ? {x:1.5,y:1} : {x:object.x+object.w/2,y:object.y+object.d/2}))) {
++      setStatus('Achète et place une télévision près de ton siège pour la regarder.'); return;
++    }
+     if (object && avatarRef.current) {
+       const dx = object.x + object.w / 2 - posRef.current.x;
+       const dz = object.y + object.d / 2 - posRef.current.y;
+@@ -180,10 +202,19 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+       const tableSide = object.y + object.d + 1 < 10 ? 1 : -1;
+       const isMainBed = target.objectId === "bed";
+       const destination = new THREE.Vector3(object.x + object.w / 2 - 5, sleeping ? (isMainBed ? 0.8 : 0.67) : 0,
+-        object.y + object.d / 2 - 5 + (sleeping ? -(isMainBed ? 0.55 : 0.1) : table ? tableSide * (object.d / 2 + 0.5) : 0));
++        object.y + object.d / 2 - 5 + (sleeping ? BED_ASSET.rootLongitudinalFactor * (isMainBed ? BED_ASSET.depth : BED_ASSET.minimumDepth) : table ? tableSide * (object.d / 2 + 0.5) : 0));
++      let seatYaw = table && tableSide > 0 ? Math.PI : 0;
++      if (target.objectId === "kitchen-table") { destination.set(3, 0, -2.32); seatYaw = Math.PI; }
++      else if (table) { destination.z = object.y + object.d / 2 - 5 + .65; seatYaw = Math.PI; }
++      else if (placed?.id === "iso-sofa") {
++        seatYaw = furnishingFacing(placed, layout);
++        destination.x += Math.sin(seatYaw) * .10; destination.z += Math.cos(seatYaw) * .10;
++      } else if (placed?.id === "iso-chair") seatYaw = placed.rotation * Math.PI / 2;
++      else if (target.objectId === 'main-lounge') { destination.set(-3.5, 0, -4); seatYaw = 0; }
++      else if ('kind' in object && object.kind === 'sofa') { destination.z -= .10; seatYaw = Math.PI; }
+       furnitureMotion.current = {
+         from: new THREE.Vector3(posRef.current.x - 5, 0, posRef.current.y - 5), to: destination,
+-        fromYaw: avatar.rotation.y, toYaw: sleeping ? -Math.PI / 2 : table && tableSide > 0 ? Math.PI : 0, startedAt: performance.now(), phase: "enter", posture: sleeping ? "sleep" : "sit",
++        fromYaw: avatar.rotation.y, toYaw: sleeping ? -Math.PI / 2 : seatYaw, startedAt: performance.now(), phase: "enter", posture: sleeping ? "sleep" : "sit",
+       };
+       if (sleepTimer.current) clearTimeout(sleepTimer.current);
+       sleepTimer.current = setTimeout(() => {
+@@ -222,7 +253,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+   };
+   const choose = (target: HomeTarget) => {
+     if (busy || postureActive) return;
+-    const obstacles = layout.map(footprint);
++    const obstacles = homeFurnitureObstacles(layout);
+     const from = { x: Math.round(posRef.current.x), y: Math.round(posRef.current.y) };
+     const furniture = layout.find((item) => item.id === target.objectId);
+     const builtInIndex = target.objectId.startsWith("built-in-") ? Number(target.objectId.slice(9)) : -1;
+@@ -239,7 +270,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+   useEffect(() => {
+     const mount = root.current; if (!mount) return;
+     let renderer: THREE.WebGLRenderer;
+-    try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" }); }
++    try { renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: "high-performance" }); }
+     catch { setError("WebGL unavailable."); return; }
+     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(mount.clientWidth, mount.clientHeight);
+     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
+@@ -254,21 +285,31 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+     const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 60);
+     const pickMeshes: THREE.Mesh[] = [];
+     const pickable = (mesh: THREE.Mesh, id: string) => { mesh.userData.homeObjectId = id; pickMeshes.push(mesh); return mesh; };
++    const bedGroups: THREE.Group[] = [];
++    const furnitureGroups: THREE.Group[] = [];
++    const updateFurniturePicks = (added: THREE.Mesh[], removed: THREE.Mesh[]) => {
++      for (const mesh of removed) { const index = pickMeshes.indexOf(mesh); if (index >= 0) pickMeshes.splice(index, 1); }
++      pickMeshes.push(...added);
++    };
++    const drawAsset = (asset: HomeAsset, id: string, x: number, z: number, yaw = 0, sx = 1, sz = 1) => {
++      const group = createHomeFurnishing(asset, id, x, z, yaw, id ? updateFurniturePicks : () => {}, sx, sz);
++      furnitureGroups.push(group); scene.add(group); return group;
++    };
++    const drawBed = (id: string, x: number, z: number, compact: boolean) => {
++      const bed = createBedFurniture(id, x, z, compact, (added, removed) => {
++        for (const mesh of removed) { const index = pickMeshes.indexOf(mesh); if (index >= 0) pickMeshes.splice(index, 1); }
++        pickMeshes.push(...added);
++      });
++      bedGroups.push(bed); scene.add(bed);
++    };
+     const drawTable = (x: number, z: number, w: number, d: number, id: string) => {
+-      pickable(bx(scene, w, 0.1, d, x, 0.72, z, 0xa77648), id);
+-      bx(scene, w * 0.91, 0.06, d * 0.91, x, 0.645, z, 0x4f3526);
+-      bx(scene, w * 0.35, 0.008, d * 0.9, x, 0.777, z, 0xd7b586);
+-      for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
+-        bx(scene, 0.095, 0.64, 0.095, x + dx * (w / 2 - 0.16), 0.32, z + dz * (d / 2 - 0.16), 0x68452c);
+-      }
+-      for (const dz of [-0.22, 0.22]) bx(scene, w * 0.9, 0.007, 0.012, x, 0.778, z + dz, 0x8a5c37);
++      drawAsset('dining-table', id, x, z, 0, Math.min(1, w / 1.55));
++      const offset = Math.min(.65, (d - .63) / 2);
++      drawAsset('dining-chair', id, x, z + offset, Math.PI);
++      drawAsset('dining-chair', id, x, z - offset);
+     };
+     const drawChair = (x: number, z: number, id: string, backSide = -1) => {
+-      pickable(bx(scene, 0.7, 0.11, 0.68, x, 0.48, z, 0x986840), id);
+-      for (const dx of [-0.26, 0.26]) for (const dz of [-0.23, 0.23]) bx(scene, 0.075, 0.45, 0.075, x + dx, 0.225, z + dz, 0x62432e);
+-      for (const dx of [-0.27, 0.27]) bx(scene, 0.07, 0.76, 0.08, x + dx, 0.78, z + backSide * 0.26, 0x62432e);
+-      for (const y of [0.78, 0.99]) pickable(bx(scene, 0.56, 0.1, 0.065, x, y, z + backSide * 0.26, 0xae8053), id);
+-      bx(scene, 0.57, 0.055, 0.055, x, 0.25, z, 0x6c4a31);
++      drawAsset('dining-chair', id, x, z, backSide === 1 ? Math.PI : 0);
+     };
+     for (const [index, room] of rooms.entries()) {
+       const cx = room.x + room.w / 2 - 5, cz = room.y + room.d / 2 - 5;
+@@ -284,53 +325,41 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+       const x = item.x + item.w / 2 - 5, z = item.y + item.d / 2 - 5;
+       if (item.kind === "table") {
+         drawTable(x, z, item.w * 0.85, item.d * 0.86, `built-in-${home3DBuiltIns(rooms).indexOf(item)}`);
+-        drawChair(x, z + item.d * 0.5 + 0.5, `built-in-${home3DBuiltIns(rooms).indexOf(item)}`, 1);
+       } else if (item.kind === "bed") {
+-        pickable(bx(scene, item.w * 0.88, 0.38, item.d * 0.9, x, 0.32, z, 0x987459), `built-in-${home3DBuiltIns(rooms).indexOf(item)}`);
+-        bx(scene, item.w * 0.82, 0.2, item.d * 0.83, x, 0.61, z, 0xe8d8bb);
+-        bx(scene, item.w * 0.85, 0.55, 0.15, x, 0.67, z - item.d * 0.43, 0x806348);
++        drawBed(`built-in-${home3DBuiltIns(rooms).indexOf(item)}`, x, z, true);
+       } else if (item.kind === "sofa") {
+-        pickable(bx(scene, item.w * 0.86, 0.45, item.d * 0.82, x, 0.38, z, 0x547f78), `built-in-${home3DBuiltIns(rooms).indexOf(item)}`);
+-        bx(scene, item.w * 0.86, 0.55, 0.15, x, 0.76, z - item.d * 0.38, 0x376962);
++        drawAsset('sofa-teranga', `built-in-${home3DBuiltIns(rooms).indexOf(item)}`, x, z, Math.PI, item.w * .9 / 2.7, Math.min(1, item.d * .9 / 1.12));
+       } else {
+-        bx(scene, 0.52, 0.42, 0.52, x, 0.22, z, 0xa36e49);
+-        const foliage = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshStandardMaterial({ color: 0x638c55 }));
+-        foliage.position.set(x, 0.88, z); scene.add(foliage);
++        drawAsset('plant-rubber', '', x, z);
+       }
+     }
+-    const backWall = bx(scene, 10, visual.wallHeight, 0.18, 0, visual.wallHeight / 2, -5.05, theme.wall[0]);
++    renderer.localClippingEnabled = true;
++    const backWall = createHomeWindowWall(theme.wall[0], visual.wallHeight, visual.furniture !== 'rooftop'); scene.add(backWall);
++    const windowExteriors = createHomeWindowExteriors(); scene.add(windowExteriors);
+     const leftWall = bx(scene, 0.18, visual.wallHeight, 10, -5.05, visual.wallHeight / 2, 0, theme.wall[1]);
+-    const backWindows: THREE.Mesh[] = [];
++    const backWindows: THREE.Group[] = [];
+     if (visual.furniture !== "rooftop") {
+-      backWindows.push(bx(scene, 1.4, 1.2, 0.08, -2.4, 1.55, -4.92, 0x648893));
+-      backWindows.push(bx(scene, 1.4, 1.2, 0.08, 1.6, 1.55, -4.92, 0x648893));
++      for (const x of [-2.4, 1.6]) {
++        const windowFrame = drawAsset('window-casement', '', x, -4.87);
++        windowFrame.position.y = .90; backWindows.push(windowFrame);
++      }
+     }
+     if (visual.furniture === "bed") {
+-      pickable(bx(scene, 2.7, 0.42, 3.3, -3.5, 0.4, -3.1, visual.upholstery), "bed");
+-      pickable(bx(scene, 2.5, 0.23, 3.0, -3.5, 0.73, -3.1, 0xead7b7), "bed");
+-      bx(scene, 2.35, 0.12, 0.7, -3.5, 0.84, -4.15, 0xf1e7d4);
+-      bx(scene, 2.75, 0.68, 0.18, -3.5, 0.69, -4.65, 0x73543c);
++      drawBed("bed", BED.x + BED.w / 2 - 5, BED.y + BED.d / 2 - 5, false);
+     } else {
+-      bx(scene, 2.7, 0.46, 2.8, -3.5, 0.43, -3.1, visual.upholstery);
+-      bx(scene, 2.7, 0.58, 0.25, -3.5, 0.86, -4.32, visual.upholstery);
+-      bx(scene, 0.25, 0.58, 2.65, -4.72, 0.86, -3.1, visual.upholstery);
++      drawAsset('sofa-teranga', 'main-lounge', -3.5, -4.1);
+       if (visual.furniture === "rooftop") {
+-        bx(scene, 0.65, 0.52, 0.65, -2.52, 0.28, -4.2, 0xb18457);
+-        const greenery = new THREE.Mesh(new THREE.IcosahedronGeometry(0.38, 1), new THREE.MeshStandardMaterial({ color: 0x5b9565 }));
+-        greenery.position.set(-2.52, 0.75, -4.2); scene.add(greenery);
++        drawAsset('plant-rubber', '', -2.43, -2.65);
+       }
+     }
+-    pickable(bx(scene, 0.9, 1.6, 0.8, 3.5, 0.8, -3.5, 0xd2cbb4), "fridge");
+-    bx(scene, 0.95, 0.04, 0.04, 3.5, 1.55, -3.075, 0x6e6e64);
++    drawAsset('fridge-kitchen', 'fridge', 3.5, -3.5);
++    if (!layout.some(item => item.id === 'iso-table')) {
++      drawAsset('dining-table', 'kitchen-table', 3, -3.02, 0, .90, .85);
++      drawAsset('dining-chair', 'kitchen-table', 3, -2.32, Math.PI);
++    }
+     // A compact wet-room: porcelain toilet in front, screened shower behind it.
+     bx(scene, 2.55, 0.025, 2.25, -3.52, 0.025, 3.65, 0xd8d6cc);
+-    pickable(bx(scene, 0.76, 0.77, 0.31, -3.78, 0.39, 4.35, 0xf2f0e8), "shower"); // cistern
+-    bx(scene, 0.6, 0.055, 0.39, -3.78, 0.8, 4.35, 0xffffff);
+-    bx(scene, 0.46, 0.035, 0.08, -3.78, 0.84, 4.55, 0xb8bcb9); // flush
+-    pickable(bx(scene, 0.55, 0.38, 0.72, -3.78, 0.3, 3.91, 0xf4f2e9), "shower");
+-    const toiletSeat = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 10, 28), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }));
+-    toiletSeat.rotation.x = Math.PI / 2; toiletSeat.scale.set(0.83, 1.15, 1); toiletSeat.position.set(-3.78, 0.51, 3.89); scene.add(toiletSeat); pickable(toiletSeat, "shower");
+-    bx(scene, 0.38, 0.025, 0.41, -3.78, 0.48, 3.91, 0xe4e3da); // recessed bowl
++    drawAsset('toilet-porcelain', 'shower', -3.78, 4, Math.PI);
+     bx(scene, 0.08, 1.86, 0.08, -2.57, 1.05, 4.39, 0xb0b7b2);
+     bx(scene, 0.53, 0.055, 0.28, -2.57, 1.93, 4.27, 0xc9d0cb);
+     bx(scene, 0.07, 0.55, 0.07, -2.57, 1.68, 4.37, 0xa7afa9);
+@@ -338,13 +367,14 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+     const showerGlass = new THREE.Mesh(new THREE.BoxGeometry(1.13, 1.7, 0.035), new THREE.MeshStandardMaterial({ color: 0x9bc4c6, transparent: true, opacity: 0.24, roughness: 0.08, metalness: 0.08 }));
+     showerGlass.position.set(-2.72, 1.05, 2.72); scene.add(showerGlass); pickable(showerGlass, "shower");
+     bx(scene, 2.1, 0.08, 1.2, 0.1, 0.02, -0.3, 0xb28d69);
++    const facingLayout = layout;
+     for (const item of layout) {
+       const rect = footprint(item); const x = rect.x + rect.w / 2 - 5, z = rect.y + rect.d / 2 - 5;
+-      if (item.id === "iso-sofa") { pickable(bx(scene, rect.w * 0.85, 0.5, rect.d * 0.78, x, 0.38, z, 0xbf8c56), item.id); bx(scene, rect.w * 0.85, 0.7, 0.24, x, 0.78, z - rect.d * 0.3, 0xc59964); for (const dx of [-0.42, 0.42]) bx(scene, 0.58, 0.18, 0.55, x + dx, 0.69, z + 0.15, 0xd6ad78); }
+-      if (item.id === "iso-table") { const side = rect.y + rect.d + 1 < 10 ? 1 : -1; drawTable(x, z, Math.min(1.7, rect.w * 0.85), Math.min(1.5, rect.d * 0.8), item.id); drawChair(x, z + side * (rect.d * 0.5 + 0.5), item.id, side); }
+-      if (item.id === "iso-chair") drawChair(x, z, item.id);
+-      if (item.id === "iso-tv") { bx(scene, 1.55, 0.54, 0.54, x, 0.29, z, 0x73583f); bx(scene, 1.38, 0.84, 0.08, x, 1.02, z, 0x20272e); bx(scene, 1.25, 0.68, 0.02, x, 1.02, z + 0.051, 0x375c6a); }
+-      if (item.id === "iso-plant") { bx(scene, 0.5, 0.5, 0.5, x, 0.27, z, 0x9b694b); const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), new THREE.MeshStandardMaterial({ color: 0x66824e })); leaf.position.set(x, 0.92, z); scene.add(leaf); }
++      if (item.id === "iso-sofa") drawAsset('sofa-teranga', item.id, x, z, furnishingFacing(item, facingLayout), Math.max(rect.w, rect.d) * .9 / 2.7);
++      if (item.id === "iso-table") drawTable(x, z, Math.min(1.7, rect.w * .9), rect.d, item.id);
++      if (item.id === "iso-chair") drawAsset('dining-chair', item.id, x, z, item.rotation * Math.PI / 2);
++      if (item.id === "iso-tv" && ownsTV) drawAsset('tv-console', 'iso-sofa', x, z, furnishingFacing(item, facingLayout));
++      if (item.id === "iso-plant") drawAsset('plant-rubber', '', x, z);
+       if (item.id === "iso-lamp") {
+         bx(scene, 0.08, 1.25, 0.08, x, 0.65, z, 0x9c7851);
+         const shade = pickable(bx(scene, 0.6, 0.45, 0.6, x, 1.4, z, 0xe5c27e), item.id);
+@@ -435,7 +465,7 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+       else if (!editorRef.current && !actionTimer.current && routeRef.current.length) { const heading = advanceWorld3DRoute(p, routeRef.current, dt, (world3DAvatarRunning(avatar) ? 5.7 : 3.8) * needsWalkMultiplier(gameRef.current.player)); if (heading.x || heading.y) avatar.rotation.y = Math.atan2(heading.x, heading.y); }
+       if (!editorRef.current && !actionTimer.current && (ix || iz)) {
+         const step = world3DWalkStep(dt, (world3DAvatarRunning(avatar) ? 5.7 : 3.8) * needsWalkMultiplier(gameRef.current.player));
+-        const obstacles = layout.map(footprint);
++        const obstacles = homeFurnitureObstacles(layout);
+         if (!home3DBlocked(Math.round(p.x + vx * step), Math.round(p.y), rooms, obstacles)) p.x += vx * step;
+         if (!home3DBlocked(Math.round(p.x), Math.round(p.y + vz * step), rooms, obstacles)) p.y += vz * step;
+         avatar.rotation.y = Math.atan2(vx, vz);
+@@ -448,7 +478,10 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+       avatar.position.set(p.x - 5, 0, p.y - 5);
+       const motion = furnitureMotion.current;
+       if (motion) {
+-        if (motion.phase === "hold") { avatar.position.copy(motion.to); avatar.rotation.y = motion.toYaw; }
++        if (motion.phase === "hold") {
++          avatar.position.copy(motion.to); avatar.rotation.y = motion.toYaw;
++          if (motion.posture === "sleep") motion.to.y = alignSleepingAvatar(avatar);
++        }
+         else {
+           const t = THREE.MathUtils.clamp((performance.now() - motion.startedAt) / 550, 0, 1);
+           const eased = t * t * (3 - 2 * t);
+@@ -462,12 +495,17 @@ export function World3DHome({ onLeave, onQuestEvent }: { onLeave: () => void; on
+       camera.position.set(focus.x + Math.sin(yaw) * Math.cos(pitch) * distance, focus.y + Math.sin(pitch) * distance, focus.z + Math.cos(yaw) * Math.cos(pitch) * distance);
+       camera.lookAt(focus);
+       backWall.visible = camera.position.z > -4.9;
++      windowExteriors.visible = backWall.visible && visual.furniture !== 'rooftop';
+       leftWall.visible = camera.position.x > -4.9;
+       for (const window of backWindows) window.visible = backWall.visible;
+       renderer.render(scene, camera);
+     }; tick();
+-    return () => { avatar.userData.disposed = true; cancelAnimationFrame(frame); candidateMesh.current = null; lampShade.current = null; lampGlow.current = null; if (sleepTimer.current) clearTimeout(sleepTimer.current); furnitureMotion.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) { for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose(); m.dispose(); } } }); renderer.dispose(); renderer.domElement.remove(); };
+-  }, [layout, rooms, theme.floorColors, theme.grout, theme.skirting, theme.wall, visual.wallHeight, visual.furniture, visual.upholstery]);
++    return () => {
++      for (const bed of bedGroups) bed.userData.disposed = true;
++      for (const furniture of furnitureGroups) furniture.userData.disposed = true;
++      avatar.userData.disposed = true; cancelAnimationFrame(frame); candidateMesh.current = null; lampShade.current = null; lampGlow.current = null; if (sleepTimer.current) clearTimeout(sleepTimer.current); furnitureMotion.current = null; window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("resize", resize); renderer.domElement.removeEventListener("pointerdown", pdown); renderer.domElement.removeEventListener("pointermove", pmove); renderer.domElement.removeEventListener("pointerup", pup); renderer.domElement.removeEventListener("pointercancel", pup); renderer.domElement.removeEventListener("wheel", wheel); scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) { for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose(); m.dispose(); } } }); renderer.dispose(); renderer.domElement.remove();
++    };
++  }, [layout, rooms, theme.floorColors, theme.grout, theme.skirting, theme.wall, visual.wallHeight, visual.furniture, visual.upholstery, ownsTV]);
+   useEffect(() => () => { if (actionTimer.current) clearInterval(actionTimer.current); }, []);
+   return <div className="absolute inset-0 z-20 bg-[#c8bb9e] text-white">
+     <div ref={root} className="h-full w-full cursor-grab active:cursor-grabbing">{error}</div>
+diff --git a/lib/home-3d-plan.ts b/lib/home-3d-plan.ts
+index 4acf1e1..99609ac 100644
+--- a/lib/home-3d-plan.ts
++++ b/lib/home-3d-plan.ts
+@@ -20,8 +20,8 @@ export function home3DBuiltIns(rooms: HomeRoom[]): HomeBuiltIn[] {
+   if (cached) return cached;
+   const builtIns = rooms.flatMap((room): HomeBuiltIn[] => {
+     if (room.name === "Coin repas") return [{ kind: "table", x: 12, y: 4, w: 1, d: 2 }];
+-    if (room.name === "Chambre") return [{ kind: "bed", x: 4, y: 10, w: 2, d: 2 }];
+-    if (room.name === "Salon") return [{ kind: "sofa", x: 13, y: 11, w: 2, d: 1 }];
++    if (room.name === "Chambre") return [{ kind: "bed", x: 4, y: 10, w: 2, d: 3 }];
++    if (room.name === "Salon") return [{ kind: "sofa", x: 12, y: 12, w: 3, d: 2 }];
+     if (room.name === "Terrasse") return [{ kind: "planter", x: 3, y: 16, w: 1, d: 1 }];
+     return [];
+   });
+diff --git a/scripts/test-home-3d-plan.cjs b/scripts/test-home-3d-plan.cjs
+index f567b50..9a6ffb7 100644
+--- a/scripts/test-home-3d-plan.cjs
++++ b/scripts/test-home-3d-plan.cjs
+@@ -18,7 +18,8 @@ tiers.forEach((tier, index) => {
+   const rooms = home3DPlan(tier);
+   assert.equal(rooms.length, expectedRooms[index], `${tier} has the intended room count`);
+   const builtIns = home3DBuiltIns(rooms);
+-  assert.equal(builtIns.length, index, `${tier} furnishes each unlocked wing`);
++  assert.equal(builtIns.length, index, `${tier} furnishes each unlocked wing without complimentary TVs`);
++  assert.ok(!builtIns.some(item=>item.kind==='tv'),'all televisions must come from purchased placements');
+   assert.equal(home3DBuiltIns(rooms), builtIns, "built-in footprints are cached for movement checks");
+   for (const item of builtIns) {
+     assert.ok(rooms.slice(1).some((room) => item.x >= room.x && item.y >= room.y && item.x + item.w <= room.x + room.w && item.y + item.d <= room.y + room.d), `${tier} built-in fits its wing`);
+@@ -28,7 +29,7 @@ tiers.forEach((tier, index) => {
+   assert.equal(home3DBlocked(5, 8, rooms), false, "core stays walkable");
+   assert.deepEqual(home3DPath({ x: 5, y: 8 }, { x: 6, y: 2 }, rooms).at(-1), { x: 6, y: 2 }, "fixed action remains reachable");
+   for (const room of rooms.slice(1)) {
+-    const destination = { x: room.x + Math.floor(room.w / 2), y: room.y + Math.floor(room.d / 2) };
++    const destination = { x: room.x + (room.name === 'Salon' ? 1 : Math.floor(room.w / 2)), y: room.y + Math.floor(room.d / 2) };
+     assert.ok(home3DPath({ x: 5, y: 8 }, destination, rooms).length, `${tier} reaches ${room.name}`);
+     assert.ok(home3DPath(destination, { x: 5, y: 8 }, rooms).length, `${tier} can return from ${room.name}`);
+   }
