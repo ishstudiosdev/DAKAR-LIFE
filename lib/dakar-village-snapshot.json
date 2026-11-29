@@ -1,0 +1,3377 @@
+{
+  "objects": [
+    {
+      "id": "village-compound-0",
+      "sourceId": "prop:village:fence",
+      "position": [
+        -82,
+        0,
+        -139
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-courtyard-0",
+      "sourceId": "prop:village:courtyard",
+      "position": [
+        -82,
+        0,
+        -139
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-home-01",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        -92,
+        0,
+        -149
+      ],
+      "rotation": [
+        0,
+        0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-home-02",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        -82,
+        0,
+        -150
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-home-03",
+      "sourceId": "prop:village:hut-lime",
+      "position": [
+        -72,
+        0,
+        -149
+      ],
+      "rotation": [
+        0,
+        -0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-home-04",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        -92,
+        0,
+        -139
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-home-05",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        -72,
+        0,
+        -139
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-home-06",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        -92,
+        0,
+        -129
+      ],
+      "rotation": [
+        0,
+        2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-home-07",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        -72,
+        0,
+        -129
+      ],
+      "rotation": [
+        0,
+        -2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-shade-0",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        -79,
+        0,
+        -141
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-compound-1",
+      "sourceId": "prop:village:fence",
+      "position": [
+        -45,
+        0,
+        -139
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-courtyard-1",
+      "sourceId": "prop:village:courtyard",
+      "position": [
+        -45,
+        0,
+        -139
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-home-08",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        -55,
+        0,
+        -149
+      ],
+      "rotation": [
+        0,
+        0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-home-09",
+      "sourceId": "prop:village:hut-lime",
+      "position": [
+        -45,
+        0,
+        -150
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-home-10",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        -35,
+        0,
+        -149
+      ],
+      "rotation": [
+        0,
+        -0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-home-11",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        -55,
+        0,
+        -139
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-home-12",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        -35,
+        0,
+        -139
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-home-13",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        -55,
+        0,
+        -129
+      ],
+      "rotation": [
+        0,
+        2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-home-14",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        -35,
+        0,
+        -129
+      ],
+      "rotation": [
+        0,
+        -2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-shade-1",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        -42,
+        0,
+        -141
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-compound-2",
+      "sourceId": "prop:village:fence",
+      "position": [
+        -81,
+        0,
+        -185
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-courtyard-2",
+      "sourceId": "prop:village:courtyard",
+      "position": [
+        -81,
+        0,
+        -185
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-home-15",
+      "sourceId": "prop:village:hut-lime",
+      "position": [
+        -91,
+        0,
+        -195
+      ],
+      "rotation": [
+        0,
+        0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-home-16",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        -81,
+        0,
+        -196
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-home-17",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        -71,
+        0,
+        -195
+      ],
+      "rotation": [
+        0,
+        -0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-home-18",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        -91,
+        0,
+        -185
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-home-19",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        -71,
+        0,
+        -185
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-home-20",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        -91,
+        0,
+        -175
+      ],
+      "rotation": [
+        0,
+        2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-home-21",
+      "sourceId": "prop:village:hut-lime",
+      "position": [
+        -71,
+        0,
+        -175
+      ],
+      "rotation": [
+        0,
+        -2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-shade-2",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        -78,
+        0,
+        -187
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-compound-3",
+      "sourceId": "prop:village:fence",
+      "position": [
+        -44,
+        0,
+        -185
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-courtyard-3",
+      "sourceId": "prop:village:courtyard",
+      "position": [
+        -44,
+        0,
+        -185
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-home-22",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        -54,
+        0,
+        -195
+      ],
+      "rotation": [
+        0,
+        0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-home-23",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        -44,
+        0,
+        -196
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-home-24",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        -34,
+        0,
+        -195
+      ],
+      "rotation": [
+        0,
+        -0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-home-25",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        -54,
+        0,
+        -185
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-home-26",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        -34,
+        0,
+        -185
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-home-27",
+      "sourceId": "prop:village:hut-lime",
+      "position": [
+        -54,
+        0,
+        -175
+      ],
+      "rotation": [
+        0,
+        2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-home-28",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        -34,
+        0,
+        -175
+      ],
+      "rotation": [
+        0,
+        -2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-shade-3",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        -41,
+        0,
+        -187
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-compound-4",
+      "sourceId": "prop:village:fence",
+      "position": [
+        -80,
+        0,
+        -222
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-courtyard-4",
+      "sourceId": "prop:village:courtyard",
+      "position": [
+        -80,
+        0,
+        -222
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-home-29",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        -90,
+        0,
+        -232
+      ],
+      "rotation": [
+        0,
+        0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-home-30",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        -80,
+        0,
+        -233
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-home-31",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        -70,
+        0,
+        -232
+      ],
+      "rotation": [
+        0,
+        -0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-home-32",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        -90,
+        0,
+        -222
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-home-33",
+      "sourceId": "prop:village:hut-lime",
+      "position": [
+        -70,
+        0,
+        -222
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-home-34",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        -90,
+        0,
+        -212
+      ],
+      "rotation": [
+        0,
+        2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-home-35",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        -70,
+        0,
+        -212
+      ],
+      "rotation": [
+        0,
+        -2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-shade-4",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        -77,
+        0,
+        -224
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-compound-5",
+      "sourceId": "prop:village:fence",
+      "position": [
+        -43,
+        0,
+        -222
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-courtyard-5",
+      "sourceId": "prop:village:courtyard",
+      "position": [
+        -43,
+        0,
+        -222
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-home-36",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        -53,
+        0,
+        -232
+      ],
+      "rotation": [
+        0,
+        0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-home-37",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        -43,
+        0,
+        -233
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-home-38",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        -33,
+        0,
+        -232
+      ],
+      "rotation": [
+        0,
+        -0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-home-39",
+      "sourceId": "prop:village:hut-lime",
+      "position": [
+        -53,
+        0,
+        -222
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-home-40",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        -33,
+        0,
+        -222
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-home-41",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        -53,
+        0,
+        -212
+      ],
+      "rotation": [
+        0,
+        2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-home-42",
+      "sourceId": "prop:village:hut-lime",
+      "position": [
+        -33,
+        0,
+        -212
+      ],
+      "rotation": [
+        0,
+        -2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-shade-5",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        -40,
+        0,
+        -224
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-compound-6",
+      "sourceId": "prop:village:fence",
+      "position": [
+        26,
+        0,
+        -129
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-courtyard-6",
+      "sourceId": "prop:village:courtyard",
+      "position": [
+        26,
+        0,
+        -129
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-home-43",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        16,
+        0,
+        -139
+      ],
+      "rotation": [
+        0,
+        0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-home-44",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        26,
+        0,
+        -140
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-home-45",
+      "sourceId": "prop:village:hut-lime",
+      "position": [
+        36,
+        0,
+        -139
+      ],
+      "rotation": [
+        0,
+        -0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-home-46",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        16,
+        0,
+        -129
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-home-47",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        36,
+        0,
+        -129
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-home-48",
+      "sourceId": "prop:village:hut-lime",
+      "position": [
+        16,
+        0,
+        -119
+      ],
+      "rotation": [
+        0,
+        2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-home-49",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        36,
+        0,
+        -119
+      ],
+      "rotation": [
+        0,
+        -2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-shade-6",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        29,
+        0,
+        -131
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-compound-7",
+      "sourceId": "prop:village:fence",
+      "position": [
+        30,
+        0,
+        -222
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-courtyard-7",
+      "sourceId": "prop:village:courtyard",
+      "position": [
+        30,
+        0,
+        -222
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-home-50",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        20,
+        0,
+        -232
+      ],
+      "rotation": [
+        0,
+        0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-home-51",
+      "sourceId": "prop:village:hut-lime",
+      "position": [
+        30,
+        0,
+        -233
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-home-52",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        40,
+        0,
+        -232
+      ],
+      "rotation": [
+        0,
+        -0.7853981633974483,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-home-53",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        20,
+        0,
+        -222
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-home-54",
+      "sourceId": "prop:village:hut-lime",
+      "position": [
+        40,
+        0,
+        -222
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.91,
+        0.91,
+        0.91
+      ]
+    },
+    {
+      "id": "village-home-55",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        20,
+        0,
+        -212
+      ],
+      "rotation": [
+        0,
+        2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "village-home-56",
+      "sourceId": "prop:village:hut-clay",
+      "position": [
+        40,
+        0,
+        -212
+      ],
+      "rotation": [
+        0,
+        -2.356194490192345,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-shade-7",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        33,
+        0,
+        -224
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-home-57",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        52,
+        0,
+        -128
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    },
+    {
+      "id": "village-home-58",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        61,
+        0,
+        -137
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    },
+    {
+      "id": "village-home-59",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        53,
+        0,
+        -163
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    },
+    {
+      "id": "village-home-60",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        60,
+        0,
+        -171
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    },
+    {
+      "id": "village-home-61",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        56,
+        0,
+        -211
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    },
+    {
+      "id": "village-home-62",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        57,
+        0,
+        -224
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    },
+    {
+      "id": "village-home-63",
+      "sourceId": "prop:village:home-tin",
+      "position": [
+        10,
+        0,
+        -182
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    },
+    {
+      "id": "village-home-64",
+      "sourceId": "prop:village:hut-sand",
+      "position": [
+        10,
+        0,
+        -194
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    },
+    {
+      "id": "village-shop-0",
+      "sourceId": "prop:village:produce-stall",
+      "position": [
+        0,
+        0,
+        -145
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.92,
+        0.92,
+        0.92
+      ]
+    },
+    {
+      "id": "village-shop-1",
+      "sourceId": "prop:village:shop",
+      "position": [
+        10,
+        0,
+        -142
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.92,
+        0.92,
+        0.92
+      ]
+    },
+    {
+      "id": "village-shop-2",
+      "sourceId": "prop:village:shop",
+      "position": [
+        22,
+        0,
+        -141
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.92,
+        0.92,
+        0.92
+      ]
+    },
+    {
+      "id": "village-shop-3",
+      "sourceId": "prop:village:produce-stall",
+      "position": [
+        34,
+        0,
+        -143
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.92,
+        0.92,
+        0.92
+      ]
+    },
+    {
+      "id": "village-shop-4",
+      "sourceId": "prop:village:shop",
+      "position": [
+        0,
+        0,
+        -168
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        0.92,
+        0.92,
+        0.92
+      ]
+    },
+    {
+      "id": "village-shop-5",
+      "sourceId": "prop:village:shop",
+      "position": [
+        12,
+        0,
+        -167
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "scale": [
+        0.92,
+        0.92,
+        0.92
+      ]
+    },
+    {
+      "id": "village-market-well",
+      "sourceId": "prop:village:well",
+      "position": [
+        -25,
+        0,
+        -153
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-north-well",
+      "sourceId": "prop:village:well",
+      "position": [
+        -26,
+        0,
+        -234
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-football-main",
+      "sourceId": "prop:village:pitch",
+      "position": [
+        42,
+        0,
+        -182
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-football-north",
+      "sourceId": "prop:village:pitch",
+      "position": [
+        -85,
+        0,
+        -260
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    {
+      "id": "village-garden-west",
+      "sourceId": "prop:village:farm",
+      "position": [
+        -52,
+        0,
+        -261
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.12,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-garden-north",
+      "sourceId": "prop:village:farm",
+      "position": [
+        -24,
+        0,
+        -273
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        1,
+        0.4
+      ]
+    },
+    {
+      "id": "village-garden-east",
+      "sourceId": "prop:village:farm",
+      "position": [
+        6,
+        0,
+        -250
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.8,
+        1,
+        0.6
+      ]
+    },
+    {
+      "id": "village-cattle-0",
+      "sourceId": "prop:village:cow",
+      "position": [
+        29,
+        0,
+        -248
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    {
+      "id": "village-cattle-1",
+      "sourceId": "prop:village:cow",
+      "position": [
+        35,
+        0,
+        -243
+      ],
+      "rotation": [
+        0,
+        1.8,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-cattle-2",
+      "sourceId": "prop:village:bull",
+      "position": [
+        44,
+        0,
+        -249
+      ],
+      "rotation": [
+        0,
+        3.6,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-cattle-3",
+      "sourceId": "prop:village:cow",
+      "position": [
+        53,
+        0,
+        -240
+      ],
+      "rotation": [
+        0,
+        5.4,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    {
+      "id": "village-cattle-4",
+      "sourceId": "prop:village:cow",
+      "position": [
+        59,
+        0,
+        -246
+      ],
+      "rotation": [
+        0,
+        7.2,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-cattle-5",
+      "sourceId": "prop:village:cow",
+      "position": [
+        25,
+        0,
+        -240
+      ],
+      "rotation": [
+        0,
+        9,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-cattle-6",
+      "sourceId": "prop:village:cow",
+      "position": [
+        -100,
+        0,
+        -282
+      ],
+      "rotation": [
+        0,
+        10.8,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    {
+      "id": "village-cattle-7",
+      "sourceId": "prop:village:bull",
+      "position": [
+        -83,
+        0,
+        -280
+      ],
+      "rotation": [
+        0,
+        12.6,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-cattle-8",
+      "sourceId": "prop:village:cow",
+      "position": [
+        16,
+        0,
+        -244
+      ],
+      "rotation": [
+        0,
+        14.4,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-cattle-9",
+      "sourceId": "prop:village:cow",
+      "position": [
+        65,
+        0,
+        -230
+      ],
+      "rotation": [
+        0,
+        16.2,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    {
+      "id": "village-grass-0",
+      "sourceId": "prop:village:grass",
+      "position": [
+        27,
+        0,
+        -255
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-grass-1",
+      "sourceId": "prop:village:grass",
+      "position": [
+        34,
+        0,
+        -255
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-grass-2",
+      "sourceId": "prop:village:grass",
+      "position": [
+        41,
+        0,
+        -255
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-grass-3",
+      "sourceId": "prop:village:grass",
+      "position": [
+        48,
+        0,
+        -255
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-grass-4",
+      "sourceId": "prop:village:grass",
+      "position": [
+        55,
+        0,
+        -255
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-grass-5",
+      "sourceId": "prop:village:grass",
+      "position": [
+        27,
+        0,
+        -248
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-grass-6",
+      "sourceId": "prop:village:grass",
+      "position": [
+        34,
+        0,
+        -248
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-grass-7",
+      "sourceId": "prop:village:grass",
+      "position": [
+        41,
+        0,
+        -248
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-grass-8",
+      "sourceId": "prop:village:grass",
+      "position": [
+        48,
+        0,
+        -248
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-grass-9",
+      "sourceId": "prop:village:grass",
+      "position": [
+        55,
+        0,
+        -248
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-grass-10",
+      "sourceId": "prop:village:grass",
+      "position": [
+        27,
+        0,
+        -241
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-grass-11",
+      "sourceId": "prop:village:grass",
+      "position": [
+        34,
+        0,
+        -241
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-grass-12",
+      "sourceId": "prop:village:grass",
+      "position": [
+        41,
+        0,
+        -241
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    {
+      "id": "village-surf-0",
+      "sourceId": "prop:village:surf",
+      "position": [
+        92.11677740863787,
+        0,
+        -245
+      ],
+      "rotation": [
+        0,
+        0.122,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-surf-1",
+      "sourceId": "prop:village:surf",
+      "position": [
+        93.96063122923589,
+        0,
+        -230
+      ],
+      "rotation": [
+        0,
+        0.122,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-surf-2",
+      "sourceId": "prop:village:surf",
+      "position": [
+        95.80448504983389,
+        0,
+        -215
+      ],
+      "rotation": [
+        0,
+        0.122,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-surf-3",
+      "sourceId": "prop:village:surf",
+      "position": [
+        97.6483388704319,
+        0,
+        -200
+      ],
+      "rotation": [
+        0,
+        0.122,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-surf-4",
+      "sourceId": "prop:village:surf",
+      "position": [
+        99.49219269102991,
+        0,
+        -185
+      ],
+      "rotation": [
+        0,
+        0.122,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-surf-5",
+      "sourceId": "prop:village:surf",
+      "position": [
+        101.33604651162791,
+        0,
+        -170
+      ],
+      "rotation": [
+        0,
+        0.122,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-surf-6",
+      "sourceId": "prop:village:surf",
+      "position": [
+        103.17990033222591,
+        0,
+        -155
+      ],
+      "rotation": [
+        0,
+        0.122,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-surf-7",
+      "sourceId": "prop:village:surf",
+      "position": [
+        105.02375415282393,
+        0,
+        -140
+      ],
+      "rotation": [
+        0,
+        0.122,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-surf-8",
+      "sourceId": "prop:village:surf",
+      "position": [
+        106.86760797342194,
+        0,
+        -125
+      ],
+      "rotation": [
+        0,
+        0.122,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-fishing-boat-0",
+      "sourceId": "prop:village:pirogue-blue",
+      "position": [
+        102.32724252491694,
+        -0.44,
+        -238
+      ],
+      "rotation": [
+        0,
+        0.8796459430051422,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-fishing-boat-1",
+      "sourceId": "prop:village:pirogue-red",
+      "position": [
+        112.90863787375416,
+        -0.44,
+        -217
+      ],
+      "rotation": [
+        0,
+        1.1996459430051423,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-fishing-boat-2",
+      "sourceId": "prop:village:pirogue-blue",
+      "position": [
+        109.85880398671097,
+        -0.44,
+        -193
+      ],
+      "rotation": [
+        0,
+        1.519645943005142,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-fishing-boat-3",
+      "sourceId": "prop:village:pirogue-red",
+      "position": [
+        128.80897009966776,
+        -0.44,
+        -169
+      ],
+      "rotation": [
+        0,
+        1.8396459430051422,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-fishing-boat-4",
+      "sourceId": "prop:village:pirogue-blue",
+      "position": [
+        119.88205980066445,
+        -0.44,
+        -144
+      ],
+      "rotation": [
+        0,
+        2.1596459430051422,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-fishing-boat-5",
+      "sourceId": "prop:village:pirogue-red",
+      "position": [
+        138.58637873754154,
+        -0.44,
+        -122
+      ],
+      "rotation": [
+        0,
+        2.479645943005142,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-beached-boat-0",
+      "sourceId": "prop:village:pirogue-red",
+      "position": [
+        87.43355481727575,
+        0.08,
+        -229
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-fish-rack-0",
+      "sourceId": "prop:village:fish-rack",
+      "position": [
+        78.43355481727575,
+        0,
+        -226
+      ],
+      "rotation": [
+        0,
+        0.1,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-beached-boat-1",
+      "sourceId": "prop:village:pirogue-blue",
+      "position": [
+        91.12126245847176,
+        0.08,
+        -199
+      ],
+      "rotation": [
+        0,
+        1.7507963267948965,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-fish-rack-1",
+      "sourceId": "prop:village:fish-rack",
+      "position": [
+        82.12126245847176,
+        0,
+        -196
+      ],
+      "rotation": [
+        0,
+        0.1,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-beached-boat-2",
+      "sourceId": "prop:village:pirogue-red",
+      "position": [
+        96.40697674418604,
+        0.08,
+        -156
+      ],
+      "rotation": [
+        0,
+        1.9307963267948964,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-fish-rack-2",
+      "sourceId": "prop:village:fish-rack",
+      "position": [
+        87.40697674418604,
+        0,
+        -153
+      ],
+      "rotation": [
+        0,
+        0.1,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-beached-boat-3",
+      "sourceId": "prop:village:pirogue-blue",
+      "position": [
+        99.234219269103,
+        0.08,
+        -133
+      ],
+      "rotation": [
+        0,
+        2.1107963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-fish-rack-3",
+      "sourceId": "prop:village:fish-rack",
+      "position": [
+        90.234219269103,
+        0,
+        -130
+      ],
+      "rotation": [
+        0,
+        0.1,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-mud-1",
+      "sourceId": "prop:village:mud",
+      "position": [
+        -11,
+        0.11,
+        -173
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-mud-2",
+      "sourceId": "prop:village:mud",
+      "position": [
+        -9,
+        0.11,
+        -209
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-mud-3",
+      "sourceId": "prop:village:mud",
+      "position": [
+        -60,
+        0.11,
+        -164
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-mud-5",
+      "sourceId": "prop:village:mud",
+      "position": [
+        -61,
+        0.11,
+        -204
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-mud-6",
+      "sourceId": "prop:village:mud",
+      "position": [
+        -69,
+        0.11,
+        -242
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-mud-7",
+      "sourceId": "prop:village:mud",
+      "position": [
+        72,
+        0.11,
+        -181
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "village-tree-0",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        -106,
+        0,
+        -116
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    {
+      "id": "village-tree-1",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        -103,
+        0,
+        -231
+      ],
+      "rotation": [
+        0,
+        0.7,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-tree-2",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        -60,
+        0,
+        -120
+      ],
+      "rotation": [
+        0,
+        1.4,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-tree-3",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        -61,
+        0,
+        -181
+      ],
+      "rotation": [
+        0,
+        2.0999999999999996,
+        0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    {
+      "id": "village-tree-4",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        -60,
+        0,
+        -219
+      ],
+      "rotation": [
+        0,
+        2.8,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-tree-5",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        -25,
+        0,
+        -125
+      ],
+      "rotation": [
+        0,
+        3.5,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-tree-6",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        50,
+        0,
+        -244
+      ],
+      "rotation": [
+        0,
+        4.199999999999999,
+        0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    {
+      "id": "village-tree-7",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        64,
+        0,
+        -253
+      ],
+      "rotation": [
+        0,
+        4.8999999999999995,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-tree-8",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        65,
+        0,
+        -193
+      ],
+      "rotation": [
+        0,
+        5.6,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-tree-9",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        80,
+        0,
+        -120
+      ],
+      "rotation": [
+        0,
+        6.3,
+        0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    {
+      "id": "village-tree-10",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        68,
+        0,
+        -161
+      ],
+      "rotation": [
+        0,
+        7,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "village-tree-11",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        8,
+        0,
+        -228
+      ],
+      "rotation": [
+        0,
+        7.699999999999999,
+        0
+      ],
+      "scale": [
+        0.99,
+        0.99,
+        0.99
+      ]
+    },
+    {
+      "id": "village-tree-12",
+      "sourceId": "prop:village:acacia",
+      "position": [
+        18,
+        0,
+        -173
+      ],
+      "rotation": [
+        0,
+        8.399999999999999,
+        0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    }
+  ],
+  "roads": [
+    {
+      "id": "village-main-lane",
+      "points": [
+        {
+          "x": 0,
+          "z": -82
+        },
+        {
+          "x": 0,
+          "z": -112
+        },
+        {
+          "x": -8,
+          "z": -130
+        },
+        {
+          "x": -10,
+          "z": -157
+        },
+        {
+          "x": -13,
+          "z": -176
+        },
+        {
+          "x": -10,
+          "z": -204
+        },
+        {
+          "x": -12,
+          "z": -236
+        },
+        {
+          "x": -17,
+          "z": -267
+        }
+      ],
+      "width": 5.5,
+      "kind": "local"
+    },
+    {
+      "id": "village-market-to-beach",
+      "points": [
+        {
+          "x": -104,
+          "z": -162
+        },
+        {
+          "x": -63,
+          "z": -164
+        },
+        {
+          "x": -30,
+          "z": -162
+        },
+        {
+          "x": -10,
+          "z": -157
+        },
+        {
+          "x": 18,
+          "z": -153
+        },
+        {
+          "x": 53,
+          "z": -151
+        },
+        {
+          "x": 87,
+          "z": -148
+        }
+      ],
+      "width": 4.8,
+      "kind": "local"
+    },
+    {
+      "id": "village-courtyard-lane",
+      "points": [
+        {
+          "x": -104,
+          "z": -203
+        },
+        {
+          "x": -62,
+          "z": -204
+        },
+        {
+          "x": -27,
+          "z": -204
+        },
+        {
+          "x": -10,
+          "z": -204
+        },
+        {
+          "x": 10,
+          "z": -204
+        },
+        {
+          "x": 48,
+          "z": -205
+        },
+        {
+          "x": 86,
+          "z": -207
+        }
+      ],
+      "width": 3.6,
+      "kind": "local"
+    },
+    {
+      "id": "village-farm-lane",
+      "points": [
+        {
+          "x": -102,
+          "z": -240
+        },
+        {
+          "x": -66,
+          "z": -242
+        },
+        {
+          "x": -29,
+          "z": -242
+        },
+        {
+          "x": -12,
+          "z": -236
+        },
+        {
+          "x": 14,
+          "z": -239
+        },
+        {
+          "x": 60,
+          "z": -239
+        }
+      ],
+      "width": 3.5,
+      "kind": "local"
+    },
+    {
+      "id": "village-west-lane",
+      "points": [
+        {
+          "x": -104,
+          "z": -124
+        },
+        {
+          "x": -104,
+          "z": -162
+        },
+        {
+          "x": -104,
+          "z": -203
+        },
+        {
+          "x": -102,
+          "z": -240
+        },
+        {
+          "x": -99,
+          "z": -274
+        }
+      ],
+      "width": 3,
+      "kind": "local"
+    },
+    {
+      "id": "village-coastal-path",
+      "points": [
+        {
+          "x": 72,
+          "z": -120
+        },
+        {
+          "x": 73,
+          "z": -150
+        },
+        {
+          "x": 73,
+          "z": -178
+        },
+        {
+          "x": 71,
+          "z": -207
+        },
+        {
+          "x": 69,
+          "z": -235
+        },
+        {
+          "x": 66,
+          "z": -253
+        }
+      ],
+      "width": 3,
+      "kind": "local"
+    },
+    {
+      "id": "village-north-fields",
+      "points": [
+        {
+          "x": -99,
+          "z": -274
+        },
+        {
+          "x": -68,
+          "z": -274
+        },
+        {
+          "x": -68,
+          "z": -247
+        }
+      ],
+      "width": 3,
+      "kind": "local"
+    }
+  ]
+}

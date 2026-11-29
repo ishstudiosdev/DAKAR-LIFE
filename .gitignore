@@ -11,6 +11,8 @@ tsconfig.tsbuildinfo
 artifacts/tooling/*-smoke.glb
 docs/*.png
 .local-data/
+__pycache__/
+*.py[cod]
 supabase/.temp/
 *.blend1
 *.blend2

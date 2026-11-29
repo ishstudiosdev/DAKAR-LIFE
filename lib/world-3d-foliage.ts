@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { loadGLTF } from "./gltf-browser-loader";
 import type { FoliagePlacement } from "./world-3d-foliage-layout";
 import { world3DZoneTiles } from "./world-3d-foliage-layout";
 import type { CityMap } from "./isometric-world";
@@ -29,7 +29,7 @@ export function addWorld3DFoliage(scene: THREE.Scene, placements: FoliagePlaceme
   group.userData.status = "loading"; scene.add(group);
   let disposed = false;
   let source: THREE.Group | undefined;
-  const ready = new GLTFLoader().loadAsync(options.url ?? FOLIAGE_ASSET_URL).then(gltf => {
+  const ready = loadGLTF(options.url ?? FOLIAGE_ASSET_URL).then(gltf => {
     source = gltf.scene;
     if (disposed) { disposeObjects(source); return; }
     source.updateMatrixWorld(true);

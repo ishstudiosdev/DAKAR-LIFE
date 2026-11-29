@@ -9,14 +9,14 @@ export function createRiverAsset(sourceId:string){
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);root.add(mesh);return mesh;
  };
  if(sourceId!==BRIDGE_SOURCE){
-  box(0,.018,0,RIVER_LENGTH,.025,RIVER_WIDTH,'#397f86',.32);
+  box(0,.018,0,RIVER_LENGTH,.025,RIVER_WIDTH,'#397f86',.32).name='river-water';
   for(const side of [-1,1]){
    box(0,-.08,side*6.22,RIVER_LENGTH,.28,.45,'#89968c');
    box(0,.025,side*6.63,RIVER_LENGTH,.05,.4,'#c5c2a9');
    box(0,.009,side*7.45,RIVER_LENGTH,.03,1.25,'#b7b6a0');
   }
   // Sparse, deterministic ripples keep the water readable at every zoom without a shader pass.
-  for(let i=0;i<64;i++){const x=-104+(i*37%208),z=-4.8+(i*17%96)/10;box(x,.034,z,1.4+(i%4)*.5,.003,.035,'#6ba6a1',.5);}
+  for(let i=0;i<64;i++){const x=-104+(i*37%208),z=-4.8+(i*17%96)/10;box(x,.034,z,1.4+(i%4)*.5,.003,.035,'#6ba6a1',.5).name='river-ripple';}
  }else{
   box(0,-.06,0,BRIDGE_WIDTH,.24,BRIDGE_LENGTH,'#88928b');
   for(const side of [-1,1]){

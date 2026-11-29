@@ -253,3 +253,5 @@ function Step({ eyebrow, title, children,wide=false }: { eyebrow: string; title:
     </motion.div>
   );
 }
+
+

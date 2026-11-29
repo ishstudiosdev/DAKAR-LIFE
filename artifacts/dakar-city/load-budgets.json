@@ -1,0 +1,12 @@
+{
+  "description": "Soft gates enforced by npm run check:dakar-load and check:dakar-load:prod",
+  "wallInteractiveMsMax": 90000,
+  "engineInteractiveMsMax": 55000,
+  "deferredTimedOutAllowed": false,
+  "targets": {
+    "engineInteractiveMs": 35000,
+    "editorFarAttachInitialMs": 12000,
+    "editorFarBakeMs": 8000,
+    "editorFarPrefetchMs": 12000
+  }
+}

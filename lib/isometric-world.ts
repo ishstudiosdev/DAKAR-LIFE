@@ -604,7 +604,8 @@ export function blocked(
     y < 0 ||
     x >= 10 ||
     y >= 10 ||
-    (y < 4 && (x < 3 || x > 6)) ||
+    (x < 3 && y < 4) ||
+    (x > 6 && y < (inside === true ? 3 : 4)) ||
     (x < 3 && y >= 7) ||
     hit
   );

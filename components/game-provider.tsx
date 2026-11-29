@@ -36,6 +36,7 @@ export type Player = {
   starterTrip?: import("@/lib/starter-trip").StarterTrip;
   firstDay?: import("@/lib/first-day").FirstDay;
   homeLayout?: import('@/lib/home-layout').FurniturePlacement[];
+  homeFurnishingVersion?: number;
   username: string;
   gender: string;
   skinTone: string;
@@ -467,3 +468,4 @@ export const money = (n: number) =>
   new Intl.NumberFormat("fr-FR").format(n) + " VCFA";
 /** Player level: one level per 150 XP, starting at 1. */
 export const levelFor = (xp: number) => Math.floor(xp / 150) + 1;
+

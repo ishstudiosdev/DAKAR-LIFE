@@ -1,0 +1,770 @@
+{
+  "generated": "2026-11-09T09:00:10.793Z",
+  "files": [
+    {
+      "path": "public/models/buildings/buildings.glb",
+      "before": 589328,
+      "after": 589276,
+      "ratio": 0.9999
+    },
+    {
+      "path": "public/models/city-study/vehicles/dakar-car-rapide.glb",
+      "before": 159756,
+      "after": 159872,
+      "ratio": 1.0007
+    },
+    {
+      "path": "public/models/city-study/vehicles/dakar-taxi.glb",
+      "before": 120156,
+      "after": 120624,
+      "ratio": 1.0039
+    },
+    {
+      "path": "public/models/city-study/vehicles/teranga-sedan.glb",
+      "before": 87652,
+      "after": 87580,
+      "ratio": 0.9992
+    },
+    {
+      "path": "public/models/dakar-city/almadies-boutique-hotel.glb",
+      "before": 3537040,
+      "after": 3529156,
+      "ratio": 0.9978
+    },
+    {
+      "path": "public/models/dakar-city/almadies-coastal-villa.glb",
+      "before": 3421716,
+      "after": 3412860,
+      "ratio": 0.9974
+    },
+    {
+      "path": "public/models/dakar-city/almadies-courtyard-house.glb",
+      "before": 2150324,
+      "after": 2143588,
+      "ratio": 0.9969
+    },
+    {
+      "path": "public/models/dakar-city/almadies-fourth-villa.glb",
+      "before": 3506928,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\dakar-city\\almadies-fourth-villa.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\dakar-city\\almadies-fourth-villa.glb'"
+    },
+    {
+      "path": "public/models/dakar-city/almadies-split-lower-left.glb",
+      "before": 953872,
+      "after": 947788,
+      "ratio": 0.9936
+    },
+    {
+      "path": "public/models/dakar-city/almadies-split-lower-right.glb",
+      "before": 1054520,
+      "after": 1048400,
+      "ratio": 0.9942
+    },
+    {
+      "path": "public/models/dakar-city/almadies-split-upper-left.glb",
+      "before": 764524,
+      "after": 758592,
+      "ratio": 0.9922
+    },
+    {
+      "path": "public/models/dakar-city/almadies-split-upper-right.glb",
+      "before": 1027720,
+      "after": 1021512,
+      "ratio": 0.994
+    },
+    {
+      "path": "public/models/dakar-city/almadies-supermarket.glb",
+      "before": 3444508,
+      "after": 3438068,
+      "ratio": 0.9981
+    },
+    {
+      "path": "public/models/dakar-city/almadies-terracotta-villa.glb",
+      "before": 3246828,
+      "after": 3241744,
+      "ratio": 0.9984
+    },
+    {
+      "path": "public/models/dakar-city/almadies-v-blue.glb",
+      "before": 2265136,
+      "after": 2260576,
+      "ratio": 0.998
+    },
+    {
+      "path": "public/models/dakar-city/almadies-v-terrace.glb",
+      "before": 3161032,
+      "after": 3042484,
+      "ratio": 0.9625
+    },
+    {
+      "path": "public/models/dakar-city/almadies-v2fun-house.glb",
+      "before": 1649168,
+      "after": 1489548,
+      "ratio": 0.9032
+    },
+    {
+      "path": "public/models/dakar-city/almadies-villa-detail.glb",
+      "before": 3480556,
+      "after": 3275804,
+      "ratio": 0.9412
+    },
+    {
+      "path": "public/models/dakar-city/almadies-villa-new.glb",
+      "before": 2179232,
+      "after": 2075316,
+      "ratio": 0.9523
+    },
+    {
+      "path": "public/models/dakar-city/circular-flower-bed.glb",
+      "before": 360840,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\dakar-city\\circular-flower-bed.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\dakar-city\\circular-flower-bed.glb'"
+    },
+    {
+      "path": "public/models/dakar-city/colobane-clothes.glb",
+      "before": 951416,
+      "after": 938248,
+      "ratio": 0.9862
+    },
+    {
+      "path": "public/models/dakar-city/colobane-household.glb",
+      "before": 1023468,
+      "after": 1009184,
+      "ratio": 0.986
+    },
+    {
+      "path": "public/models/dakar-city/colobane-market.glb",
+      "before": 1017148,
+      "after": 1000600,
+      "ratio": 0.9837
+    },
+    {
+      "path": "public/models/dakar-city/colobane-produce.glb",
+      "before": 909640,
+      "after": 898168,
+      "ratio": 0.9874
+    },
+    {
+      "path": "public/models/dakar-city/colobane-shoes.glb",
+      "before": 959952,
+      "after": 946020,
+      "ratio": 0.9855
+    },
+    {
+      "path": "public/models/dakar-city/mamelles-hill.glb",
+      "before": 519232,
+      "after": 470832,
+      "ratio": 0.9068
+    },
+    {
+      "path": "public/models/dakar-city/masalikul-jinaan.glb",
+      "before": 1063728,
+      "after": 1043612,
+      "ratio": 0.9811
+    },
+    {
+      "path": "public/models/dakar-city/monument.glb",
+      "before": 561700,
+      "after": 552800,
+      "ratio": 0.9842
+    },
+    {
+      "path": "public/models/dakar-city/renaissance-meshy.glb",
+      "before": 1056944,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\dakar-city\\renaissance-meshy.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\dakar-city\\renaissance-meshy.glb'"
+    },
+    {
+      "path": "public/models/dakar-city/senegal-shade-tree-mosque.glb",
+      "before": 1749304,
+      "after": 1741132,
+      "ratio": 0.9953
+    },
+    {
+      "path": "public/models/dakar-city/senegal-shade-tree.glb",
+      "before": 3298544,
+      "after": 3287504,
+      "ratio": 0.9967
+    },
+    {
+      "path": "public/models/dakar-city/yoff-boat-1.glb",
+      "before": 631456,
+      "after": 623392,
+      "ratio": 0.9872
+    },
+    {
+      "path": "public/models/dakar-city/yoff-boat-2.glb",
+      "before": 646496,
+      "after": 631396,
+      "ratio": 0.9766
+    },
+    {
+      "path": "public/models/dakar-city/yoff-meshy-house.glb",
+      "before": 971128,
+      "after": 948708,
+      "ratio": 0.9769
+    },
+    {
+      "path": "public/models/dakar-city/yoff-mosque.glb",
+      "before": 3347080,
+      "after": 3292384,
+      "ratio": 0.9837
+    },
+    {
+      "path": "public/models/dakar-city/yoff-shoreline.glb",
+      "before": 427448,
+      "after": 412444,
+      "ratio": 0.9649
+    },
+    {
+      "path": "public/models/foliage/outdoor-browser.glb",
+      "before": 355016,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\foliage\\outdoor-browser.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\foliage\\outdoor-browser.glb'"
+    },
+    {
+      "path": "public/models/foliage/outdoor.glb",
+      "before": 393660,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\foliage\\outdoor.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\foliage\\outdoor.glb'"
+    },
+    {
+      "path": "public/models/furniture/apartment-dressing-table.glb",
+      "before": 27172,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\apartment-dressing-table.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\apartment-dressing-table.glb'"
+    },
+    {
+      "path": "public/models/furniture/apartment-media-wall.glb",
+      "before": 60976,
+      "after": 60804,
+      "ratio": 0.9972
+    },
+    {
+      "path": "public/models/furniture/apartment-open-bookcase.glb",
+      "before": 48660,
+      "after": 47796,
+      "ratio": 0.9822
+    },
+    {
+      "path": "public/models/furniture/apartment-open-wardrobe.glb",
+      "before": 86392,
+      "after": 83136,
+      "ratio": 0.9623
+    },
+    {
+      "path": "public/models/furniture/apartment-six-drawer-chest.glb",
+      "before": 58980,
+      "after": 56188,
+      "ratio": 0.9527
+    },
+    {
+      "path": "public/models/furniture/apartment-standing-coat-rack.glb",
+      "before": 43356,
+      "after": 41984,
+      "ratio": 0.9684
+    },
+    {
+      "path": "public/models/furniture/apartment-standing-mirror.glb",
+      "before": 19352,
+      "after": 18584,
+      "ratio": 0.9603
+    },
+    {
+      "path": "public/models/furniture/apartment-storage-double-bed.glb",
+      "before": 102632,
+      "after": 97620,
+      "ratio": 0.9512
+    },
+    {
+      "path": "public/models/furniture/balcony-ceramic-planter.glb",
+      "before": 9540,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\balcony-ceramic-planter.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\balcony-ceramic-planter.glb'"
+    },
+    {
+      "path": "public/models/furniture/balcony-plant-console.glb",
+      "before": 19788,
+      "after": 15604,
+      "ratio": 0.7886
+    },
+    {
+      "path": "public/models/furniture/balcony-watering-can.glb",
+      "before": 8728,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\balcony-watering-can.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\balcony-watering-can.glb'"
+    },
+    {
+      "path": "public/models/furniture/bathroom-corner-shelves.glb",
+      "before": 12992,
+      "after": 11148,
+      "ratio": 0.8581
+    },
+    {
+      "path": "public/models/furniture/bathroom-vanity-lights.glb",
+      "before": 10344,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\bathroom-vanity-lights.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\bathroom-vanity-lights.glb'"
+    },
+    {
+      "path": "public/models/furniture/bathroom-wall-cupboard.glb",
+      "before": 36068,
+      "after": 36496,
+      "ratio": 1.0119
+    },
+    {
+      "path": "public/models/furniture/canvas-laundry-hamper.glb",
+      "before": 71032,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\canvas-laundry-hamper.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\canvas-laundry-hamper.glb'"
+    },
+    {
+      "path": "public/models/furniture/clear-flower-vase.glb",
+      "before": 4832,
+      "after": 3544,
+      "ratio": 0.7334
+    },
+    {
+      "path": "public/models/furniture/coastal-basin-vanity.glb",
+      "before": 59892,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\coastal-basin-vanity.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\coastal-basin-vanity.glb'"
+    },
+    {
+      "path": "public/models/furniture/coastal-ceramic-table-lamp.glb",
+      "before": 27652,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\coastal-ceramic-table-lamp.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\coastal-ceramic-table-lamp.glb'"
+    },
+    {
+      "path": "public/models/furniture/coastal-globe-sconce.glb",
+      "before": 7512,
+      "after": 6032,
+      "ratio": 0.803
+    },
+    {
+      "path": "public/models/furniture/coastal-oval-bathtub.glb",
+      "before": 21340,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\coastal-oval-bathtub.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\coastal-oval-bathtub.glb'"
+    },
+    {
+      "path": "public/models/furniture/coastal-patterned-tiles.glb",
+      "before": 32844,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\coastal-patterned-tiles.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\coastal-patterned-tiles.glb'"
+    },
+    {
+      "path": "public/models/furniture/coastal-shampoo-pair.glb",
+      "before": 13432,
+      "after": 11516,
+      "ratio": 0.8574
+    },
+    {
+      "path": "public/models/furniture/coastal-skincare-tray.glb",
+      "before": 31632,
+      "after": 28232,
+      "ratio": 0.8925
+    },
+    {
+      "path": "public/models/furniture/coastal-soap-dispenser.glb",
+      "before": 10672,
+      "after": 9224,
+      "ratio": 0.8643
+    },
+    {
+      "path": "public/models/furniture/coastal-timber-mirror.glb",
+      "before": 27896,
+      "after": 26624,
+      "ratio": 0.9544
+    },
+    {
+      "path": "public/models/furniture/compact-dressing-console.glb",
+      "before": 27248,
+      "after": 27704,
+      "ratio": 1.0167
+    },
+    {
+      "path": "public/models/furniture/compact-task-desk-lamp.glb",
+      "before": 32744,
+      "after": 28660,
+      "ratio": 0.8753
+    },
+    {
+      "path": "public/models/furniture/companion-feeding-bowl.glb",
+      "before": 24436,
+      "after": 16328,
+      "ratio": 0.6682
+    },
+    {
+      "path": "public/models/furniture/cotton-shade-floor-lamp.glb",
+      "before": 29280,
+      "after": 26852,
+      "ratio": 0.9171
+    },
+    {
+      "path": "public/models/furniture/cotton-slipcover-armchair.glb",
+      "before": 79244,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\cotton-slipcover-armchair.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\cotton-slipcover-armchair.glb'"
+    },
+    {
+      "path": "public/models/furniture/cotton-slipcover-loveseat.glb",
+      "before": 117280,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\cotton-slipcover-loveseat.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\cotton-slipcover-loveseat.glb'"
+    },
+    {
+      "path": "public/models/furniture/cotton-slipcover-sofa.glb",
+      "before": 132100,
+      "after": 126196,
+      "ratio": 0.9553
+    },
+    {
+      "path": "public/models/furniture/courtyard-armchair.glb",
+      "before": 67940,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\courtyard-armchair.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\courtyard-armchair.glb'"
+    },
+    {
+      "path": "public/models/furniture/courtyard-draped-armchair.glb",
+      "before": 82200,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\courtyard-draped-armchair.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\courtyard-draped-armchair.glb'"
+    },
+    {
+      "path": "public/models/furniture/dakar-abstract-wall-pair.glb",
+      "before": 28148,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\dakar-abstract-wall-pair.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\dakar-abstract-wall-pair.glb'"
+    },
+    {
+      "path": "public/models/furniture/evening-reading-stack.glb",
+      "before": 24804,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\evening-reading-stack.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\evening-reading-stack.glb'"
+    },
+    {
+      "path": "public/models/furniture/everyday-floating-shelf.glb",
+      "before": 14648,
+      "after": 14320,
+      "ratio": 0.9776
+    },
+    {
+      "path": "public/models/furniture/everyday-low-coffee-table.glb",
+      "before": 20000,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\everyday-low-coffee-table.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\everyday-low-coffee-table.glb'"
+    },
+    {
+      "path": "public/models/furniture/everyday-low-media-shelf.glb",
+      "before": 34528,
+      "after": 34792,
+      "ratio": 1.0076
+    },
+    {
+      "path": "public/models/furniture/everyday-molded-desk-chair.glb",
+      "before": 39016,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\everyday-molded-desk-chair.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\everyday-molded-desk-chair.glb'"
+    },
+    {
+      "path": "public/models/furniture/everyday-side-table.glb",
+      "before": 16936,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\everyday-side-table.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\everyday-side-table.glb'"
+    },
+    {
+      "path": "public/models/furniture/everyday-timber-desk-chair.glb",
+      "before": 23344,
+      "after": 22520,
+      "ratio": 0.9647
+    },
+    {
+      "path": "public/models/furniture/family-cereal-bowl.glb",
+      "before": 4020,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\family-cereal-bowl.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\family-cereal-bowl.glb'"
+    },
+    {
+      "path": "public/models/furniture/family-cutlery-set.glb",
+      "before": 16624,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\family-cutlery-set.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\family-cutlery-set.glb'"
+    },
+    {
+      "path": "public/models/furniture/family-dining-table.glb",
+      "before": 27956,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\family-dining-table.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\family-dining-table.glb'"
+    },
+    {
+      "path": "public/models/furniture/family-dinner-plate.glb",
+      "before": 4272,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\family-dinner-plate.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\family-dinner-plate.glb'"
+    },
+    {
+      "path": "public/models/furniture/family-drinking-cup.glb",
+      "before": 4668,
+      "after": 3212,
+      "ratio": 0.6881
+    },
+    {
+      "path": "public/models/furniture/family-photo-frame-group.glb",
+      "before": 34812,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\family-photo-frame-group.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\family-photo-frame-group.glb'"
+    },
+    {
+      "path": "public/models/furniture/family-scatter-cushions.glb",
+      "before": 42616,
+      "after": 39764,
+      "ratio": 0.9331
+    },
+    {
+      "path": "public/models/furniture/folded-cotton-throws.glb",
+      "before": 33600,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\folded-cotton-throws.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\folded-cotton-throws.glb'"
+    },
+    {
+      "path": "public/models/furniture/heart-scatter-cushion.glb",
+      "before": 41644,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heart-scatter-cushion.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heart-scatter-cushion.glb'"
+    },
+    {
+      "path": "public/models/furniture/heritage-ceramic-toilet.glb",
+      "before": 18264,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heritage-ceramic-toilet.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heritage-ceramic-toilet.glb'"
+    },
+    {
+      "path": "public/models/furniture/heritage-double-door-vanity.glb",
+      "before": 57244,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heritage-double-door-vanity.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heritage-double-door-vanity.glb'"
+    },
+    {
+      "path": "public/models/furniture/heritage-footed-bathtub.glb",
+      "before": 23476,
+      "after": 17600,
+      "ratio": 0.7497
+    },
+    {
+      "path": "public/models/furniture/heritage-paper-stand.glb",
+      "before": 30992,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heritage-paper-stand.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heritage-paper-stand.glb'"
+    },
+    {
+      "path": "public/models/furniture/heritage-shaded-sconce.glb",
+      "before": 28016,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heritage-shaded-sconce.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heritage-shaded-sconce.glb'"
+    },
+    {
+      "path": "public/models/furniture/heritage-towel-side-table.glb",
+      "before": 51248,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heritage-towel-side-table.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heritage-towel-side-table.glb'"
+    },
+    {
+      "path": "public/models/furniture/heritage-towel-stand.glb",
+      "before": 61852,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heritage-towel-stand.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\heritage-towel-stand.glb'"
+    },
+    {
+      "path": "public/models/furniture/home-shelf-sculpture.glb",
+      "before": 10600,
+      "after": 7172,
+      "ratio": 0.6766
+    },
+    {
+      "path": "public/models/furniture/indigo-bolster-cushion.glb",
+      "before": 30976,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\indigo-bolster-cushion.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\indigo-bolster-cushion.glb'"
+    },
+    {
+      "path": "public/models/furniture/indigo-sofa-back-throw.glb",
+      "before": 32580,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\indigo-sofa-back-throw.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\indigo-sofa-back-throw.glb'"
+    },
+    {
+      "path": "public/models/furniture/large-companion-cushion.glb",
+      "before": 40436,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\large-companion-cushion.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\large-companion-cushion.glb'"
+    },
+    {
+      "path": "public/models/furniture/large-family-dining-table.glb",
+      "before": 27692,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\large-family-dining-table.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\large-family-dining-table.glb'"
+    },
+    {
+      "path": "public/models/furniture/large-moving-carton.glb",
+      "before": 17856,
+      "after": 14732,
+      "ratio": 0.825
+    },
+    {
+      "path": "public/models/furniture/large-woven-apartment-rug.glb",
+      "before": 58768,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\large-woven-apartment-rug.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\large-woven-apartment-rug.glb'"
+    },
+    {
+      "path": "public/models/furniture/living-room-rubber-plant.glb",
+      "before": 38796,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\living-room-rubber-plant.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\living-room-rubber-plant.glb'"
+    },
+    {
+      "path": "public/models/furniture/market-carryall-bag.glb",
+      "before": 68436,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\market-carryall-bag.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\market-carryall-bag.glb'"
+    },
+    {
+      "path": "public/models/furniture/mushroom-reading-lamp.glb",
+      "before": 29724,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\mushroom-reading-lamp.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\mushroom-reading-lamp.glb'"
+    },
+    {
+      "path": "public/models/furniture/paper-lantern-floor-lamp.glb",
+      "before": 67892,
+      "after": 50384,
+      "ratio": 0.7421
+    },
+    {
+      "path": "public/models/furniture/pebble-bedside-lamp.glb",
+      "before": 25756,
+      "after": 23592,
+      "ratio": 0.916
+    },
+    {
+      "path": "public/models/furniture/pull-along-animal-toy.glb",
+      "before": 33704,
+      "after": 30424,
+      "ratio": 0.9027
+    },
+    {
+      "path": "public/models/furniture/reading-books-and-candle.glb",
+      "before": 27500,
+      "after": 21308,
+      "ratio": 0.7748
+    },
+    {
+      "path": "public/models/furniture/round-hallway-mirror.glb",
+      "before": 9308,
+      "after": 7208,
+      "ratio": 0.7744
+    },
+    {
+      "path": "public/models/furniture/salon-display-shelving.glb",
+      "before": 59700,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\salon-display-shelving.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\salon-display-shelving.glb'"
+    },
+    {
+      "path": "public/models/furniture/sand-lounge-throw.glb",
+      "before": 32488,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\sand-lounge-throw.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\sand-lounge-throw.glb'"
+    },
+    {
+      "path": "public/models/furniture/sculpted-terracotta-vase.glb",
+      "before": 6612,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\sculpted-terracotta-vase.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\sculpted-terracotta-vase.glb'"
+    },
+    {
+      "path": "public/models/furniture/side-table-leafy-plant.glb",
+      "before": 39648,
+      "after": 34324,
+      "ratio": 0.8657
+    },
+    {
+      "path": "public/models/furniture/small-companion-cushion.glb",
+      "before": 40736,
+      "after": 37888,
+      "ratio": 0.9301
+    },
+    {
+      "path": "public/models/furniture/small-moving-carton.glb",
+      "before": 17884,
+      "after": 14768,
+      "ratio": 0.8258
+    },
+    {
+      "path": "public/models/furniture/square-apartment-dining-table.glb",
+      "before": 28332,
+      "after": 28064,
+      "ratio": 0.9905
+    },
+    {
+      "path": "public/models/furniture/stacking-ring-toy.glb",
+      "before": 32596,
+      "after": 26560,
+      "ratio": 0.8148
+    },
+    {
+      "path": "public/models/furniture/teranga-family-sofa.glb",
+      "before": 120372,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\teranga-family-sofa.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\teranga-family-sofa.glb'"
+    },
+    {
+      "path": "public/models/furniture/teranga-lounge-chair.glb",
+      "before": 68140,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\teranga-lounge-chair.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\teranga-lounge-chair.glb'"
+    },
+    {
+      "path": "public/models/furniture/teranga-low-coffee-table.glb",
+      "before": 26092,
+      "after": 27092,
+      "ratio": 1.0383
+    },
+    {
+      "path": "public/models/furniture/teranga-media-sideboard.glb",
+      "before": 44796,
+      "after": 43380,
+      "ratio": 0.9684
+    },
+    {
+      "path": "public/models/furniture/teranga-two-seat-sofa.glb",
+      "before": 106012,
+      "after": 100256,
+      "ratio": 0.9457
+    },
+    {
+      "path": "public/models/furniture/terracotta-square-cushion.glb",
+      "before": 30732,
+      "after": 28640,
+      "ratio": 0.9319
+    },
+    {
+      "path": "public/models/furniture/timber-sling-lounge-chair.glb",
+      "before": 72180,
+      "after": 66960,
+      "ratio": 0.9277
+    },
+    {
+      "path": "public/models/furniture/timber-task-lamp.glb",
+      "before": 44336,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\timber-task-lamp.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\timber-task-lamp.glb'"
+    },
+    {
+      "path": "public/models/furniture/welcome-woven-doormat.glb",
+      "before": 60320,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\welcome-woven-doormat.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\welcome-woven-doormat.glb'"
+    },
+    {
+      "path": "public/models/furniture/wooden-baby-rattle.glb",
+      "before": 23344,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\wooden-baby-rattle.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\furniture\\wooden-baby-rattle.glb'"
+    },
+    {
+      "path": "public/models/furniture/wooden-play-blocks.glb",
+      "before": 26688,
+      "after": 24788,
+      "ratio": 0.9288
+    },
+    {
+      "path": "public/models/furniture/woven-living-room-basket.glb",
+      "before": 76984,
+      "after": 71740,
+      "ratio": 0.9319
+    },
+    {
+      "path": "public/models/furniture/woven-sand-family-rug.glb",
+      "before": 59100,
+      "after": 55652,
+      "ratio": 0.9417
+    },
+    {
+      "path": "public/models/houses/buildings.glb",
+      "before": 281832,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\houses\\buildings.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\houses\\buildings.glb'"
+    },
+    {
+      "path": "public/models/interiors/furniture.glb",
+      "before": 59500,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\interiors\\furniture.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\interiors\\furniture.glb'"
+    },
+    {
+      "path": "public/models/neighborhood/plaza-baobab.glb",
+      "before": 40352,
+      "error": "UNKNOWN: unknown error, copyfile 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\neighborhood\\plaza-baobab.glb.opt.tmp.glb' -> 'C:\\Users\\ISH\\.gemini\\antigravity\\scratch\\DAKAR LIFE\\public\\models\\neighborhood\\plaza-baobab.glb'"
+    },
+    {
+      "path": "public/avatars/dakar-player-browser.glb",
+      "before": 364712,
+      "after": 353060,
+      "ratio": 0.9681
+    }
+  ],
+  "totalBefore": 61456624,
+  "totalAfter": 60372132,
+  "bytesSaved": 1084492,
+  "pctSaved": 0.01764646232438671
+}
